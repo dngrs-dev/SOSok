@@ -3,6 +3,7 @@ import { HlcClock, parseHlc } from './hlc.js';
 import { materialize } from './merge.js';
 import {
   incidentDecisionOp,
+  isVolunteerConfirmation,
   occupancyOp,
   putOp,
   reportOp,
@@ -80,6 +81,15 @@ describe('op factories', () => {
     expect(r.status).toBe('empty');
     expect(r.confirmations).toEqual(['dev-a', 'dev-b']);
     expect(r.statusConfirmedAt).toBe(T + 2000);
+  });
+
+  it('records an on-site volunteer confirmation as a stronger, valid G-set entry', () => {
+    const ops = resourceStatusOps(ctx('vol-1'), water.id, 'ok', T, { onSite: true });
+    for (const o of ops) expect(validateOp(o)).toBeNull();
+    const r = projectResource(materialize(ops).get(`resource/${water.id}`)!, water)!;
+    expect(r.confirmations).toEqual(['volunteer:vol-1']);
+    expect(isVolunteerConfirmation(r.confirmations[0]!)).toBe(true);
+    expect(isVolunteerConfirmation('dev-a')).toBe(false);
   });
 
   it('two offline volunteers adding +5 occupancy give +10', () => {

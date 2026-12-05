@@ -71,17 +71,30 @@ export function putOp<K extends Exclude<EntityKind, 'report'>>(
   return { ...base(ctx, entity, entityId, priority), kind: 'lww', value: fields };
 }
 
+/** Marks a confirmation made on site by a volunteer: `volunteer:<deviceId>`. */
+export const VOLUNTEER_CONFIRMATION_PREFIX = 'volunteer:';
+
+/** True for a confirmation a volunteer made while standing at the point. */
+export function isVolunteerConfirmation(confirmation: string): boolean {
+  return confirmation.startsWith(VOLUNTEER_CONFIRMATION_PREFIX);
+}
+
 /**
  * Report the status of a resource ("works / queue / empty"): sets the status
  * (LWW), refreshes `statusConfirmedAt` and adds this device to the
- * confirmations of that status (G-set).
+ * confirmations of that status (G-set). A volunteer on site is recorded as
+ * `volunteer:<deviceId>`, a stronger signal for status ageing (PLAN.md F8).
  */
 export function resourceStatusOps(
   ctx: OpContext,
   resourceId: string,
   status: ResourceStatus,
   now: number,
+  options: { onSite?: boolean } = {},
 ): Op[] {
+  const confirmer = options.onSite
+    ? `${VOLUNTEER_CONFIRMATION_PREFIX}${ctx.deviceId}`
+    : ctx.deviceId;
   return [
     { ...base(ctx, 'resource', resourceId, 1), field: 'status', kind: 'lww', value: status },
     {
@@ -94,7 +107,7 @@ export function resourceStatusOps(
       ...base(ctx, 'resource', resourceId, 1),
       field: `${CONFIRMATIONS_PREFIX}${status}`,
       kind: 'gset',
-      value: ctx.deviceId,
+      value: confirmer,
     },
   ];
 }
