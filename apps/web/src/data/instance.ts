@@ -1,11 +1,12 @@
 /** App-wide singletons. Tests create their own `DataCore` instead. */
+import { API_BASE_URL } from './apiUrl.js';
 import { DataCore } from './core.js';
 import { SyncEngine } from './sync.js';
 
 export const core = new DataCore();
 
 export const syncEngine = new SyncEngine(core, {
-  baseUrl: (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_API_URL ?? '',
+  baseUrl: API_BASE_URL,
 });
 
 // Every local change (or op received from a peer) should leave the device
