@@ -11,7 +11,21 @@ UI languages: Polish (default) and English.
 
 ## Technologies
 
-The planned stack is described in [PLAN.md §3](PLAN.md#3-tech-stack). This section will list every technology actually used, as required by the competition rules.
+The planned stack is described in [PLAN.md §3](PLAN.md#3-tech-stack). This section lists every technology actually used, as required by the competition rules.
+
+| Technology | Where | Purpose |
+|---|---|---|
+| [pnpm workspaces](https://pnpm.io/workspaces) | repo | monorepo (`apps/*`, `packages/*`) |
+| [TypeScript](https://www.typescriptlang.org/) (strict) | everywhere | one language on client and server |
+| [Zod](https://zod.dev/) | `packages/shared` | validation of ops, reports and API requests |
+| [ulid](https://github.com/ulid/javascript) | `packages/shared` | time-sortable ids generated offline |
+| Hybrid Logical Clock (own implementation) | `packages/shared` | causal ordering of ops across devices |
+| CRDT-style merge rules (own implementation) | `packages/shared` | LWW, PN-counter, G-set, task state lattice, append-only |
+| [Vitest](https://vitest.dev/) | `packages/shared`, `apps/server` | unit tests |
+| [Fastify](https://fastify.dev/) | `apps/server` | sync API, static hosting |
+| [@fastify/compress](https://github.com/fastify/fastify-compress), [@fastify/cors](https://github.com/fastify/fastify-cors), [@fastify/static](https://github.com/fastify/fastify-static) | `apps/server` | gzip/brotli, CORS, serving the PWA |
+| [SQLite](https://sqlite.org/) via [better-sqlite3](https://github.com/WiseLibs/better-sqlite3) | `apps/server` | append-only op-log and materialised entities in one file |
+| [tsx](https://tsx.is/) | `apps/server` | runs the TypeScript server without a build step |
 
 ## Contributing
 

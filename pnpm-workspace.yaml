@@ -1,3 +1,7 @@
 packages:
   - 'apps/*'
   - 'packages/*'
+
+# better-sqlite3 ships N-API prebuilds; no native build step is needed.
+ignoredBuiltDependencies:
+  - better-sqlite3

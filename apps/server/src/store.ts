@@ -1,0 +1,238 @@
+/**
+ * Server-side op-log on SQLite.
+ *
+ * - `ops`: append-only, `seq` is the sync cursor, `op_id` is unique so any
+ *   channel (HTTP, QR courier, SMS) can deliver duplicates safely.
+ * - `entities`: merged records, updated incrementally with `applyOp`.
+ * - `devices`: known devices and their public keys.
+ * - `broadcasts`: signed staff announcements.
+ */
+import Database from 'better-sqlite3';
+import {
+  applyOp,
+  type Broadcast,
+  type EntityKind,
+  type EntityRecord,
+  type MergeConflict,
+  mergeOp,
+  type Op,
+} from '@sosok/shared';
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS ops (
+  seq         INTEGER PRIMARY KEY AUTOINCREMENT,
+  op_id       TEXT NOT NULL UNIQUE,
+  hlc         TEXT NOT NULL,
+  device_id   TEXT NOT NULL,
+  entity      TEXT NOT NULL,
+  entity_id   TEXT NOT NULL,
+  priority    INTEGER NOT NULL,
+  body        TEXT NOT NULL,
+  received_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ops_entity ON ops (entity, entity_id);
+CREATE INDEX IF NOT EXISTS ops_device ON ops (device_id);
+
+CREATE TABLE IF NOT EXISTS entities (
+  entity      TEXT NOT NULL,
+  entity_id   TEXT NOT NULL,
+  record      TEXT NOT NULL,
+  updated_hlc TEXT NOT NULL,
+  PRIMARY KEY (entity, entity_id)
+);
+
+CREATE TABLE IF NOT EXISTS devices (
+  device_id  TEXT PRIMARY KEY,
+  public_key TEXT,
+  first_seen INTEGER NOT NULL,
+  last_seen  INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS broadcasts (
+  seq        INTEGER PRIMARY KEY AUTOINCREMENT,
+  id         TEXT NOT NULL UNIQUE,
+  kind       TEXT NOT NULL,
+  payload    TEXT NOT NULL,
+  sig        TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+`;
+
+export interface IngestResult {
+  /** Ops stored for the first time, in input order. */
+  added: Op[];
+  /** opIds that were already known. */
+  duplicates: string[];
+  /** LWW conflicts detected while merging (for the conflicts demo). */
+  conflicts: MergeConflict[];
+}
+
+export interface OpsPage {
+  ops: Op[];
+  cursor: number;
+  more: boolean;
+}
+
+export type OpsAddedListener = (ops: Op[]) => void;
+
+export class OpStore {
+  readonly db: Database.Database;
+  private readonly listeners = new Set<OpsAddedListener>();
+
+  constructor(path = ':memory:') {
+    this.db = new Database(path);
+    this.db.pragma('journal_mode = WAL');
+    this.db.pragma('synchronous = NORMAL');
+    this.db.exec(SCHEMA);
+  }
+
+  close(): void {
+    this.db.close();
+  }
+
+  /** Called after every ingest that stored new ops (e.g. verification worker). */
+  onOpsAdded(listener: OpsAddedListener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  /**
+   * Store ops (already validated) and merge them into entities. Idempotent:
+   * known opIds are skipped. Runs in one transaction.
+   */
+  ingest(ops: readonly Op[], now = Date.now()): IngestResult {
+    const insert = this.db.prepare(
+      `INSERT OR IGNORE INTO ops (op_id, hlc, device_id, entity, entity_id, priority, body, received_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    const result: IngestResult = { added: [], duplicates: [], conflicts: [] };
+    const dirty = new Map<string, EntityRecord>();
+
+    this.db.transaction(() => {
+      for (const op of ops) {
+        const info = insert.run(
+          op.opId,
+          op.hlc,
+          op.deviceId,
+          op.entity,
+          op.entityId,
+          op.priority,
+          JSON.stringify(op),
+          now,
+        );
+        if (info.changes === 0) {
+          result.duplicates.push(op.opId);
+          continue;
+        }
+        result.added.push(op);
+        const key = `${op.entity}/${op.entityId}`;
+        const current = dirty.get(key) ?? this.getRecord(op.entity, op.entityId);
+        const merged = mergeOp(current, op);
+        result.conflicts.push(...merged.conflicts);
+        dirty.set(key, merged.record);
+      }
+      const upsert = this.db.prepare(
+        `INSERT INTO entities (entity, entity_id, record, updated_hlc) VALUES (?, ?, ?, ?)
+         ON CONFLICT (entity, entity_id) DO UPDATE SET record = excluded.record, updated_hlc = excluded.updated_hlc`,
+      );
+      for (const record of dirty.values()) {
+        upsert.run(record.entity, record.id, JSON.stringify(record), record.updatedHlc);
+      }
+    })();
+
+    if (result.added.length > 0) {
+      for (const listener of this.listeners) listener(result.added);
+    }
+    return result;
+  }
+
+  /**
+   * Ops after `cursor`, oldest first. Ops authored by `excludeDeviceId` are
+   * skipped (the device already has them) but the cursor still moves past them.
+   */
+  opsSince(cursor: number, limit: number, excludeDeviceId?: string): OpsPage {
+    const rows = this.db
+      .prepare(
+        `SELECT seq, body FROM ops WHERE seq > ? AND device_id != ? ORDER BY seq LIMIT ?`,
+      )
+      .all(cursor, excludeDeviceId ?? '', limit + 1) as { seq: number; body: string }[];
+    const more = rows.length > limit;
+    const page = more ? rows.slice(0, limit) : rows;
+    const last = page.at(-1)?.seq;
+    const next = more ? (last ?? cursor) : Math.max(cursor, this.maxSeq());
+    return { ops: page.map((r) => JSON.parse(r.body) as Op), cursor: next, more };
+  }
+
+  maxSeq(): number {
+    const row = this.db.prepare('SELECT MAX(seq) AS seq FROM ops').get() as { seq: number | null };
+    return row.seq ?? 0;
+  }
+
+  countOps(): number {
+    return (this.db.prepare('SELECT COUNT(*) AS n FROM ops').get() as { n: number }).n;
+  }
+
+  getRecord(entity: EntityKind, id: string): EntityRecord | undefined {
+    const row = this.db
+      .prepare('SELECT record FROM entities WHERE entity = ? AND entity_id = ?')
+      .get(entity, id) as { record: string } | undefined;
+    return row ? (JSON.parse(row.record) as EntityRecord) : undefined;
+  }
+
+  listRecords(entity: EntityKind): EntityRecord[] {
+    const rows = this.db
+      .prepare('SELECT record FROM entities WHERE entity = ? ORDER BY entity_id')
+      .all(entity) as { record: string }[];
+    return rows.map((r) => JSON.parse(r.record) as EntityRecord);
+  }
+
+  /** Rebuild `entities` from the op-log (e.g. after changing merge rules). */
+  rebuildEntities(): void {
+    const rows = this.db.prepare('SELECT body FROM ops ORDER BY seq').all() as { body: string }[];
+    const records = new Map<string, EntityRecord>();
+    for (const { body } of rows) {
+      const op = JSON.parse(body) as Op;
+      const key = `${op.entity}/${op.entityId}`;
+      records.set(key, applyOp(records.get(key), op));
+    }
+    this.db.transaction(() => {
+      this.db.prepare('DELETE FROM entities').run();
+      const insert = this.db.prepare(
+        'INSERT INTO entities (entity, entity_id, record, updated_hlc) VALUES (?, ?, ?, ?)',
+      );
+      for (const r of records.values()) insert.run(r.entity, r.id, JSON.stringify(r), r.updatedHlc);
+    })();
+  }
+
+  touchDevice(deviceId: string, publicKey: string | undefined, now = Date.now()): void {
+    this.db
+      .prepare(
+        `INSERT INTO devices (device_id, public_key, first_seen, last_seen) VALUES (?, ?, ?, ?)
+         ON CONFLICT (device_id) DO UPDATE SET
+           last_seen = excluded.last_seen,
+           public_key = COALESCE(devices.public_key, excluded.public_key)`,
+      )
+      .run(deviceId, publicKey ?? null, now, now);
+  }
+
+  getDevicePublicKey(deviceId: string): string | undefined {
+    const row = this.db
+      .prepare('SELECT public_key FROM devices WHERE device_id = ?')
+      .get(deviceId) as { public_key: string | null } | undefined;
+    return row?.public_key ?? undefined;
+  }
+
+  addBroadcast(b: Omit<Broadcast, 'seq'>, now = Date.now()): Broadcast {
+    const info = this.db
+      .prepare('INSERT INTO broadcasts (id, kind, payload, sig, created_at) VALUES (?, ?, ?, ?, ?)')
+      .run(b.id, b.kind, JSON.stringify(b.payload ?? null), b.sig, now);
+    return { ...b, seq: Number(info.lastInsertRowid) };
+  }
+
+  broadcastsSince(seq: number): Broadcast[] {
+    const rows = this.db
+      .prepare('SELECT seq, id, kind, payload, sig FROM broadcasts WHERE seq > ? ORDER BY seq')
+      .all(seq) as { seq: number; id: string; kind: Broadcast['kind']; payload: string; sig: string }[];
+    return rows.map((r) => ({ ...r, payload: JSON.parse(r.payload) as unknown }));
+  }
+}
