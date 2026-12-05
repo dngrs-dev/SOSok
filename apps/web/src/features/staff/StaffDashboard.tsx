@@ -36,6 +36,9 @@ export interface StaffDashboardProps {
   onReplay?(): void | Promise<void>;
 }
 
+type Pane = 'queue' | 'map' | 'detail' | 'broadcast';
+const PANES = ['queue', 'map', 'broadcast'] as const;
+
 export function StaffDashboard({
   verification,
   reports,
@@ -54,6 +57,8 @@ export function StaffDashboard({
   const t = staffMessages[language];
   const [selectedId, setSelectedId] = useState<string>();
   const [heatmap, setHeatmap] = useState(false);
+  /** Phones show one pane at a time; laptops and projectors show all of them. */
+  const [pane, setPane] = useState<Pane>('queue');
   const [feedback, setFeedback] = useState<'saved' | 'error' | 'unauthorized'>();
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(Date.now);
@@ -100,7 +105,7 @@ export function StaffDashboard({
   }
 
   return (
-    <main className="staff-dashboard" lang={language}>
+    <main className="staff-dashboard" lang={language} data-pane={pane}>
       <header className="staff-header">
         <h1>{t.title}</h1>
         {onReplay && (
@@ -135,7 +140,7 @@ export function StaffDashboard({
       </dl>
 
       <div className="staff-layout">
-        <section className="staff-panel">
+        <section className="staff-panel" data-pane-section="queue">
           <h2>{t.queue}</h2>
           {incidents.length === 0 && <p>{t.emptyQueue}</p>}
           <ul className="staff-queue">
@@ -144,7 +149,10 @@ export function StaffDashboard({
                 <button
                   type="button"
                   aria-pressed={selected?.id === incident.id}
-                  onClick={() => setSelectedId(incident.id)}
+                  onClick={() => {
+                    setSelectedId(incident.id);
+                    setPane('detail');
+                  }}
                 >
                   <span className="staff-queue__top">
                     <strong>{t.category[incident.category]}</strong>
@@ -171,7 +179,7 @@ export function StaffDashboard({
         </section>
 
         <div className="staff-workspace">
-          <section className="staff-panel">
+          <section className="staff-panel" data-pane-section="map">
             <div className="staff-section-header">
               <h2>{t.incidentMap}</h2>
               <button type="button" aria-pressed={heatmap} onClick={() => setHeatmap(!heatmap)}>
@@ -183,14 +191,20 @@ export function StaffDashboard({
               reports={reports}
               resources={resources}
               heatmap={heatmap}
-              onSelect={setSelectedId}
+              onSelect={(id) => {
+                setSelectedId(id);
+                setPane('detail');
+              }}
               label={t.incidentMap}
               unavailableLabel={t.mapUnavailable}
               style={mapStyle}
             />
           </section>
 
-          <section className="staff-panel">
+          <section className="staff-panel" data-pane-section="detail">
+            <button type="button" className="staff-back" onClick={() => setPane('queue')}>
+              ‹ {t.tabs.queue}
+            </button>
             <h2>{t.details}</h2>
             {selected ? (
               <>
@@ -324,7 +338,7 @@ export function StaffDashboard({
           </section>
 
           {onBroadcast && (
-            <section className="staff-panel">
+            <section className="staff-panel" data-pane-section="broadcast">
               <h2>{t.broadcast.title}</h2>
               <form
                 className="staff-form"
@@ -369,6 +383,19 @@ export function StaffDashboard({
           </p>
         </div>
       </div>
+
+      <nav className="staff-tabs" aria-label={t.tabs.label}>
+        {(onBroadcast ? PANES : PANES.filter((p) => p !== 'broadcast')).map((p) => (
+          <button
+            key={p}
+            type="button"
+            aria-pressed={pane === p || (p === 'queue' && pane === 'detail')}
+            onClick={() => setPane(p)}
+          >
+            {t.tabs[p]}
+          </button>
+        ))}
+      </nav>
     </main>
   );
 }

@@ -252,20 +252,100 @@
   color: #ffe2b0;
 }
 
-@media (max-width: 850px) {
+/* Tablet (768–1023 px): queue | map + details, two columns. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .staff-layout {
+    grid-template-columns: minmax(14rem, 1fr) minmax(0, 1.6fr);
+  }
+  .staff-dashboard h1 {
+    font-size: 1.8rem;
+  }
+}
+
+/* Phone tabs and back button: only on phones. */
+.staff-tabs,
+.staff-back {
+  display: none;
+}
+
+/*
+ * Phone (< 768 px): one pane at a time (queue, map, incident, broadcast)
+ * with a native bottom tab bar; counters scroll sideways on top.
+ */
+@media (max-width: 767px) {
+  .staff-dashboard {
+    padding: 0.75rem 0.75rem calc(4.5rem + env(safe-area-inset-bottom));
+    font-size: 1rem;
+  }
+  .staff-dashboard h1 {
+    font-size: 1.35rem;
+  }
+  .staff-dashboard h2 {
+    font-size: 1.1rem;
+  }
+  .staff-dashboard button,
+  .staff-dashboard input,
+  .staff-dashboard select,
+  .staff-dashboard textarea {
+    min-height: 48px;
+  }
+  .staff-metrics {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(9rem, 1fr);
+    grid-template-columns: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .staff-metrics dd {
+    font-size: 1.5rem;
+  }
   .staff-layout {
     grid-template-columns: 1fr;
   }
   .staff-queue {
-    max-height: 40vh;
-  }
-}
-
-@media (max-width: 600px) {
-  .staff-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: none;
   }
   .staff-form {
     grid-template-columns: 1fr;
+  }
+  .staff-dashboard[data-pane='queue'] [data-pane-section]:not([data-pane-section='queue']),
+  .staff-dashboard[data-pane='map'] [data-pane-section]:not([data-pane-section='map']),
+  .staff-dashboard[data-pane='detail'] [data-pane-section]:not([data-pane-section='detail']),
+  .staff-dashboard[data-pane='broadcast'] [data-pane-section]:not([data-pane-section='broadcast']) {
+    display: none;
+  }
+  .staff-dashboard .staff-back {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: 40px;
+    margin-bottom: 0.5rem;
+    border: 0;
+    background: transparent;
+    color: #72ebd6;
+    padding: 0;
+  }
+  .staff-tabs {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 10;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid #53656e;
+    background: #10191f;
+  }
+  .staff-dashboard .staff-tabs button {
+    min-height: 56px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    font-size: 0.9rem;
+  }
+  .staff-dashboard .staff-tabs button[aria-pressed='true'] {
+    color: #72ebd6;
+    box-shadow: inset 0 3px 0 #72ebd6;
   }
 }
