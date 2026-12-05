@@ -6,7 +6,9 @@
  * the needed tiles via HTTP range requests and writes a clustered PMTiles v3
  * archive, so nobody needs the Go CLI. The output is committed to the repo.
  *
- * Usage: pnpm fetch-tiles [--maxzoom 14] [--build 20261201]
+ * Usage: pnpm fetch-tiles [--maxzoom 13] [--build 20261201]
+ *
+ * maxzoom 13 keeps the file around 13 MB; MapLibre overzooms it for street level.
  */
 import { mkdir, open, stat, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
@@ -118,7 +120,7 @@ class NodeFileSource implements Source {
 }
 
 async function main(): Promise<void> {
-  const maxZoom = Number(arg('maxzoom') ?? 14);
+  const maxZoom = Number(arg('maxzoom') ?? 13);
   const build = await findLatestBuild();
   const url = `https://build.protomaps.com/${build}.pmtiles`;
   console.log(`Source: ${url}, maxzoom ${maxZoom}`);
