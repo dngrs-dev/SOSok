@@ -20,6 +20,7 @@ import {
   type HealthResponse,
   type ImportResult,
   type Op,
+  isPhotoOp,
   partitionAuthorizedOps,
   partitionValidOps,
   SYNC_MAX_BATCH_BYTES,
@@ -190,7 +191,7 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     if (!parsed.success) {
       return reply.code(400).send({ error: 'invalid sync request' });
     }
-    const { deviceId, cursor, publicKey } = parsed.data;
+    const { deviceId, cursor, publicKey, lowData } = parsed.data;
     const rawOps = (request.body as { ops: unknown[] }).ops;
     if (Buffer.byteLength(JSON.stringify(rawOps)) > SYNC_MAX_BATCH_BYTES) {
       return reply.code(413).send({ error: 'ops batch exceeds 32 KB' });
@@ -209,6 +210,8 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     }
 
     const page = store.opsSince(cursor, pageSize, deviceId);
+    // Low data: photos are skipped for good (the cursor moves past them).
+    if (lowData) page.ops = page.ops.filter((op) => !isPhotoOp(op));
     const response: SyncResponse = {
       cursor: page.cursor,
       ops: page.ops,
