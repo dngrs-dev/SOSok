@@ -114,6 +114,26 @@ export class DataCore {
     return this.ready;
   }
 
+  /**
+   * Run the read of a live query (`useLiveQuery`). Never `await core.init()`
+   * inside a live query: awaiting a promise Dexie did not create there makes
+   * it lose track of what the query read, so the query never re-runs (the
+   * screen freezes on its first result). Dexie opens the DB on the first read
+   * by itself; init (device identity) is started outside the query, from a
+   * macrotask, because writes are refused inside a live query.
+   */
+  liveQuery<T>(read: (db: SosokDB) => Promise<T>): Promise<T> {
+    if (!this.ready) setTimeout(() => void this.init(), 0);
+    return read(this.db);
+  }
+
+  /** This device's id inside a live query (tracked, so it updates once init stored it). */
+  async liveDeviceId(): Promise<string | undefined> {
+    if (this.identity) return this.identity.deviceId;
+    const row = await this.db.meta.get('identity');
+    return (row?.value as Identity | undefined)?.deviceId;
+  }
+
   get deviceId(): string {
     return this.requireIdentity().deviceId;
   }
