@@ -35,21 +35,26 @@ Signature policy: once a device has sent its `publicKey`, every op it authors mu
 
 ## Extension points for other modules
 
+**M3, verification worker.** `app.verification` matches the worker's `VerificationStore`:
+
 ```ts
-import { putOp } from '@sosok/shared';
-
-// M3, verification worker: react to new ops, write incidents as HQ.
-app.store.onOpsAdded((ops) => {
-  const reports = app.store.listRecords('report');   // merged records
-  // …cluster + score…
-  app.hq.commit([putOp(app.hq.opContext(), 'incident', id, incident)]);
-});
-
-// M4, SMS intake: register your own route on the same app.
-app.post('/api/sms/inbound', async (req) => { /* decodeCompact → app.store.ingest([...]) */ });
+attachVerificationWorker(app, app.verification);
 ```
 
-`app.hq.commit` signs ops with the HQ key and orders them after every op the server has seen, so they sync to all phones like any other change.
+- `read()` → `{ reports, resources, previousIncidents, reviews, volunteerConfirmations, histories }`. Resources are the OSM points from `poi.geojson` (option `poiPath`, default `<STATIC_DIR>/data/poi.geojson`) with all received ops layered on top. `reviews` come from staff decisions (`manualStatus`), `volunteerConfirmations` from tasks marked `done`, `histories` (author reputation per deviceId) from reviewed incidents.
+- `replaceIncidents(incidents)` writes only the fields that changed, as HQ-signed ops, so incidents sync to every phone. It never overwrites a staff decision.
+
+Do not call `replaceIncidents` from inside `store.onOpsAdded` without a guard: its own ops trigger the listener again. Recomputing after `/api/sync` responses (or with a debounce) is safe.
+
+**M4, SMS intake.** `app.importOps(ops)` validates, checks signatures and stores ops from any channel, idempotently:
+
+```ts
+await app.register(async (scope) =>
+  registerSmsInbound(scope, { secret, importOps: async (ops) => app.importOps(ops) }),
+);
+```
+
+**Anything else.** Create ops with the factories from `@sosok/shared` and `app.hq.commit(ops)`: it signs them with the HQ key and orders them after every op the server has seen, so they sync to all phones like any other change.
 
 ## Deploy (HTTPS)
 
