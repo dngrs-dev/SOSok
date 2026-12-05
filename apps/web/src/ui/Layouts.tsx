@@ -2,6 +2,7 @@ import { ClipboardList, Inbox, Map, Megaphone, Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet } from 'react-router';
 import { BottomNav } from './BottomNav';
+import { cn } from './cn';
 import { ConnectionIndicator } from './ConnectionIndicator';
 import { InstallPrompt } from './InstallPrompt';
 
@@ -11,7 +12,14 @@ function TopBar({ subtitle }: { subtitle?: string }) {
     <header className="safe-top flex items-center gap-3 border-b-2 border-line bg-surface px-3 py-2">
       <Link to="/" className="flex items-center gap-2" aria-label={t('app.home')}>
         <img src="/favicon.svg" alt="" width={36} height={36} />
-        <span className="text-2xl font-black tracking-tight">SOSok</span>
+        <span
+          className={cn(
+            'text-2xl font-black tracking-tight',
+            subtitle ? 'max-[419px]:sr-only' : 'max-[359px]:sr-only',
+          )}
+        >
+          SOSok
+        </span>
       </Link>
       {subtitle && (
         <span className="rounded-full bg-info px-2 py-0.5 text-sm font-bold text-black">
