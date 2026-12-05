@@ -71,7 +71,11 @@ export function StaffDashboard({
   const active = incidents.filter(
     (incident) => incident.status !== 'false_alarm' && incident.status !== 'resolved',
   );
-  const water = resources.filter((resource) => resource.type === 'water');
+  // Share of water points with a known status that work; OSM points nobody
+  // has checked yet say nothing either way.
+  const water = resources.filter(
+    (resource) => resource.type === 'water' && resource.status !== 'unknown',
+  );
   const waterWorking = water.filter((resource) => resource.status === 'ok').length;
   const shelters = resources
     .filter((resource) => resource.type === 'shelter')
