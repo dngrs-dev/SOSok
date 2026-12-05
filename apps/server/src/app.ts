@@ -20,6 +20,7 @@ import {
   type HealthResponse,
   type ImportResult,
   type Op,
+  partitionAuthorizedOps,
   partitionValidOps,
   SYNC_MAX_BATCH_BYTES,
   SYNC_PAGE_SIZE,
@@ -148,14 +149,24 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
 
   app.decorate('importOps', (raw: readonly unknown[]): ServerImportResult => {
     const checked = partitionValidOps(raw, { now: Date.now() });
-    const { valid, rejected } = checkSignatures(store, checked.valid);
+    const signed = checkSignatures(store, checked.valid);
+    // Staff-only ops (decisions, task creation, cancelling) come from HQ or a
+    // registered staff device. Without a STAFF_TOKEN (dev) everyone is staff.
+    const authorized = options.staffToken
+      ? partitionAuthorizedOps(
+          signed.valid,
+          (id) => id === app.hq.deviceId || store.isStaffDevice(id),
+        )
+      : { allowed: signed.valid, rejected: [] };
+    const valid = authorized.allowed;
+    const rejected = [...checked.rejected, ...signed.rejected, ...authorized.rejected];
     const ingest = store.ingest(valid);
     return {
       added: ingest.added.length,
       duplicates: ingest.duplicates.length,
-      rejected: checked.rejected.length + rejected.length,
+      rejected: rejected.length,
       accepted: valid.map((op) => op.opId),
-      rejectedOps: [...checked.rejected, ...rejected],
+      rejectedOps: rejected,
     };
   });
 
@@ -189,6 +200,9 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
       return reply.code(400).send({ error: 'deviceId does not match publicKey' });
     }
     store.touchDevice(deviceId, publicKey);
+    // A device that syncs with the staff token is HQ staff from now on, so its
+    // decisions are accepted also when another phone relays them later.
+    if (options.staffToken && isStaff(request)) store.markStaffDevice(deviceId);
     const imported = app.importOps(rawOps);
     if (imported.added > 0) {
       request.log.info({ deviceId, added: imported.added }, 'ops ingested');
@@ -217,6 +231,12 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
 
   const isStaff = (request: FastifyRequest): boolean =>
     !options.staffToken || request.headers['x-staff-token'] === options.staffToken;
+
+  /** Lets the dashboard tell staff whether its key works. */
+  app.get('/api/staff', async (request) => ({
+    required: Boolean(options.staffToken),
+    staff: isStaff(request),
+  }));
 
   app.post('/api/broadcast', async (request, reply) => {
     if (!isStaff(request)) return reply.code(401).send({ error: 'staff token required' });

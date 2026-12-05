@@ -1,7 +1,7 @@
 import { gzipSync } from 'node:zlib';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { SyncResponse } from '@sosok/shared';
+import { HlcClock, incidentDecisionOp, type Op, type SyncResponse } from '@sosok/shared';
 import { buildApp } from './app.js';
 import { reportOp } from './testing.js';
 
@@ -133,5 +133,57 @@ describe('signatures', () => {
       await sync({ deviceId: 'dev-courier', cursor: 0, ops: [relayed] })
     ).json<SyncResponse>();
     expect(res.accepted).toEqual([relayed.opId]);
+  });
+});
+
+describe('staff-only ops (PLAN.md §5.2)', () => {
+  function decision(deviceId: string, opId: string): Op {
+    const clock = new HlcClock(deviceId, undefined, () => 1_764_940_800_000);
+    return {
+      ...incidentDecisionOp(
+        { deviceId, nextHlc: () => clock.next(), newId: () => opId },
+        'inc-1',
+        'false_alarm',
+      ),
+    };
+  }
+
+  it('rejects a decision from a resident and accepts it from a staff device', async () => {
+    app = await buildApp({ staffToken: 'secret' });
+    const fake = decision('resident', 'fake');
+    const res = (await sync({ deviceId: 'resident', cursor: 0, ops: [fake] })).json<SyncResponse>();
+    expect(res.rejected).toEqual([{ opId: 'fake', reason: 'staff only' }]);
+
+    const real = decision('laptop', 'real');
+    const ok = (
+      await sync({ deviceId: 'laptop', cursor: 0, ops: [real] }, { 'x-staff-token': 'secret' })
+    ).json<SyncResponse>();
+    expect(ok.accepted).toEqual(['real']);
+
+    // Once registered, the laptop's later decisions also pass when a phone relays them.
+    const relayed = decision('laptop', 'relayed');
+    const viaPhone = (
+      await sync({ deviceId: 'resident', cursor: 0, ops: [relayed] })
+    ).json<SyncResponse>();
+    expect(viaPhone.accepted).toEqual(['relayed']);
+  });
+
+  it('tells the dashboard whether its staff key works', async () => {
+    app = await buildApp({ staffToken: 'secret' });
+    expect((await app.inject({ url: '/api/staff' })).json()).toEqual({
+      required: true,
+      staff: false,
+    });
+    expect(
+      (await app.inject({ url: '/api/staff', headers: { 'x-staff-token': 'secret' } })).json(),
+    ).toEqual({ required: true, staff: true });
+  });
+
+  it('allows everything without a staff token (development)', async () => {
+    app = await buildApp();
+    const res = (
+      await sync({ deviceId: 'resident', cursor: 0, ops: [decision('resident', 'dev')] })
+    ).json<SyncResponse>();
+    expect(res.accepted).toEqual(['dev']);
   });
 });

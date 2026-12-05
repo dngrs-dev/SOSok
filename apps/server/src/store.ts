@@ -18,6 +18,9 @@ import {
   type Op,
 } from '@sosok/shared';
 
+/** Device ids registered as staff (meta key; avoids a schema migration). */
+const META_STAFF_DEVICES = 'staff.devices';
+
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS ops (
   seq         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -223,6 +226,18 @@ export class OpStore {
            public_key = COALESCE(devices.public_key, excluded.public_key)`,
       )
       .run(deviceId, publicKey ?? null, now, now);
+  }
+
+  /** Registers a device that synced with the staff token (HQ laptop, staff phone). */
+  markStaffDevice(deviceId: string): void {
+    const staff = new Set(this.getMeta<string[]>(META_STAFF_DEVICES) ?? []);
+    if (staff.has(deviceId)) return;
+    staff.add(deviceId);
+    this.setMeta(META_STAFF_DEVICES, [...staff]);
+  }
+
+  isStaffDevice(deviceId: string): boolean {
+    return (this.getMeta<string[]>(META_STAFF_DEVICES) ?? []).includes(deviceId);
   }
 
   getDevicePublicKey(deviceId: string): string | undefined {
