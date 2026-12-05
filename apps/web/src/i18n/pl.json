@@ -85,7 +85,9 @@
       "queue": "Kolejka",
       "empty": "Pusto"
     },
-    "thanks": "Dziękujemy! Status zapisany."
+    "thanks": "Dziękujemy! Status zapisany.",
+    "countPeople": "Licz osoby wchodzące i wychodzące",
+    "changeOccupancy": "Zmień liczbę osób o {{n}}"
   },
   "category": {
     "sos_medical": "SOS: pomoc medyczna",

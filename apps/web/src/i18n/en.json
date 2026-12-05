@@ -83,7 +83,9 @@
       "queue": "Queue",
       "empty": "Empty"
     },
-    "thanks": "Thank you! Status saved."
+    "thanks": "Thank you! Status saved.",
+    "countPeople": "Count people coming in and out",
+    "changeOccupancy": "Change the number of people by {{n}}"
   },
   "category": {
     "sos_medical": "SOS: medical help",
