@@ -1,6 +1,6 @@
-import type { Incident, Report, Resource } from "../types.js";
-import { clusterReports, type GeoPoint, type IncidentCluster } from "./cluster.js";
-import { limitReports } from "./rateLimit.js";
+import type { Incident, Report, Resource } from '../types.js';
+import { clusterReports, type GeoPoint, type IncidentCluster } from './cluster.js';
+import { limitReports } from './rateLimit.js';
 import {
   incidentPriority,
   scoreIncident,
@@ -8,7 +8,7 @@ import {
   type IncidentReview,
   type IncidentVote,
   type ScoreBreakdown,
-} from "./score.js";
+} from './score.js';
 
 export interface VerificationInput {
   reports: readonly Report[];
@@ -28,7 +28,10 @@ export interface VerificationResult {
   limitedReportCount: number;
 }
 
-function incidentIds(clusters: readonly IncidentCluster[], previous: readonly Incident[]): string[] {
+function incidentIds(
+  clusters: readonly IncidentCluster[],
+  previous: readonly Incident[],
+): string[] {
   const previousByReport = new Map<string, string>();
   for (const incident of [...previous].sort((a, b) => a.id.localeCompare(b.id))) {
     for (const reportId of incident.reportIds) previousByReport.set(reportId, incident.id);
@@ -43,7 +46,9 @@ function incidentIds(clusters: readonly IncidentCluster[], previous: readonly In
     }
     for (const [oldId, overlap] of counts) matches.push({ index, oldId, overlap });
   }
-  matches.sort((a, b) => b.overlap - a.overlap || a.index - b.index || a.oldId.localeCompare(b.oldId));
+  matches.sort(
+    (a, b) => b.overlap - a.overlap || a.index - b.index || a.oldId.localeCompare(b.oldId),
+  );
 
   const assigned = new Map<number, string>();
   const used = new Set<string>();
@@ -56,7 +61,7 @@ function incidentIds(clusters: readonly IncidentCluster[], previous: readonly In
     const preserved = assigned.get(index);
     if (preserved) return preserved;
     let id = cluster.id;
-    while (used.has(id)) id += ":new";
+    while (used.has(id)) id += ':new';
     used.add(id);
     return id;
   });
@@ -89,19 +94,22 @@ export function verifyIncidents(input: VerificationInput): VerificationResult {
       lon: cluster.lon,
       credibility,
       status,
-      priority: status === "false_alarm" || status === "resolved"
-        ? 0
-        : incidentPriority(cluster, credibility, input.resources ?? []),
+      priority:
+        status === 'false_alarm' || status === 'resolved'
+          ? 0
+          : incidentPriority(cluster, credibility, input.resources ?? []),
       firstSeen: cluster.firstSeen,
       lastSeen: cluster.lastSeen,
     };
   });
 
-  incidents.sort((a, b) => b.priority - a.priority || b.lastSeen - a.lastSeen || a.id.localeCompare(b.id));
+  incidents.sort(
+    (a, b) => b.priority - a.priority || b.lastSeen - a.lastSeen || a.id.localeCompare(b.id),
+  );
   return { incidents, breakdowns, limitedReportCount: limited.length };
 }
 
-export * from "./cluster.js";
-export * from "./rateLimit.js";
-export * from "./scenario.js";
-export * from "./score.js";
+export * from './cluster.js';
+export * from './rateLimit.js';
+export * from './scenario.js';
+export * from './score.js';

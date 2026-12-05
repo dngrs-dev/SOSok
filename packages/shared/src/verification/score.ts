@@ -1,7 +1,7 @@
-import type { IncidentStatus, ReportCategory, Resource } from "../types.js";
-import { distanceMeters, type GeoPoint, type IncidentCluster } from "./cluster.js";
+import type { IncidentStatus, ReportCategory, Resource } from '../types.js';
+import { distanceMeters, type GeoPoint, type IncidentCluster } from './cluster.js';
 
-export type IncidentReview = Extract<IncidentStatus, "confirmed" | "false_alarm" | "resolved">;
+export type IncidentReview = Extract<IncidentStatus, 'confirmed' | 'false_alarm' | 'resolved'>;
 
 export interface DeviceHistory {
   confirmed: number;
@@ -10,7 +10,7 @@ export interface DeviceHistory {
 
 export interface IncidentVote {
   deviceId: string;
-  kind: "outdated" | "false_alarm";
+  kind: 'outdated' | 'false_alarm';
 }
 
 export interface ScoreOptions {
@@ -32,7 +32,7 @@ export interface ScoreBreakdown {
   votes: number;
   spam: number;
   timeMultiplier: number;
-  review?: IncidentReview | "volunteer";
+  review?: IncidentReview | 'volunteer';
 }
 
 const MINUTE = 60_000;
@@ -60,11 +60,14 @@ function deviceEvidence(count: number): number {
 }
 
 export function statusForCredibility(credibility: number): IncidentStatus {
-  if (credibility < 0.3) return "unverified";
-  return credibility <= 0.7 ? "probable" : "confirmed";
+  if (credibility < 0.3) return 'unverified';
+  return credibility <= 0.7 ? 'probable' : 'confirmed';
 }
 
-export function scoreIncident(cluster: IncidentCluster, options: ScoreOptions): {
+export function scoreIncident(
+  cluster: IncidentCluster,
+  options: ScoreOptions,
+): {
   credibility: number;
   status: IncidentStatus;
   breakdown: ScoreBreakdown;
@@ -77,8 +80,12 @@ export function scoreIncident(cluster: IncidentCluster, options: ScoreOptions): 
   for (const report of cluster.reports) {
     const author = options.authorLocations?.get(report.id);
     if (author) {
-      const isSos = report.category === "sos_medical" || report.category === "sos_trapped";
-      if (!isSos) proximityByDevice.set(report.deviceId, clamp((distanceMeters(author, report) - 150) / 850, 0, 1));
+      const isSos = report.category === 'sos_medical' || report.category === 'sos_trapped';
+      if (!isSos)
+        proximityByDevice.set(
+          report.deviceId,
+          clamp((distanceMeters(author, report) - 150) / 850, 0, 1),
+        );
     }
     if (devices.has(report.deviceId)) continue;
     devices.add(report.deviceId);
@@ -94,7 +101,7 @@ export function scoreIncident(cluster: IncidentCluster, options: ScoreOptions): 
 
   const votes = new Map<string, number>();
   for (const vote of options.votes ?? []) {
-    const penalty = vote.kind === "false_alarm" ? 0.16 : 0.08;
+    const penalty = vote.kind === 'false_alarm' ? 0.16 : 0.08;
     votes.set(vote.deviceId, Math.max(penalty, votes.get(vote.deviceId) ?? 0));
   }
   const negativeEvidence = [...votes.values()].reduce((sum, penalty) => sum + penalty, 0);
@@ -106,19 +113,24 @@ export function scoreIncident(cluster: IncidentCluster, options: ScoreOptions): 
     independentDevices: devices.size,
     devices: deviceEvidence(devices.size),
     reputation: reputation / count,
-    proximity: -0.18 * proximity / count,
+    proximity: (-0.18 * proximity) / count,
     photo: cluster.reports.some((report) => report.photoThumb) ? 0.1 : 0,
     votes: -Math.min(0.48, negativeEvidence),
     spam: spam / count,
     timeMultiplier: 0.5 ** (age / (HALF_LIFE_MINUTES[cluster.category] * MINUTE)),
-    review: options.review ?? (options.volunteerConfirmed ? "volunteer" : undefined),
+    review: options.review ?? (options.volunteerConfirmed ? 'volunteer' : undefined),
   };
 
-  const evidence = breakdown.devices + breakdown.reputation + breakdown.proximity
-    + breakdown.photo + breakdown.votes + breakdown.spam;
+  const evidence =
+    breakdown.devices +
+    breakdown.reputation +
+    breakdown.proximity +
+    breakdown.photo +
+    breakdown.votes +
+    breakdown.spam;
   const automatic = clamp(evidence * breakdown.timeMultiplier, 0, 1);
-  const confirmed = options.review === "confirmed" || options.volunteerConfirmed;
-  const credibility = options.review === "false_alarm" ? 0 : confirmed ? 1 : automatic;
+  const confirmed = options.review === 'confirmed' || options.volunteerConfirmed;
+  const credibility = options.review === 'false_alarm' ? 0 : confirmed ? 1 : automatic;
   return { credibility, status: options.review ?? statusForCredibility(credibility), breakdown };
 }
 
@@ -130,8 +142,11 @@ export function incidentPriority(
   const severity = Math.max(...cluster.reports.map((report) => report.severity));
   let exposure = 0;
   for (const resource of nearbyResources) {
-    if ((resource.type === "hospital" || resource.type === "shelter")
-      && resource.status !== "closed" && distanceMeters(cluster, resource) <= 600) {
+    if (
+      (resource.type === 'hospital' || resource.type === 'shelter') &&
+      resource.status !== 'closed' &&
+      distanceMeters(cluster, resource) <= 600
+    ) {
       exposure += Math.max(0, resource.occupancy ?? 1);
     }
   }

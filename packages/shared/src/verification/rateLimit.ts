@@ -1,5 +1,5 @@
-import type { Report } from "../types.js";
-import { orderedReports, reportTime } from "./cluster.js";
+import type { Report } from '../types.js';
+import { orderedReports, reportTime } from './cluster.js';
 
 const WINDOW_MS = 10 * 60_000;
 
@@ -15,7 +15,7 @@ export function limitReports(reports: readonly Report[]): {
   const urgent = new Map<string, number[]>();
 
   for (const report of orderedReports(reports)) {
-    const isUrgent = report.category === "sos_medical" || report.category === "sos_trapped";
+    const isUrgent = report.category === 'sos_medical' || report.category === 'sos_trapped';
     const windows = isUrgent ? urgent : regular;
     const window = windows.get(report.deviceId) ?? [];
     const time = reportTime(report);
