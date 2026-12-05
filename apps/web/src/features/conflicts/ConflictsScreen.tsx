@@ -53,18 +53,15 @@ export function ConflictsScreen() {
   const byId = useMemo(() => new Map((resources ?? []).map((r) => [r.id, r])), [resources]);
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-6 p-4 pb-10">
-      <header className="flex flex-col gap-2">
-        <h1 className="flex items-center gap-2 text-2xl font-black">
-          <GitMerge aria-hidden size={28} />
-          {t('conflicts.title')}
-        </h1>
-        <p className="text-lg">{t('conflicts.intro')}</p>
+    <div className="flex flex-col gap-6 p-4 pb-10">
+      <header className="flex gap-3">
+        <GitMerge aria-hidden size={22} className="mt-0.5 shrink-0 text-accent-fg" />
+        <p className="text-[15px] text-muted">{t('conflicts.intro')}</p>
       </header>
 
       {conflicts && conflicts.length === 0 && (!counters || counters.length === 0) && (
-        <p className="flex gap-3 rounded-3xl border-2 border-line bg-surface p-4 text-lg">
-          <Info aria-hidden size={28} className="shrink-0" />
+        <p className="flex gap-3 rounded-2xl bg-surface p-4 text-[15px]">
+          <Info aria-hidden size={22} className="shrink-0" />
           {t('conflicts.empty')}
         </p>
       )}
@@ -81,8 +78,8 @@ export function ConflictsScreen() {
 
       {counters && counters.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-xl font-black">{t('conflicts.counters.title')}</h2>
-          <p className="text-lg">{t('conflicts.counters.desc')}</p>
+          <h2 className="text-[17px] font-semibold">{t('conflicts.counters.title')}</h2>
+          <p className="text-[15px]">{t('conflicts.counters.desc')}</p>
           <ul className="flex flex-col gap-3">
             {counters.map((m) => (
               <li key={`${m.entityId}/${m.field}`}>
@@ -94,11 +91,11 @@ export function ConflictsScreen() {
       )}
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-black">{t('conflicts.rules.title')}</h2>
+        <h2 className="text-[17px] font-semibold">{t('conflicts.rules.title')}</h2>
         <dl className="flex flex-col gap-2">
           {RULES.map((rule) => (
-            <div key={rule} className="rounded-2xl border-2 border-line bg-surface p-3">
-              <dt className="text-lg font-bold">{t(`conflicts.rules.${rule}.name`)}</dt>
+            <div key={rule} className="rounded-2xl bg-surface p-3">
+              <dt className="text-[15px] font-semibold">{t(`conflicts.rules.${rule}.name`)}</dt>
               <dd className="text-base">{t(`conflicts.rules.${rule}.desc`)}</dd>
             </div>
           ))}
@@ -121,7 +118,7 @@ function EntityTitle({
   if (resource) {
     const Icon = RESOURCE_ICONS[resource.type];
     return (
-      <h2 className="flex items-center gap-2 text-xl font-black">
+      <h2 className="flex items-center gap-2 text-[17px] font-semibold">
         <Icon aria-hidden size={24} className="shrink-0" />
         <span className="min-w-0 break-words">
           {resource.name || t(`resourceType.${resource.type}`)}
@@ -130,9 +127,9 @@ function EntityTitle({
     );
   }
   return (
-    <h2 className="text-xl font-black">
+    <h2 className="text-[17px] font-semibold">
       {t(`conflicts.entity.${entity}`, { defaultValue: entity })}{' '}
-      <code className="text-base font-bold">{entityId.slice(-6)}</code>
+      <code className="text-base font-semibold">{entityId.slice(-6)}</code>
     </h2>
   );
 }
@@ -152,14 +149,14 @@ function Value({ field, value }: { field: string; value: unknown }) {
   if (field === '*' && value && typeof value === 'object' && 'category' in value) {
     const report = value as Report;
     return (
-      <span className="font-bold">
+      <span className="font-semibold">
         {t(`category.${report.category}`)}
         {report.text ? `: ${report.text}` : ''}
       </span>
     );
   }
   const text = typeof value === 'string' ? value : JSON.stringify(value);
-  return <span className="break-all font-bold">{text}</span>;
+  return <span className="break-all font-semibold">{text}</span>;
 }
 
 function Version({
@@ -182,16 +179,16 @@ function Version({
   return (
     <div
       className={cn(
-        'flex flex-col gap-2 rounded-2xl border-2 p-3',
+        'flex flex-col gap-2 rounded-2xl border p-3',
         won ? 'border-ok bg-surface-2' : 'border-line opacity-90',
       )}
     >
-      <div className="flex items-center gap-2 text-lg font-black">
+      <div className="flex items-center gap-2 text-[15px] font-semibold">
         <Icon aria-hidden size={24} className={won ? 'text-ok-fg' : 'text-muted'} />
         {won ? t('conflicts.winner') : t('conflicts.loser')}
       </div>
       <Value field={field} value={version.value} />
-      <p className="text-base text-muted">
+      <p className="text-sm text-muted">
         {deviceLabel(version.deviceId)} · {time}
       </p>
     </div>
@@ -211,15 +208,15 @@ function ConflictCard({ conflict, resource }: { conflict: ConflictRow; resource?
       ? ''
       : t(`conflicts.fields.${conflict.field}`, { defaultValue: conflict.field });
   return (
-    <article className="flex flex-col gap-3 rounded-3xl border-2 border-line bg-surface p-4">
+    <article className="flex flex-col gap-3 rounded-2xl bg-surface p-4">
       <EntityTitle entity={conflict.entity} entityId={conflict.entityId} resource={resource} />
-      {field && <p className="text-base font-bold">{t('conflicts.field', { field })}</p>}
+      {field && <p className="text-base font-semibold">{t('conflicts.field', { field })}</p>}
       <div className="grid gap-2 min-[420px]:grid-cols-2">
         <Version won field={conflict.field} version={conflict.winner} />
         <Version won={false} field={conflict.field} version={conflict.loser} />
       </div>
-      <p className="text-lg">
-        <span className="font-black">{t('conflicts.why')} </span>
+      <p className="text-[15px]">
+        <span className="font-semibold">{t('conflicts.why')} </span>
         {t(why.i18nKey, { delta })}
       </p>
     </article>
@@ -230,18 +227,20 @@ function CounterCard({ merge, resource }: { merge: CounterMerge; resource?: Reso
   const { t } = useTranslation();
   const deviceLabel = useDeviceLabel();
   return (
-    <article className="flex flex-col gap-3 rounded-3xl border-2 border-line bg-surface p-4">
+    <article className="flex flex-col gap-3 rounded-2xl bg-surface p-4">
       <EntityTitle entity={merge.entity} entityId={merge.entityId} resource={resource} />
-      <ul className="flex flex-col gap-1 text-lg">
+      <ul className="flex flex-col gap-1 text-[15px]">
         {merge.byDevice.map((d) => (
           <li key={d.deviceId} className="flex items-center gap-2">
             {d.delta >= 0 ? <Plus aria-hidden size={20} /> : <Minus aria-hidden size={20} />}
-            <span className="font-bold">{d.delta > 0 ? `+${d.delta}` : d.delta}</span>
+            <span className="font-semibold">{d.delta > 0 ? `+${d.delta}` : d.delta}</span>
             <span className="text-muted">{deviceLabel(d.deviceId)}</span>
           </li>
         ))}
       </ul>
-      <p className="text-xl font-black">{t('conflicts.counters.total', { total: merge.total })}</p>
+      <p className="text-[17px] font-semibold">
+        {t('conflicts.counters.total', { total: merge.total })}
+      </p>
     </article>
   );
 }
