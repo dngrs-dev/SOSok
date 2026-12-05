@@ -37,6 +37,8 @@ export interface VerificationStore {
    * reviews win over the simulated history of the same device.
    */
   setDemoSignals(signals: DemoSignals): void;
+  /** The stored demo signals, served to dashboards for their offline fallback. */
+  demoSignals(): StoredDemoSignals;
 }
 
 export interface DemoSignals {
@@ -46,7 +48,7 @@ export interface DemoSignals {
 
 const META_DEMO = 'verification.demoSignals';
 
-interface StoredDemoSignals {
+export interface StoredDemoSignals {
   histories: [string, DeviceHistory][];
   authorLocations: [string, GeoPoint][];
 }
@@ -156,10 +158,19 @@ export function createVerificationStore(
         if (Object.keys(changed).length > 0)
           ops.push(putOp(ctx, 'incident', incident.id, changed, 2));
       }
-      // Incidents that disappeared from the result are left as they are: ops
-      // cannot delete, and the worker keeps ids stable across runs.
+      // Ops cannot delete. An incident that disappeared from the result (its
+      // reports were merged into another one) is emptied instead: no reports,
+      // no priority. Every view hides incidents without reports. Incidents
+      // staff already decided on keep their reports (author reputation).
+      const kept = new Set(next.map((i) => i.id));
+      for (const [id, before] of current) {
+        if (kept.has(id) || before.manualStatus || before.reportIds.length === 0) continue;
+        ops.push(putOp(ctx, 'incident', id, { reportIds: [], priority: 0, credibility: 0 }, 2));
+      }
       if (ops.length > 0) app.hq.commit(ops);
     },
+
+    demoSignals,
 
     setDemoSignals(signals) {
       const current = demoSignals();
