@@ -1,4 +1,5 @@
 import { ulid } from "ulid";
+import { formatHlc } from "../hlc.js";
 import type { Report, ReportCategory, Resource } from "../types.js";
 import type { GeoPoint } from "./cluster.js";
 import type { DeviceHistory } from "./score.js";
@@ -51,7 +52,7 @@ export function createMokotowScenario(now: number, seed = 2026): {
         severity: isSos ? 3 : site % 3 === 0 ? 2 : 1,
         lat: center.lat + (random() - 0.5) * 0.00055,
         lon: center.lon + (random() - 0.5) * 0.0008,
-        createdHlc: [time, reportIndex, deviceId].join(":"),
+        createdHlc: formatHlc({ wall: time, counter: reportIndex, deviceId }),
         accuracyM: 12 + Math.round(random() * 20),
         channel: reportIndex % 3 === 0 ? "qr" : "net",
       };
@@ -70,7 +71,7 @@ export function createMokotowScenario(now: number, seed = 2026): {
     const lon = 21.016 + (index % 2) * 0.009;
     reports.push({
       id, deviceId, category: "blocked_road", severity: 2, lat, lon,
-      createdHlc: [time, 0, deviceId].join(":"),
+      createdHlc: formatHlc({ wall: time, counter: 0, deviceId }),
       channel: "sms",
     });
     fakeReportIds.push(id);
