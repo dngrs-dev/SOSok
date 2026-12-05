@@ -13,11 +13,18 @@ import {
   type ScoreBreakdown,
 } from '@sosok/shared';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { StoredDemoSignals } from '../verification-store.js';
 
 export interface VerificationResponse {
   computedAt: number;
   limitedReportCount: number;
   breakdowns: Record<string, ScoreBreakdown>;
+  /**
+   * Signals of the replayed demo scenario (author history and position of the
+   * virtual devices). Dashboards keep them for their offline fallback, so local
+   * scores match the server.
+   */
+  demoSignals: StoredDemoSignals;
 }
 
 export interface ReplayResponse {
@@ -44,6 +51,7 @@ export function registerVerificationRoutes(
       computedAt: latest.computedAt,
       limitedReportCount: latest.result.limitedReportCount,
       breakdowns: Object.fromEntries(latest.result.breakdowns),
+      demoSignals: app.verification.demoSignals(),
     };
     return response;
   });

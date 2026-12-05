@@ -23,27 +23,51 @@ import {
 import { buildStyle } from '@/features/map/mapStyle';
 import { loadStaffToken, publishStaffBroadcast, replayScenario, saveStaffToken } from './actions';
 import { staffLanguage, staffMessages } from './i18n';
-import { knownVolunteers, staffView } from './model';
+import { knownVolunteers, staffView, type DemoSignals } from './model';
 import { StaffDashboard } from './StaffDashboard';
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
 
-/** Score breakdowns of the server's last run; refreshed when incidents change. */
-function useServerBreakdowns(version: string): Map<string, ScoreBreakdown> | undefined {
+const DEMO_SIGNALS_KEY = 'sosok.demoSignals';
+
+function loadDemoSignals(): DemoSignals | undefined {
+  try {
+    const raw = localStorage.getItem(DEMO_SIGNALS_KEY);
+    return raw ? (JSON.parse(raw) as DemoSignals) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Score breakdowns of the server's last run, refreshed when incidents change.
+ * The demo signals that come with them are kept on this computer, so the
+ * offline fallback scores the replayed scenario like the server does.
+ */
+function useServerVerification(version: string): {
+  breakdowns?: Map<string, ScoreBreakdown>;
+  demoSignals?: DemoSignals;
+} {
   const [breakdowns, setBreakdowns] = useState<Map<string, ScoreBreakdown>>();
+  const [demoSignals, setDemoSignals] = useState(loadDemoSignals);
   useEffect(() => {
     let cancelled = false;
     fetch(apiUrl('/api/verification'))
       .then((res) => (res.ok ? res.json() : undefined))
-      .then((body?: { breakdowns: Record<string, ScoreBreakdown> }) => {
-        if (!cancelled && body) setBreakdowns(new Map(Object.entries(body.breakdowns)));
+      .then((body?: { breakdowns: Record<string, ScoreBreakdown>; demoSignals?: DemoSignals }) => {
+        if (cancelled || !body) return;
+        setBreakdowns(new Map(Object.entries(body.breakdowns)));
+        if (body.demoSignals) {
+          setDemoSignals(body.demoSignals);
+          localStorage.setItem(DEMO_SIGNALS_KEY, JSON.stringify(body.demoSignals));
+        }
       })
-      .catch(() => undefined); // Offline: local breakdowns are used.
+      .catch(() => undefined); // Offline: local verification is used.
     return () => {
       cancelled = true;
     };
   }, [version]);
-  return breakdowns;
+  return { breakdowns, demoSignals };
 }
 
 function useMinuteClock(): number {
@@ -70,7 +94,7 @@ export function StaffScreen() {
     () => (incidents ?? []).map((i) => `${i.id}:${i.credibility}:${i.status}`).join(','),
     [incidents],
   );
-  const serverBreakdowns = useServerBreakdowns(version);
+  const { breakdowns: serverBreakdowns, demoSignals } = useServerVerification(version);
 
   const view = useMemo(
     () =>
@@ -81,8 +105,9 @@ export function StaffScreen() {
         tasks: tasks ?? [],
         now,
         serverBreakdowns,
+        demoSignals,
       }),
-    [reports, resources, incidents, tasks, now, serverBreakdowns],
+    [reports, resources, incidents, tasks, now, serverBreakdowns, demoSignals],
   );
   const volunteers = useMemo(() => knownVolunteers(tasks ?? [], t.volunteer), [tasks, t]);
   const mapStyle = useMemo(() => buildStyle('dark', language, EMPTY, EMPTY), [language]);

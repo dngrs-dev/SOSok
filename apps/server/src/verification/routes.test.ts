@@ -55,6 +55,9 @@ it('serves the score breakdown of every incident', async () => {
   const first = body.breakdowns[ids[0]!]!;
   expect(first.independentDevices).toBeGreaterThan(0);
   expect(first.timeMultiplier).toBeGreaterThan(0);
+  // Demo signals travel with it, for the dashboard's offline fallback.
+  expect(body.demoSignals.histories.length).toBeGreaterThan(0);
+  expect(body.demoSignals.authorLocations.length).toBeGreaterThan(0);
 });
 
 it('requires the staff token for a replay when one is set', async () => {

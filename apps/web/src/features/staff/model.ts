@@ -7,6 +7,8 @@
  * verification runs locally, so HQ keeps working from what it has.
  */
 import {
+  type DeviceHistory,
+  type GeoPoint,
   type Incident,
   type Report,
   type Resource,
@@ -26,6 +28,13 @@ export interface StaffData {
   now: number;
   /** Breakdowns served by `GET /api/verification`, when reachable. */
   serverBreakdowns?: ReadonlyMap<string, ScoreBreakdown>;
+  /** Demo scenario signals from the server, kept for the offline fallback. */
+  demoSignals?: DemoSignals;
+}
+
+export interface DemoSignals {
+  histories: [string, DeviceHistory][];
+  authorLocations: [string, GeoPoint][];
 }
 
 export interface StaffView {
@@ -52,21 +61,28 @@ export function serverCaughtUp(
 
 export function staffView(data: StaffData): StaffView {
   const signals = verificationSignals(data);
+  const demo = data.demoSignals ?? { histories: [], authorLocations: [] };
+  // Same inputs as the server worker: demo history first, real reviews win.
   const local = verifyIncidents({
     reports: data.reports,
     resources: data.resources,
     previousIncidents: data.incidents,
     ...signals,
+    histories: new Map([...demo.histories, ...signals.histories]),
+    authorLocations: new Map(demo.authorLocations),
     now: data.now,
   });
-  if (!serverCaughtUp(local.incidents, data.incidents)) {
+  // Incidents the worker emptied (reports merged elsewhere) are not shown.
+  const synced = data.incidents.filter((i) => i.reportIds.length > 0);
+  if (!serverCaughtUp(local.incidents, synced)) {
     return { verification: local, local: true };
   }
-  const breakdowns = new Map(local.breakdowns);
-  for (const [id, breakdown] of data.serverBreakdowns ?? []) breakdowns.set(id, breakdown);
+  // Server incidents are explained only by the server's own breakdowns, so a
+  // score and its explanation always come from the same run.
+  const breakdowns = new Map(data.serverBreakdowns ?? []);
   return {
     verification: {
-      incidents: [...data.incidents].sort(ORDER),
+      incidents: [...synced].sort(ORDER),
       breakdowns,
       limitedReportCount: local.limitedReportCount,
     },

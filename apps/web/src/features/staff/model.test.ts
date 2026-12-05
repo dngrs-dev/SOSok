@@ -55,7 +55,42 @@ describe('staffView', () => {
       serverBreakdowns: new Map([[id, fromServer]]),
     });
     expect(view.verification.breakdowns.get(id)?.reputation).toBe(-0.5);
-    expect(view.verification.breakdowns.size).toBe(36);
+    // Never a local explanation next to a server score.
+    expect(view.verification.breakdowns.size).toBe(1);
+  });
+
+  it('keeps the fakes unverified offline when the demo signals are known', () => {
+    const demoSignals = {
+      histories: [...scenario.histories],
+      authorLocations: [...scenario.authorLocations],
+    };
+    const view = staffView({
+      reports: scenario.reports,
+      resources: [],
+      incidents: [],
+      tasks: [],
+      now: NOW,
+      demoSignals,
+    });
+    expect(view.local).toBe(true);
+    const fakes = view.verification.incidents.filter((i) =>
+      i.reportIds.some((id) => scenario.fakeReportIds.includes(id)),
+    );
+    expect(fakes).toHaveLength(6);
+    expect(fakes.every((i) => i.status === 'unverified')).toBe(true);
+  });
+
+  it('hides incidents the worker emptied', () => {
+    const emptied: Incident = { ...server.incidents[0]!, id: 'gone', reportIds: [], priority: 0 };
+    const view = staffView({
+      reports: scenario.reports,
+      resources: [],
+      incidents: [...server.incidents, emptied],
+      tasks: [],
+      now: NOW,
+    });
+    expect(view.local).toBe(false);
+    expect(view.verification.incidents.some((i) => i.id === 'gone')).toBe(false);
   });
 });
 
