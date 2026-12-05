@@ -21,6 +21,8 @@ export interface WorkerOptions {
 export interface VerificationWorker {
   /** Recompute now (also used by tests and the demo replay). */
   run(): VerificationResult;
+  /** Result of the last run (score breakdowns for the dashboard). */
+  latest(): { result: VerificationResult; computedAt: number } | undefined;
   /** Run after the debounce delay; repeated calls collapse into one run. */
   schedule(): void;
   stop(): void;
@@ -46,14 +48,20 @@ export function startVerificationWorker(
   const now = options.now ?? Date.now;
   let pending: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
+  let last: { result: VerificationResult; computedAt: number } | undefined;
 
   const worker: VerificationWorker = {
     run() {
       if (pending) clearTimeout(pending);
       pending = undefined;
-      const result = recomputeIncidents(app.verification, now());
+      const computedAt = now();
+      const result = recomputeIncidents(app.verification, computedAt);
+      last = { result, computedAt };
       app.log.debug({ incidents: result.incidents.length }, 'incidents recomputed');
       return result;
+    },
+    latest() {
+      return last;
     },
     schedule() {
       if (stopped || pending) return;

@@ -10,6 +10,8 @@
  * HQ dashboard uses too, so both show the same scores.
  */
 import {
+  type DeviceHistory,
+  type GeoPoint,
   type Incident,
   projectIncident,
   projectReport,
@@ -29,6 +31,24 @@ export interface VerificationStore {
   read(): VerificationData;
   /** Upsert incidents; only fields that changed produce ops. */
   replaceIncidents(incidents: readonly Incident[]): void;
+  /**
+   * Signals of the simulated scenario that real data cannot carry: earlier
+   * reviews of the virtual devices and where their authors stood. Real
+   * reviews win over the simulated history of the same device.
+   */
+  setDemoSignals(signals: DemoSignals): void;
+}
+
+export interface DemoSignals {
+  histories: ReadonlyMap<string, DeviceHistory>;
+  authorLocations: ReadonlyMap<string, GeoPoint>;
+}
+
+const META_DEMO = 'verification.demoSignals';
+
+interface StoredDemoSignals {
+  histories: [string, DeviceHistory][];
+  authorLocations: [string, GeoPoint][];
 }
 
 /** Fields of an incident the worker computes (the staff decision is separate). */
@@ -78,6 +98,10 @@ export function createVerificationStore(
       .filter(defined);
   }
 
+  function demoSignals(): StoredDemoSignals {
+    return store.getMeta<StoredDemoSignals>(META_DEMO) ?? { histories: [], authorLocations: [] };
+  }
+
   return {
     read() {
       const reports = store.listRecords('report').map(projectReport).filter(defined);
@@ -88,11 +112,14 @@ export function createVerificationStore(
         .filter(defined);
 
       const signals = verificationSignals({ reports, incidents: previousIncidents, tasks });
+      const demo = demoSignals();
       return {
         reports,
         resources: resources(),
         previousIncidents,
         ...signals,
+        histories: new Map([...demo.histories, ...signals.histories]),
+        authorLocations: new Map(demo.authorLocations),
       };
     },
 
@@ -117,6 +144,15 @@ export function createVerificationStore(
       // Incidents that disappeared from the result are left as they are: ops
       // cannot delete, and the worker keeps ids stable across runs.
       if (ops.length > 0) app.hq.commit(ops);
+    },
+
+    setDemoSignals(signals) {
+      const current = demoSignals();
+      const merged: StoredDemoSignals = {
+        histories: [...new Map([...current.histories, ...signals.histories])],
+        authorLocations: [...new Map([...current.authorLocations, ...signals.authorLocations])],
+      };
+      store.setMeta(META_DEMO, merged);
     },
   };
 }
