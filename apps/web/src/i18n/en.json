@@ -107,7 +107,9 @@
     "no_power": "No power",
     "building_damage": "Damaged building",
     "resource_status": "Point status",
-    "other": "Other"
+    "other": "Other",
+    "need_water": "I need water",
+    "need_meds": "I need medication"
   },
   "report": {
     "sosTitle": "Is someone in danger?",
@@ -133,7 +135,8 @@
     "photoLowData": "Photos are off in “Low data” mode.",
     "send": "Send",
     "needLocation": "Mark the place on the map",
-    "lifeThreatHint": "Tick this if someone could die or get hurt."
+    "lifeThreatHint": "Tick this if someone could die or get hurt.",
+    "needsTitle": "What do you need?"
   },
   "myReports": {
     "title": "My reports",
@@ -180,7 +183,7 @@
     "noTasks": "No tasks right now. Thank you!",
     "urgent": "Urgent",
     "take": "I'll take it",
-    "done": "Done",
+    "done": "Mark as completed",
     "takenByOther": "Another volunteer took this task.",
     "completed": "Completed — thank you!",
     "doneCount": "Completed tasks ({{count}})",
@@ -303,7 +306,9 @@
       "no_power": "Power outage",
       "building_damage": "Building damage",
       "resource_status": "Resource status",
-      "other": "Other report"
+      "other": "Other report",
+      "need_water": "I need water",
+      "need_meds": "I need medication"
     },
     "score": {
       "title": "Score breakdown",

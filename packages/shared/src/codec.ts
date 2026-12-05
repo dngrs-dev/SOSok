@@ -25,6 +25,8 @@ const CATEGORIES = [
   'building_damage',
   'resource_status',
   'other',
+  'need_water',
+  'need_meds',
 ] as const satisfies readonly ReportCategory[];
 const STATUSES = [
   'ok',

@@ -105,8 +105,10 @@ export function clusterReports(reports: readonly Report[]): IncidentCluster[] {
     const radius = report.category === 'flood' ? 400 : 150;
     const window = (INFRASTRUCTURE.has(report.category) ? 180 : 30) * MINUTE;
     const candidates = byCategory.get(report.category) ?? [];
+    const individual = report.category === 'need_water' || report.category === 'need_meds';
     const cluster = candidates.find(
       (candidate) =>
+        (!individual || candidate.reports[0]?.deviceId === report.deviceId) &&
         time - candidate.firstSeen <= window &&
         candidate.reports.every(
           (member) =>

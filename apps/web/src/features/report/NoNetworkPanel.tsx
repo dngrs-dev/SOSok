@@ -7,7 +7,15 @@ import { ButtonRow, ListGroup } from '@/ui/List';
  * "No network → SMS / QR / wait" (PLAN.md F3/F5). The channel screens live
  * in `src/channels/`.
  */
-export function NoNetworkPanel({ reportId, onWait }: { reportId: string; onWait: () => void }) {
+export function NoNetworkPanel({
+  reportId,
+  onWait,
+  basePath = '',
+}: {
+  reportId: string;
+  onWait: () => void;
+  basePath?: string;
+}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   return (
@@ -24,13 +32,13 @@ export function NoNetworkPanel({ reportId, onWait }: { reportId: string; onWait:
         icon={<MessageSquareText aria-hidden size={18} />}
         title={t('noNetwork.sms')}
         subtitle={t('noNetwork.smsHint')}
-        onClick={() => navigate(`/kanaly/sms/${reportId}`)}
+        onClick={() => navigate(`${basePath}/kanaly/sms/${reportId}`)}
       />
       <ButtonRow
         icon={<QrCode aria-hidden size={18} />}
         title={t('noNetwork.qr')}
         subtitle={t('noNetwork.qrHint')}
-        onClick={() => navigate('/kanaly/qr')}
+        onClick={() => navigate(`${basePath}/kanaly/qr`)}
       />
       <ButtonRow
         icon={<Clock aria-hidden size={18} />}

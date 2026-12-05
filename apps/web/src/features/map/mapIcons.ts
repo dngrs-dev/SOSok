@@ -39,6 +39,8 @@ const CATEGORY_NODES: Record<ReportCategory, IconNode> = {
   flood: Waves,
   blocked_road: Construction,
   no_water: DropletOff,
+  need_water: Droplet,
+  need_meds: Pill,
   no_power: ZapOff,
   building_damage: Building2,
   resource_status: MapPin,

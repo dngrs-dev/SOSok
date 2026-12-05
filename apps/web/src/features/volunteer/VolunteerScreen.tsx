@@ -1,4 +1,4 @@
-import { CircleCheck, Hand, MapPin, QrCode } from 'lucide-react';
+import { Check, CircleCheck, Hand, Inbox, MapPin, QrCode } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -40,6 +40,11 @@ export function VolunteerScreen() {
     <div className="flex flex-col gap-6 p-4">
       <ListGroup>
         <LinkRow
+          to="/wolontariusz/moje"
+          icon={<Inbox aria-hidden size={18} />}
+          title={t('nav.myReports')}
+        />
+        <LinkRow
           to="/wolontariusz/kanaly/qr"
           icon={<QrCode aria-hidden size={18} />}
           title={t('volunteer.handOver')}
@@ -69,7 +74,7 @@ export function VolunteerScreen() {
           <ul className="flex flex-col gap-3">
             {active.map((v) => (
               <li key={v.task.id}>
-                <TaskCard view={v} />
+                <TaskCard view={v} onDone={() => setShowDone(true)} />
               </li>
             ))}
           </ul>
@@ -101,7 +106,7 @@ export function VolunteerScreen() {
   );
 }
 
-function TaskCard({ view }: { view: TaskView }) {
+function TaskCard({ view, onDone }: { view: TaskView; onDone?: () => void }) {
   const { t, i18n } = useTranslation();
   const deviceId = useDeviceId();
   const { task, distanceM } = view;
@@ -127,6 +132,7 @@ function TaskCard({ view }: { view: TaskView }) {
     setBusy(true);
     try {
       await setTaskState(task.id, state);
+      if (state === 'done') onDone?.();
       toast(state === 'taken' ? 'volunteer.takenToast' : 'volunteer.doneToast');
     } catch (err) {
       console.error(err);
@@ -174,10 +180,10 @@ function TaskCard({ view }: { view: TaskView }) {
       {task.state === 'taken' &&
         (mine ? (
           <Button
-            variant="ok"
+            variant="primary"
             block
             disabled={busy}
-            icon={<CircleCheck aria-hidden size={18} />}
+            icon={<Check aria-hidden size={18} />}
             onClick={() => void change('done')}
           >
             {t('volunteer.done')}

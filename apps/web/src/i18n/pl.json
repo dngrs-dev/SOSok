@@ -109,7 +109,9 @@
     "no_power": "Brak prądu",
     "building_damage": "Uszkodzony budynek",
     "resource_status": "Status punktu",
-    "other": "Inne"
+    "other": "Inne",
+    "need_water": "Potrzebuję wody",
+    "need_meds": "Potrzebuję leków"
   },
   "report": {
     "sosTitle": "Ktoś jest w niebezpieczeństwie?",
@@ -135,7 +137,8 @@
     "photoLowData": "Zdjęcia są wyłączone w trybie „Mało danych”.",
     "send": "Wyślij",
     "needLocation": "Zaznacz miejsce na mapie",
-    "lifeThreatHint": "Zaznacz, jeśli ktoś może zginąć lub zostać ranny."
+    "lifeThreatHint": "Zaznacz, jeśli ktoś może zginąć lub zostać ranny.",
+    "needsTitle": "Czego potrzebujesz?"
   },
   "myReports": {
     "title": "Moje zgłoszenia",
@@ -182,7 +185,7 @@
     "noTasks": "Na razie nie ma zadań. Dziękujemy!",
     "urgent": "Pilne",
     "take": "Biorę to",
-    "done": "Zrobione",
+    "done": "Oznacz jako wykonane",
     "takenByOther": "Zadanie wziął inny wolontariusz.",
     "completed": "Wykonane — dziękujemy!",
     "doneCount": "Wykonane zadania ({{count}})",
@@ -305,7 +308,9 @@
       "no_power": "Brak prądu",
       "building_damage": "Uszkodzenie budynku",
       "resource_status": "Stan zasobów",
-      "other": "Inne zgłoszenie"
+      "other": "Inne zgłoszenie",
+      "need_water": "Potrzebuję wody",
+      "need_meds": "Potrzebuję leków"
     },
     "score": {
       "title": "Składniki oceny",

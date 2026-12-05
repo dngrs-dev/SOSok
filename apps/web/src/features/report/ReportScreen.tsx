@@ -6,7 +6,7 @@ import { cn } from '@/ui/cn';
 import { locate } from '@/ui/geolocation';
 import { CATEGORY_ICONS } from '@/ui/icons';
 import { toast } from '@/ui/toast';
-import { GRID_CATEGORIES, SOS_CATEGORIES, type SosCategory } from './categories';
+import { GRID_CATEGORIES, NEED_CATEGORIES, SOS_CATEGORIES, type SosCategory } from './categories';
 import { bestEffortLocation } from './reportLocation';
 import { SosButton } from './SosButton';
 
@@ -15,7 +15,7 @@ import { SosButton } from './SosButton';
  * GPS starts as soon as the screen opens, so the fix is usually ready by
  * the time the user confirms.
  */
-export function ReportScreen() {
+export function ReportScreen({ basePath = '' }: { basePath?: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [sending, setSending] = useState(false);
@@ -35,7 +35,7 @@ export function ReportScreen() {
         lon: loc.lon,
         accuracyM: loc.accuracyM,
       });
-      navigate(`/moje?nowe=${report.id}`);
+      navigate(`${basePath}/moje?nowe=${report.id}`);
     } catch (err) {
       console.error(err);
       toast('common.saveFailed', 'warning');
@@ -60,6 +60,28 @@ export function ReportScreen() {
         </p>
       </section>
 
+      <section aria-labelledby="needs-title" className="flex flex-col gap-2">
+        <h2 id="needs-title" className="text-[17px] font-semibold">
+          {t('report.needsTitle')}
+        </h2>
+        <div className="grid grid-cols-2 gap-3">
+          {NEED_CATEGORIES.map((category) => {
+            const Icon = CATEGORY_ICONS[category];
+            return (
+              <button
+                key={category}
+                type="button"
+                onClick={() => navigate(`${basePath}/zglos/${category}`)}
+                className="flex min-h-touch items-center gap-2 rounded-xl bg-surface px-3 py-2 text-left font-semibold text-accent-fg"
+              >
+                <Icon aria-hidden size={20} className="shrink-0" />
+                {t(`category.${category}`)}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       <section aria-labelledby="cat-title" className="flex flex-col gap-2">
         <h2 id="cat-title" className="text-[17px] font-semibold">
           {t('report.whatHappened')}
@@ -72,7 +94,7 @@ export function ReportScreen() {
               <li key={category} className={cn(last && 'col-span-2')}>
                 <button
                   type="button"
-                  onClick={() => navigate(`/zglos/${category}`)}
+                  onClick={() => navigate(`${basePath}/zglos/${category}`)}
                   className="flex min-h-[5.5rem] w-full flex-col items-start justify-between gap-2 rounded-2xl bg-surface p-3 text-left active:bg-surface-2"
                 >
                   <span className="flex size-9 items-center justify-center rounded-full bg-surface-2">

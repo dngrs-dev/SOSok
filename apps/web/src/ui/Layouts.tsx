@@ -107,6 +107,7 @@ export function VolunteerLayout() {
           items={[
             { to: '/wolontariusz', label: t('nav.tasks'), icon: ClipboardList, end: true },
             { to: '/wolontariusz/mapa', label: t('nav.map'), icon: Map },
+            { to: '/wolontariusz/zglos', label: t('nav.report'), icon: Plus },
             { to: '/wolontariusz/ustawienia', label: t('nav.settings'), icon: Settings },
           ]}
         />

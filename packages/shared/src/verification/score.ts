@@ -44,6 +44,8 @@ const HALF_LIFE_MINUTES: Record<ReportCategory, number> = {
   flood: 180,
   blocked_road: 360,
   no_water: 360,
+  need_water: 120,
+  need_meds: 120,
   no_power: 360,
   building_damage: 360,
   resource_status: 360,

@@ -26,6 +26,17 @@ const screen = (title: string, back = false): { handle: ScreenHandle } => ({
  * Routes (PLAN.md §3): `/` resident, `/wolontariusz` volunteer, `/sztab` staff.
  * `/kanaly/*`: SMS and QR channels (also under the volunteer layout).
  */
+const reportRoutes = (basePath: string) => [
+  { path: 'zglos', element: <ReportScreen basePath={basePath} />, ...screen('screen.report') },
+  {
+    path: 'zglos/:category',
+    element: <ReportConfirm basePath={basePath} />,
+    ...screen('screen.reportConfirm', true),
+  },
+  { path: 'moje', element: <MyReportsScreen basePath={basePath} />, ...screen('screen.myReports') },
+  { path: 'kanaly/sms/:reportId', element: <SmsScreen />, ...screen('screen.sms', true) },
+];
+
 const router = createBrowserRouter([
   {
     path: '/',
@@ -33,16 +44,9 @@ const router = createBrowserRouter([
     errorElement: <RouteError />,
     children: [
       { index: true, element: <MapScreen />, ...screen('screen.map') },
-      { path: 'zglos', element: <ReportScreen />, ...screen('screen.report') },
-      {
-        path: 'zglos/:category',
-        element: <ReportConfirm />,
-        ...screen('screen.reportConfirm', true),
-      },
-      { path: 'moje', element: <MyReportsScreen />, ...screen('screen.myReports') },
+      ...reportRoutes(''),
       { path: 'ustawienia', element: <SettingsScreen />, ...screen('screen.settings') },
       { path: 'konflikty', element: <ConflictsScreen />, ...screen('screen.conflicts', true) },
-      { path: 'kanaly/sms/:reportId', element: <SmsScreen />, ...screen('screen.sms', true) },
       { path: 'kanaly/qr', element: <QrScreen />, ...screen('screen.qr', true) },
       { path: 'eter', element: <EterScreen />, ...screen('screen.eter', true) },
     ],
@@ -54,6 +58,7 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <VolunteerScreen />, ...screen('screen.tasks') },
       { path: 'mapa', element: <MapScreen onSite />, ...screen('screen.map') },
+      ...reportRoutes('/wolontariusz'),
       { path: 'ustawienia', element: <SettingsScreen volunteer />, ...screen('screen.settings') },
       { path: 'konflikty', element: <ConflictsScreen />, ...screen('screen.conflicts', true) },
       { path: 'kanaly/qr', element: <QrScreen />, ...screen('screen.qr', true) },

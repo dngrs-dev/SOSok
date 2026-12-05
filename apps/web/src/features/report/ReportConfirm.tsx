@@ -13,17 +13,25 @@ import { CATEGORY_ICONS } from '@/ui/icons';
 import { ListGroup, SwitchRow } from '@/ui/List';
 import { useSettings } from '@/ui/settings';
 import { toast } from '@/ui/toast';
-import { defaultSeverity, isGridCategory, MAX_TEXT } from './categories';
+import { defaultSeverity, isGridCategory, isNeedCategory, MAX_TEXT } from './categories';
 import { makeThumbnail } from './photo';
 
 /** Step 2 of the report: confirm location (tap the map to adjust) and send. */
-export function ReportConfirm() {
+export function ReportConfirm({ basePath = '' }: { basePath?: string }) {
   const { category } = useParams();
-  if (!isGridCategory(category)) return <Navigate to="/zglos" replace />;
-  return <ReportConfirmForm category={category} />;
+  if (!isGridCategory(category) && !isNeedCategory(category)) {
+    return <Navigate to={`${basePath}/zglos`} replace />;
+  }
+  return <ReportConfirmForm key={category} category={category} basePath={basePath} />;
 }
 
-function ReportConfirmForm({ category }: { category: Parameters<typeof defaultSeverity>[0] }) {
+function ReportConfirmForm({
+  category,
+  basePath,
+}: {
+  category: Parameters<typeof defaultSeverity>[0];
+  basePath: string;
+}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const lowData = useSettings((s) => s.lowData);
@@ -77,7 +85,7 @@ function ReportConfirmForm({ category }: { category: Parameters<typeof defaultSe
         text: text.trim() || undefined,
         photoThumb: !lowData && photo ? photo : undefined,
       });
-      navigate(`/moje?nowe=${report.id}`, { replace: true });
+      navigate(`${basePath}/moje?nowe=${report.id}`, { replace: true });
     } catch (err) {
       console.error(err);
       toast('common.saveFailed', 'warning');
@@ -145,7 +153,10 @@ function ReportConfirmForm({ category }: { category: Parameters<typeof defaultSe
           />
         </ListGroup>
 
-        <details className="group rounded-2xl bg-surface">
+        <details
+          open={isNeedCategory(category) || undefined}
+          className="group rounded-2xl bg-surface"
+        >
           <summary className="flex min-h-touch cursor-pointer list-none items-center px-4 text-base text-accent-fg">
             {t('report.addDetails')}
           </summary>

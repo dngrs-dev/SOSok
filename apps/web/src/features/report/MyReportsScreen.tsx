@@ -22,7 +22,7 @@ const DOT: Record<MyReport['progress'], string> = {
  * (waiting for internet → reached HQ → HQ confirmed → help on the way →
  * closed); the full step list opens on tap.
  */
-export function MyReportsScreen() {
+export function MyReportsScreen({ basePath = '' }: { basePath?: string }) {
   const { t } = useTranslation();
   const reports = useMyReports();
   const { online } = useSyncStatus();
@@ -43,6 +43,7 @@ export function MyReportsScreen() {
       )}
       {fresh && fresh.progress === 'queued' && !online && !waiting && (
         <NoNetworkPanel
+          basePath={basePath}
           reportId={fresh.report.id}
           onWait={() => {
             setWaiting(true);
@@ -59,7 +60,7 @@ export function MyReportsScreen() {
           <p className="text-[17px] font-semibold">{t('myReports.empty')}</p>
           <p className="max-w-xs text-[15px] text-muted">{t('myReports.emptyHint')}</p>
           <Link
-            to="/zglos"
+            to={`${basePath}/zglos`}
             className="mt-2 flex min-h-touch items-center gap-2 rounded-xl bg-accent px-5 font-semibold text-on-accent"
           >
             <Plus aria-hidden size={20} />

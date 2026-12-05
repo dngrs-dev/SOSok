@@ -51,6 +51,8 @@ export const REPORT_CATEGORIES = [
   'flood',
   'blocked_road',
   'no_water',
+  'need_water',
+  'need_meds',
   'no_power',
   'building_damage',
   'resource_status',
