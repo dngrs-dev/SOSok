@@ -8,13 +8,16 @@ import { Button } from '@/ui/Button';
 import { cn } from '@/ui/cn';
 import { useGeo } from '@/ui/geolocation';
 import { toast } from '@/ui/toast';
-import { sortTasks, type TaskView } from './sortTasks';
+import { shortDeviceId } from '@/features/staff/model';
+import { sortTasks, tasksFor, type TaskView } from './sortTasks';
 
 /** Volunteer mode `/wolontariusz` (PLAN.md F8): nearby tasks, take → done. */
 export function VolunteerScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const tasks = useTasks();
+  const allTasks = useTasks();
+  const deviceId = useDeviceId();
+  const tasks = useMemo(() => tasksFor(allTasks, deviceId), [allTasks, deviceId]);
   const incidents = useIncidents();
   const resources = useResources();
   const position = useGeo((s) => s.position);
@@ -47,6 +50,11 @@ export function VolunteerScreen() {
       </Button>
 
       <h1 className="text-2xl font-black">{t('volunteer.tasksTitle')}</h1>
+      {deviceId && (
+        <p className="text-base text-muted">
+          {t('volunteer.myId', { id: shortDeviceId(deviceId) })}
+        </p>
+      )}
       {active.length === 0 ? (
         <p className="rounded-3xl bg-surface p-4 text-lg">{t('volunteer.noTasks')}</p>
       ) : (

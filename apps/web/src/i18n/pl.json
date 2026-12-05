@@ -165,7 +165,8 @@
     "completed": "Wykonane — dziękujemy!",
     "doneCount": "Wykonane zadania ({{count}})",
     "takenToast": "Zadanie jest Twoje.",
-    "doneToast": "Zadanie oznaczone jako wykonane."
+    "doneToast": "Zadanie oznaczone jako wykonane.",
+    "myId": "Twój identyfikator: {{id}}. Sztab widzi go przy przydzielaniu zadań."
   },
   "taskState": {
     "open": "Otwarte",

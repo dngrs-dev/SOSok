@@ -163,7 +163,8 @@
     "completed": "Completed — thank you!",
     "doneCount": "Completed tasks ({{count}})",
     "takenToast": "The task is yours.",
-    "doneToast": "Task marked as done."
+    "doneToast": "Task marked as done.",
+    "myId": "Your ID: {{id}}. HQ sees it when assigning tasks."
   },
   "taskState": {
     "open": "Open",
