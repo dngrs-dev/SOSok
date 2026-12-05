@@ -101,8 +101,14 @@ export function resourceStatusOps(
 
 /** Change shelter occupancy by `delta` people (PN-counter). */
 export function occupancyOp(ctx: OpContext, resourceId: string, delta: number): Op {
-  if (!Number.isInteger(delta) || delta === 0) throw new RangeError('delta must be a non-zero integer');
-  return { ...base(ctx, 'resource', resourceId, 2), field: 'occupancy', kind: 'counter', value: delta };
+  if (!Number.isInteger(delta) || delta === 0)
+    throw new RangeError('delta must be a non-zero integer');
+  return {
+    ...base(ctx, 'resource', resourceId, 2),
+    field: 'occupancy',
+    kind: 'counter',
+    value: delta,
+  };
 }
 
 /**

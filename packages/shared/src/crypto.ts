@@ -70,7 +70,8 @@ function verifyBytes(message: string, sig: string, publicKey: string): boolean {
   try {
     const pk = fromBase64(publicKey);
     const s = fromBase64(sig);
-    if (pk.length !== nacl.sign.publicKeyLength || s.length !== nacl.sign.signatureLength) return false;
+    if (pk.length !== nacl.sign.publicKeyLength || s.length !== nacl.sign.signatureLength)
+      return false;
     return nacl.sign.detached.verify(enc.encode(message), s, pk);
   } catch {
     return false;

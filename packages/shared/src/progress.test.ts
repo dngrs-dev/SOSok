@@ -7,21 +7,37 @@ describe('reportProgress', () => {
     expect(reportProgress({ queued: false })).toBe('sent');
     expect(reportProgress({ queued: false, incident: { status: 'unverified' } })).toBe('sent');
     expect(reportProgress({ queued: false, incident: { status: 'probable' } })).toBe('verified');
-    expect(reportProgress({ queued: false, incident: { status: 'confirmed' }, tasks: [{ state: 'open' }] })).toBe(
-      'verified',
-    );
     expect(
-      reportProgress({ queued: false, incident: { status: 'confirmed' }, tasks: [{ state: 'taken' }, { state: 'open' }] }),
+      reportProgress({
+        queued: false,
+        incident: { status: 'confirmed' },
+        tasks: [{ state: 'open' }],
+      }),
+    ).toBe('verified');
+    expect(
+      reportProgress({
+        queued: false,
+        incident: { status: 'confirmed' },
+        tasks: [{ state: 'taken' }, { state: 'open' }],
+      }),
     ).toBe('in_progress');
     expect(
-      reportProgress({ queued: false, incident: { status: 'confirmed' }, tasks: [{ state: 'done' }, { state: 'cancelled' }] }),
+      reportProgress({
+        queued: false,
+        incident: { status: 'confirmed' },
+        tasks: [{ state: 'done' }, { state: 'cancelled' }],
+      }),
     ).toBe('resolved');
     expect(reportProgress({ queued: false, incident: { status: 'resolved' } })).toBe('resolved');
   });
 
   it('marks false alarms as dismissed', () => {
-    expect(reportProgress({ queued: false, incident: { status: 'false_alarm' }, tasks: [{ state: 'taken' }] })).toBe(
-      'dismissed',
-    );
+    expect(
+      reportProgress({
+        queued: false,
+        incident: { status: 'false_alarm' },
+        tasks: [{ state: 'taken' }],
+      }),
+    ).toBe('dismissed');
   });
 });

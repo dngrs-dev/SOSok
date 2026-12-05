@@ -9,27 +9,27 @@ pnpm install
 pnpm --filter @sosok/server dev      # watch mode, http://localhost:8787
 ```
 
-| Env | Default | Meaning |
-|---|---|---|
-| `PORT` | `8787` | HTTP port |
-| `HOST` | `0.0.0.0` | bind address |
-| `DB_PATH` | `apps/server/data/sosok.sqlite` | SQLite file (created on start) |
-| `STATIC_DIR` | `apps/web/dist` | built PWA, served with SPA fallback if it exists |
-| `HQ_SEED` | – | base64 32-byte seed of the HQ Ed25519 key (otherwise generated once and kept in the DB) |
-| `STAFF_TOKEN` | – | required in `x-staff-token` for `POST /api/broadcast` (unset = open, local demo only) |
-| `LOG_LEVEL` | `info` | pino log level |
+| Env           | Default                         | Meaning                                                                                 |
+| ------------- | ------------------------------- | --------------------------------------------------------------------------------------- |
+| `PORT`        | `8787`                          | HTTP port                                                                               |
+| `HOST`        | `0.0.0.0`                       | bind address                                                                            |
+| `DB_PATH`     | `apps/server/data/sosok.sqlite` | SQLite file (created on start)                                                          |
+| `STATIC_DIR`  | `apps/web/dist`                 | built PWA, served with SPA fallback if it exists                                        |
+| `HQ_SEED`     | –                               | base64 32-byte seed of the HQ Ed25519 key (otherwise generated once and kept in the DB) |
+| `STAFF_TOKEN` | –                               | required in `x-staff-token` for `POST /api/broadcast` (unset = open, local demo only)   |
+| `LOG_LEVEL`   | `info`                          | pino log level                                                                          |
 
 Generate an `HQ_SEED`: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
 
 ## API
 
-| Method | Path | |
-|---|---|---|
-| `GET` | `/api/health` | `{ ok, time, version }`, used by the connectivity detector |
-| `POST` | `/api/sync` | `{ deviceId, cursor, ops, publicKey? }` → `{ cursor, ops, more, accepted, rejected }`. Ops ≤ 32 KB per request, body may be gzip (`Content-Encoding: gzip`). Idempotent by `opId`. |
-| `GET` | `/api/hq` | `{ deviceId, publicKey }`, the HQ key phones pin to verify broadcasts |
-| `GET` | `/api/broadcasts?since=seq` | signed staff announcements after `seq` |
-| `POST` | `/api/broadcast` | staff: `{ kind, payload }` → signed `Broadcast` |
+| Method | Path                        |                                                                                                                                                                                    |
+| ------ | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/health`               | `{ ok, time, version }`, used by the connectivity detector                                                                                                                         |
+| `POST` | `/api/sync`                 | `{ deviceId, cursor, ops, publicKey? }` → `{ cursor, ops, more, accepted, rejected }`. Ops ≤ 32 KB per request, body may be gzip (`Content-Encoding: gzip`). Idempotent by `opId`. |
+| `GET`  | `/api/hq`                   | `{ deviceId, publicKey }`, the HQ key phones pin to verify broadcasts                                                                                                              |
+| `GET`  | `/api/broadcasts?since=seq` | signed staff announcements after `seq`                                                                                                                                             |
+| `POST` | `/api/broadcast`            | staff: `{ kind, payload }` → signed `Broadcast`                                                                                                                                    |
 
 Signature policy: once a device has sent its `publicKey`, every op it authors must carry a valid Ed25519 signature. Ops relayed for unknown devices (QR courier, SMS) are accepted unsigned.
 

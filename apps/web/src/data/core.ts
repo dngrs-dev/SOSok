@@ -90,7 +90,10 @@ export class DataCore {
   private clock?: HlcClock;
   private ready?: Promise<void>;
 
-  constructor(db: SosokDB = new SosokDB(), private readonly now: () => number = Date.now) {
+  constructor(
+    db: SosokDB = new SosokDB(),
+    private readonly now: () => number = Date.now,
+  ) {
     this.db = db;
   }
 
@@ -187,7 +190,10 @@ export class DataCore {
         await db.conflicts.bulkAdd(result.conflicts.map((c) => ({ ...c, at: now })));
         const total = await db.conflicts.count();
         if (total > MAX_CONFLICTS) {
-          const old = await db.conflicts.orderBy('at').limit(total - MAX_CONFLICTS).primaryKeys();
+          const old = await db.conflicts
+            .orderBy('at')
+            .limit(total - MAX_CONFLICTS)
+            .primaryKeys();
           await db.conflicts.bulkDelete(old);
         }
       }
@@ -212,7 +218,11 @@ export class DataCore {
         case 'resource': {
           const base = bases.get(row.id);
           const value = projectEntity({ ...row, entity: 'resource' }, base);
-          await (value ? db.resources.put(value) : base ? db.resources.put(base) : db.resources.delete(row.id));
+          await (value
+            ? db.resources.put(value)
+            : base
+              ? db.resources.put(base)
+              : db.resources.delete(row.id));
           break;
         }
         case 'report': {
@@ -354,7 +364,10 @@ export class DataCore {
   // -------------------------------------------------------------------------
 
   /** Validate and merge ops received over a channel. */
-  async importOps(input: readonly unknown[], channel: Exclude<OpSource, 'local'>): Promise<ApplyResult> {
+  async importOps(
+    input: readonly unknown[],
+    channel: Exclude<OpSource, 'local'>,
+  ): Promise<ApplyResult> {
     const { valid, rejected } = partitionValidOps(input);
     const result = await this.applyOps(valid, channel);
     result.rejected += rejected.length;

@@ -164,9 +164,7 @@ export class OpStore {
    */
   opsSince(cursor: number, limit: number, excludeDeviceId?: string): OpsPage {
     const rows = this.db
-      .prepare(
-        `SELECT seq, body FROM ops WHERE seq > ? AND device_id != ? ORDER BY seq LIMIT ?`,
-      )
+      .prepare(`SELECT seq, body FROM ops WHERE seq > ? AND device_id != ? ORDER BY seq LIMIT ?`)
       .all(cursor, excludeDeviceId ?? '', limit + 1) as { seq: number; body: string }[];
     const more = rows.length > limit;
     const page = more ? rows.slice(0, limit) : rows;
@@ -236,14 +234,15 @@ export class OpStore {
 
   getMeta<T>(key: string): T | undefined {
     const row = this.db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as
-      | { value: string }
-      | undefined;
+      { value: string } | undefined;
     return row ? (JSON.parse(row.value) as T) : undefined;
   }
 
   setMeta(key: string, value: unknown): void {
     this.db
-      .prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value')
+      .prepare(
+        'INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+      )
       .run(key, JSON.stringify(value));
   }
 
@@ -271,7 +270,13 @@ export class OpStore {
   broadcastsSince(seq: number): Broadcast[] {
     const rows = this.db
       .prepare('SELECT seq, id, kind, payload, sig FROM broadcasts WHERE seq > ? ORDER BY seq')
-      .all(seq) as { seq: number; id: string; kind: Broadcast['kind']; payload: string; sig: string }[];
+      .all(seq) as {
+      seq: number;
+      id: string;
+      kind: Broadcast['kind'];
+      payload: string;
+      sig: string;
+    }[];
     return rows.map((r) => ({ ...r, payload: JSON.parse(r.payload) as unknown }));
   }
 }

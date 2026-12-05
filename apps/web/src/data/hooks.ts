@@ -24,7 +24,10 @@ export function useResources(types?: readonly ResourceType[]): Resource[] | unde
   return useLiveQuery(async () => {
     await core.init();
     if (!types || types.length === 0) return core.db.resources.toArray();
-    return core.db.resources.where('type').anyOf([...types]).toArray();
+    return core.db.resources
+      .where('type')
+      .anyOf([...types])
+      .toArray();
   }, [key]);
 }
 

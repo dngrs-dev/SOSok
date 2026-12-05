@@ -61,9 +61,15 @@ describe('broadcast api', () => {
   it('creates signed broadcasts phones can verify', async () => {
     const app = await buildApp({ staffToken: 'secret' });
     cleanup.push(() => app.close());
-    const hqInfo = (await app.inject({ method: 'GET', url: '/api/hq' })).json<{ publicKey: string }>();
+    const hqInfo = (await app.inject({ method: 'GET', url: '/api/hq' })).json<{
+      publicKey: string;
+    }>();
 
-    const denied = await app.inject({ method: 'POST', url: '/api/broadcast', payload: { kind: 'info', payload: 'x' } });
+    const denied = await app.inject({
+      method: 'POST',
+      url: '/api/broadcast',
+      payload: { kind: 'info', payload: 'x' },
+    });
     expect(denied.statusCode).toBe(401);
 
     const created = await app.inject({
@@ -86,7 +92,11 @@ describe('broadcast api', () => {
   it('rejects malformed broadcasts', async () => {
     const app = await buildApp();
     cleanup.push(() => app.close());
-    const res = await app.inject({ method: 'POST', url: '/api/broadcast', payload: { kind: 'nope' } });
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/broadcast',
+      payload: { kind: 'nope' },
+    });
     expect(res.statusCode).toBe(400);
   });
 });

@@ -5,13 +5,7 @@
  */
 import type { z } from 'zod';
 import { fieldKind } from './merge.js';
-import {
-  incidentSchema,
-  opSchema,
-  reportSchema,
-  resourceSchema,
-  taskSchema,
-} from './schemas.js';
+import { incidentSchema, opSchema, reportSchema, resourceSchema, taskSchema } from './schemas.js';
 import type { EntityKind, Op } from './types.js';
 
 const ENTITY_SCHEMAS = {

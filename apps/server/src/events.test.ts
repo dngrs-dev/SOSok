@@ -10,7 +10,10 @@ afterEach(async () => {
 });
 
 /** Collect SSE events until `count` named events arrived. */
-function readEvents(res: IncomingMessage, count: number): Promise<{ event: string; data: unknown }[]> {
+function readEvents(
+  res: IncomingMessage,
+  count: number,
+): Promise<{ event: string; data: unknown }[]> {
   return new Promise((resolve) => {
     const events: { event: string; data: unknown }[] = [];
     let buffer = '';

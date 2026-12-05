@@ -101,9 +101,20 @@ describe('SyncEngine with the real server', () => {
     const b = phone();
     online = false;
     for (let i = 0; i < 120; i++) {
-      await a.core.submitReport({ category: 'no_power', severity: 1, lat: 52.2, lon: 21, text: `report ${i} `.padEnd(120, '.') });
+      await a.core.submitReport({
+        category: 'no_power',
+        severity: 1,
+        lat: 52.2,
+        lon: 21,
+        text: `report ${i} `.padEnd(120, '.'),
+      });
     }
-    const sos = await a.core.submitReport({ category: 'sos_medical', severity: 3, lat: 52.2, lon: 21 });
+    const sos = await a.core.submitReport({
+      category: 'sos_medical',
+      severity: 3,
+      lat: 52.2,
+      lon: 21,
+    });
     online = true;
 
     await a.engine.syncNow();
@@ -122,7 +133,12 @@ describe('SyncEngine with the real server', () => {
     const resident = phone();
     const courier = phone();
     online = false;
-    const report = await resident.core.submitReport({ category: 'flood', severity: 2, lat: 52.2, lon: 21 });
+    const report = await resident.core.submitReport({
+      category: 'flood',
+      severity: 2,
+      lat: 52.2,
+      lon: 21,
+    });
     await courier.core.importOps(await resident.core.exportOpsSince(), 'qr');
     online = true;
     await courier.engine.syncNow();

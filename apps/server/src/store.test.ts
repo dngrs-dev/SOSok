@@ -27,15 +27,27 @@ describe('OpStore', () => {
     expect(res.conflicts).toHaveLength(1);
     const rec = store.getRecord('resource', 'w1')!;
     const base = {
-      id: 'w1', type: 'water' as const, name: 'W', lat: 52, lon: 21, status: 'unknown' as const,
-      statusConfirmedAt: 0, confirmations: [], source: 'osm' as const,
+      id: 'w1',
+      type: 'water' as const,
+      name: 'W',
+      lat: 52,
+      lon: 21,
+      status: 'unknown' as const,
+      statusConfirmedAt: 0,
+      confirmations: [],
+      source: 'osm' as const,
     };
     expect(projectResource(rec, base)?.status).toBe('empty');
   });
 
   it('pages ops by cursor and skips the requesting device', () => {
     store = new OpStore();
-    store.ingest([reportOp('dev-a', 'a1'), reportOp('dev-b', 'b1'), reportOp('dev-a', 'a2'), reportOp('dev-b', 'b2')]);
+    store.ingest([
+      reportOp('dev-a', 'a1'),
+      reportOp('dev-b', 'b1'),
+      reportOp('dev-a', 'a2'),
+      reportOp('dev-b', 'b2'),
+    ]);
     const p1 = store.opsSince(0, 1, 'dev-a');
     expect(p1.ops.map((o) => o.entityId)).toEqual(['b1']);
     expect(p1.more).toBe(true);
@@ -83,8 +95,20 @@ describe('OpStore', () => {
 
   it('stores broadcasts with increasing seq', () => {
     store = new OpStore();
-    const b1 = store.addBroadcast((seq) => ({ id: 'b1', seq, kind: 'info', payload: { text: 'hi' }, sig: 's' }));
-    const b2 = store.addBroadcast((seq) => ({ id: 'b2', seq, kind: 'alert', payload: null, sig: 's' }));
+    const b1 = store.addBroadcast((seq) => ({
+      id: 'b1',
+      seq,
+      kind: 'info',
+      payload: { text: 'hi' },
+      sig: 's',
+    }));
+    const b2 = store.addBroadcast((seq) => ({
+      id: 'b2',
+      seq,
+      kind: 'alert',
+      payload: null,
+      sig: 's',
+    }));
     expect(b2.seq).toBeGreaterThan(b1.seq);
     expect(store.broadcastsSince(b1.seq)).toEqual([b2]);
   });
