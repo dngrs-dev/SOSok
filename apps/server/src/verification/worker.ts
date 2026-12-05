@@ -13,7 +13,7 @@ import type { VerificationStore } from '../verification-store.js';
 export interface WorkerOptions {
   /** Wait for a burst of ops to settle before recomputing. Default 300 ms. */
   debounceMs?: number;
-  /** Recompute this often anyway (time decay). Default 60 s; 0 disables. */
+  /** Recompute this often anyway (time decay). Default 5 min; 0 disables. */
   intervalMs?: number;
   now?: () => number;
 }
@@ -44,7 +44,7 @@ export function startVerificationWorker(
   options: WorkerOptions = {},
 ): VerificationWorker {
   const debounceMs = options.debounceMs ?? 300;
-  const intervalMs = options.intervalMs ?? 60_000;
+  const intervalMs = options.intervalMs ?? 5 * 60_000;
   const now = options.now ?? Date.now;
   let pending: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;

@@ -68,6 +68,20 @@ function defined<T>(value: T | undefined): value is T {
   return value !== undefined;
 }
 
+/**
+ * Scores change a little on every run (time decay). Storing them to two
+ * decimals keeps the worker from sending every incident to every phone each
+ * minute; a change shows up once it moves the value by 0.01.
+ */
+function quantize(incident: Incident): Incident {
+  const round = (n: number) => Math.round(n * 100) / 100;
+  return {
+    ...incident,
+    credibility: round(incident.credibility),
+    priority: round(incident.priority),
+  };
+}
+
 function same(a: unknown, b: unknown): boolean {
   return a === b || JSON.stringify(a) === JSON.stringify(b);
 }
@@ -127,7 +141,8 @@ export function createVerificationStore(
       const current = new Map(incidents().map((i) => [i.id, i]));
       const ctx = app.hq.opContext();
       const ops = [];
-      for (const incident of next) {
+      for (const computed of next) {
+        const incident = quantize(computed);
         const before = current.get(incident.id);
         const changed: Partial<Incident> = {};
         for (const field of AUTO_FIELDS) {
