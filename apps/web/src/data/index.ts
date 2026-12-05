@@ -5,15 +5,16 @@
  *            core.createTask, core.takeTask, core.assignTask, core.completeTask,
  *            core.cancelTask, core.decideIncident, core.putIncident,
  *            core.seedResources
- * Channels:  core.importOps, core.exportOpsSince, core.getPeerVector
+ * Channels:  core.importOps, core.exportOpsSince, core.getPeerVector,
+ *            core.importBroadcast (verifies the HQ signature), core.getHq
  * Hooks:     useResources, useResource, useReports, useMyReports, useIncidents,
- *            useTasks, useConflicts, useSyncStatus, useDeviceId
+ *            useTasks, useConflicts, useBroadcasts, useSyncStatus, useDeviceId
  * Sync:      syncEngine.start(), syncEngine.syncNow(), syncEngine.setInterval(ms)
  */
 export { core, syncEngine } from './instance.js';
 export * from './hooks.js';
-export type { ApplyResult, NewReport, NewTask } from './core.js';
-export type { ConflictRow, OpSource } from './db.js';
+export type { ApplyResult, HqInfo, NewReport, NewTask } from './core.js';
+export type { BroadcastRow, ConflictRow, OpSource } from './db.js';
 export type { Connection, SyncStatus } from './sync.js';
 
 import { core } from './instance.js';
@@ -33,3 +34,4 @@ export const seedResources = core.seedResources.bind(core);
 export const importOps = core.importOps.bind(core);
 export const exportOpsSince = core.exportOpsSince.bind(core);
 export const getPeerVector = core.getPeerVector.bind(core);
+export const importBroadcast = core.importBroadcast.bind(core);

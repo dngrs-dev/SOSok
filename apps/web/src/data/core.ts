@@ -6,6 +6,9 @@
  * move ops between devices; `importOps` merges whatever arrives.
  */
 import {
+  type Broadcast,
+  broadcastSchema,
+  type Channel,
   type DeviceKeys,
   deviceIdFromPublicKey,
   generateDeviceKeys,
@@ -36,6 +39,7 @@ import {
   signOp,
   type Task,
   taskStateOps,
+  verifyBroadcast,
 } from '@sosok/shared';
 import { ulid } from 'ulid';
 import { type OpSource, type RecordRow, SosokDB } from './db.js';
@@ -69,6 +73,12 @@ export interface NewTask {
 
 export interface ApplyResult extends ImportResult {
   conflicts: MergeConflict[];
+}
+
+/** HQ identity pinned on first contact (trust on first use). */
+export interface HqInfo {
+  deviceId: string;
+  publicKey: string;
 }
 
 export type ChangeListener = (result: ApplyResult, source: OpSource) => void;
@@ -349,6 +359,44 @@ export class DataCore {
     const result = await this.applyOps(valid, channel);
     result.rejected += rejected.length;
     return result;
+  }
+
+  /** HQ key used to verify broadcasts; pinned on first contact. */
+  async getHq(): Promise<HqInfo | undefined> {
+    await this.init();
+    return this.db.getMeta<HqInfo>('hq');
+  }
+
+  /** Pin the HQ key. A different key later is ignored (returns false). */
+  async pinHq(info: HqInfo): Promise<boolean> {
+    const current = await this.getHq();
+    if (current) return current.publicKey === info.publicKey;
+    await this.db.setMeta('hq', info);
+    return true;
+  }
+
+  /**
+   * Store a staff broadcast after checking its HQ signature. Forged or
+   * malformed packets are rejected; duplicates are ignored.
+   */
+  async importBroadcast(
+    input: unknown,
+    channel: Channel,
+  ): Promise<'added' | 'duplicate' | 'rejected'> {
+    const hq = await this.getHq();
+    const parsed = broadcastSchema.safeParse(input);
+    if (!hq || !parsed.success) return 'rejected';
+    const broadcast = parsed.data as Broadcast;
+    if (!verifyBroadcast(broadcast, hq.publicKey)) return 'rejected';
+    if (await this.db.broadcasts.get(broadcast.id)) return 'duplicate';
+    await this.db.broadcasts.put({ ...broadcast, receivedAt: this.now(), channel });
+    return 'added';
+  }
+
+  /** Highest broadcast seq received (for `GET /api/broadcasts?since=`). */
+  async lastBroadcastSeq(): Promise<number> {
+    await this.init();
+    return (await this.db.broadcasts.orderBy('seq').last())?.seq ?? 0;
   }
 
   /** What this device has: highest HLC per author device. */

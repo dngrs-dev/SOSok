@@ -8,10 +8,12 @@
  *   UI reads. Never write to them directly: go through `DataCore`.
  * - `resourceBases`: OSM resources from `poi.geojson`, ops are layered on top.
  * - `conflicts`: recent LWW conflicts, for the conflicts demo screen.
- * - `meta`: device identity, HLC, sync cursor.
+ * - `broadcasts`: verified staff announcements (HTTP or sound channel).
+ * - `meta`: device identity, HLC, sync cursor, pinned HQ key.
  */
 import Dexie, { type EntityTable } from 'dexie';
 import type {
+  Broadcast,
   Channel,
   EntityRecord,
   Incident,
@@ -52,6 +54,11 @@ export interface MetaRow {
   value: unknown;
 }
 
+export interface BroadcastRow extends Broadcast {
+  receivedAt: number;
+  channel: Channel;
+}
+
 export class SosokDB extends Dexie {
   resources!: EntityTable<Resource, 'id'>;
   resourceBases!: EntityTable<Resource, 'id'>;
@@ -63,6 +70,7 @@ export class SosokDB extends Dexie {
   outbox!: EntityTable<OutboxRow, 'opId'>;
   conflicts!: EntityTable<ConflictRow, 'id'>;
   meta!: EntityTable<MetaRow, 'key'>;
+  broadcasts!: EntityTable<BroadcastRow, 'id'>;
 
   constructor(name = 'sosok') {
     super(name);
@@ -77,6 +85,9 @@ export class SosokDB extends Dexie {
       outbox: 'opId, [priority+hlc]',
       conflicts: '++id, at',
       meta: 'key',
+    });
+    this.version(2).stores({
+      broadcasts: 'id, seq, receivedAt',
     });
   }
 
