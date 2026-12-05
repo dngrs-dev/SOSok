@@ -1,0 +1,35 @@
+/**
+ * Public data API for the UI and other modules (M1, M3, M4).
+ *
+ * Actions:   core.submitReport, core.updateResourceStatus, core.changeOccupancy,
+ *            core.createTask, core.takeTask, core.assignTask, core.completeTask,
+ *            core.cancelTask, core.decideIncident, core.putIncident,
+ *            core.seedResources
+ * Channels:  core.importOps, core.exportOpsSince, core.getPeerVector
+ * Hooks:     useResources, useResource, useReports, useMyReports, useIncidents,
+ *            useTasks, useConflicts, useSyncStatus, useDeviceId
+ * Sync:      syncEngine.start(), syncEngine.syncNow(), syncEngine.setInterval(ms)
+ */
+export { core, syncEngine } from './instance.js';
+export * from './hooks.js';
+export type { ApplyResult, NewReport, NewTask } from './core.js';
+export type { ConflictRow, OpSource } from './db.js';
+export type { Connection, SyncStatus } from './sync.js';
+
+import { core } from './instance.js';
+
+// Convenience bindings so components can import actions directly.
+export const submitReport = core.submitReport.bind(core);
+export const updateResourceStatus = core.updateResourceStatus.bind(core);
+export const changeOccupancy = core.changeOccupancy.bind(core);
+export const createTask = core.createTask.bind(core);
+export const takeTask = core.takeTask.bind(core);
+export const assignTask = core.assignTask.bind(core);
+export const completeTask = core.completeTask.bind(core);
+export const cancelTask = core.cancelTask.bind(core);
+export const decideIncident = core.decideIncident.bind(core);
+export const putIncident = core.putIncident.bind(core);
+export const seedResources = core.seedResources.bind(core);
+export const importOps = core.importOps.bind(core);
+export const exportOpsSince = core.exportOpsSince.bind(core);
+export const getPeerVector = core.getPeerVector.bind(core);

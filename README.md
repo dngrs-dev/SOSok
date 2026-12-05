@@ -22,7 +22,10 @@ The planned stack is described in [PLAN.md §3](PLAN.md#3-tech-stack). This sect
 | [tweetnacl](https://tweetnacl.js.org/) | `packages/shared` | Ed25519 device keys, signed ops and staff broadcasts |
 | Hybrid Logical Clock (own implementation) | `packages/shared` | causal ordering of ops across devices |
 | CRDT-style merge rules (own implementation) | `packages/shared` | LWW, PN-counter, G-set, task state lattice, append-only |
-| [Vitest](https://vitest.dev/) | `packages/shared`, `apps/server` | unit tests |
+| [Dexie](https://dexie.org/) + [dexie-react-hooks](https://dexie.org/docs/dexie-react-hooks/useLiveQuery()) | `apps/web/src/data` | IndexedDB: local source of truth, op-log, outbox, live queries for React |
+| [fflate](https://github.com/101arrowz/fflate) | `apps/web/src/data` | gzip of sync packets |
+| [fake-indexeddb](https://github.com/dumbmatter/fakeIndexedDB) | `apps/web` (tests) | IndexedDB in Node for data layer tests |
+| [Vitest](https://vitest.dev/) | `packages/shared`, `apps/server`, `apps/web` | unit tests |
 | [Fastify](https://fastify.dev/) | `apps/server` | sync API, static hosting |
 | [@fastify/compress](https://github.com/fastify/fastify-compress), [@fastify/cors](https://github.com/fastify/fastify-cors), [@fastify/static](https://github.com/fastify/fastify-static) | `apps/server` | gzip/brotli, CORS, serving the PWA |
 | [SQLite](https://sqlite.org/) via [better-sqlite3](https://github.com/WiseLibs/better-sqlite3) | `apps/server` | append-only op-log and materialised entities in one file |

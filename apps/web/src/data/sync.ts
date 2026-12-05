@@ -1,0 +1,257 @@
+/**
+ * Sync engine: moves ops between the outbox and the HQ server over HTTP.
+ *
+ * - Connectivity: `navigator.onLine` + the sync request itself; after a
+ *   failure, `/api/health` is pinged with exponential backoff.
+ * - Outbox drained by priority (SOS first) in batches ≤ 32 KB, gzip-compressed.
+ * - Delta download by server cursor, paginated (`more`).
+ * - Idempotent: a lost response just means the batch is sent again.
+ */
+import {
+  backoffDelay,
+  type Op,
+  SYNC_MAX_BATCH_BYTES,
+  type SyncRequest,
+  type SyncResponse,
+  syncResponseSchema,
+  takeBatch,
+} from '@sosok/shared';
+import { gzipSync } from 'fflate';
+import type { DataCore } from './core.js';
+
+export type Connection = 'online' | 'offline' | 'syncing';
+
+export interface SyncStatus {
+  connection: Connection;
+  /** Ops waiting in the outbox. */
+  queued: number;
+  /** Epoch ms of the last successful sync. */
+  lastSyncAt?: number;
+  lastError?: string;
+}
+
+export interface SyncEngineOptions {
+  /** Server origin, '' = same origin as the PWA. */
+  baseUrl?: string;
+  /** Pull interval while online, ms (raise it in battery saver mode). */
+  intervalMs?: number;
+  fetch?: typeof fetch;
+  /** Compress request bodies larger than this (bytes). */
+  gzipThreshold?: number;
+  /** Max round trips per sync run (guards against endless paging). */
+  maxRounds?: number;
+}
+
+type Listener = (status: SyncStatus) => void;
+
+const META_CURSOR = 'sync.cursor';
+const META_LAST_SYNC = 'sync.lastSyncAt';
+
+class HttpError extends Error {
+  constructor(readonly status: number) {
+    super(`HTTP ${status}`);
+  }
+}
+
+export class SyncEngine {
+  private status: SyncStatus = { connection: 'offline', queued: 0 };
+  private readonly listeners = new Set<Listener>();
+  private timer?: ReturnType<typeof setTimeout>;
+  private running?: Promise<void>;
+  private failures = 0;
+  private started = false;
+  private readonly opts: Required<Omit<SyncEngineOptions, 'fetch'>> & { fetch: typeof fetch };
+
+  constructor(
+    private readonly core: DataCore,
+    options: SyncEngineOptions = {},
+  ) {
+    this.opts = {
+      baseUrl: options.baseUrl ?? '',
+      intervalMs: options.intervalMs ?? 15_000,
+      fetch: options.fetch ?? ((...args) => globalThis.fetch(...args)),
+      gzipThreshold: options.gzipThreshold ?? 1024,
+      maxRounds: options.maxRounds ?? 50,
+    };
+  }
+
+  getStatus(): SyncStatus {
+    return this.status;
+  }
+
+  subscribe(listener: Listener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  private setStatus(patch: Partial<SyncStatus>): void {
+    this.status = { ...this.status, ...patch };
+    for (const l of this.listeners) l(this.status);
+  }
+
+  /** Change the pull interval (e.g. battery saver mode). */
+  setInterval(ms: number): void {
+    this.opts.intervalMs = ms;
+    if (this.started) this.schedule(ms);
+  }
+
+  start(): void {
+    if (this.started) return;
+    this.started = true;
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', this.onOnline);
+      window.addEventListener('offline', this.onOffline);
+    }
+    void this.refreshQueued();
+    void this.syncNow();
+  }
+
+  stop(): void {
+    this.started = false;
+    clearTimeout(this.timer);
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('online', this.onOnline);
+      window.removeEventListener('offline', this.onOffline);
+    }
+  }
+
+  private readonly onOnline = () => {
+    this.failures = 0;
+    void this.syncNow();
+  };
+
+  private readonly onOffline = () => {
+    this.setStatus({ connection: 'offline' });
+  };
+
+  private schedule(ms: number): void {
+    clearTimeout(this.timer);
+    if (!this.started) return;
+    this.timer = setTimeout(() => void this.syncNow(), ms);
+  }
+
+  async refreshQueued(): Promise<number> {
+    await this.core.init();
+    const queued = await this.core.db.outbox.count();
+    this.setStatus({ queued });
+    return queued;
+  }
+
+  /** Sync soon if the engine is running (after a local change). */
+  nudge(): void {
+    if (!this.started) return;
+    void this.refreshQueued();
+    void this.syncNow();
+  }
+
+  /** Run one sync now (coalesces concurrent calls). Never throws. */
+  syncNow(): Promise<void> {
+    this.running ??= this.run().finally(() => {
+      this.running = undefined;
+    });
+    return this.running;
+  }
+
+  private isBrowserOffline(): boolean {
+    return typeof navigator !== 'undefined' && navigator.onLine === false;
+  }
+
+  private async run(): Promise<void> {
+    await this.core.init();
+    if (this.isBrowserOffline()) {
+      this.setStatus({ connection: 'offline' });
+      return; // the `online` event restarts us
+    }
+    try {
+      if (this.failures > 0) await this.ping();
+      this.setStatus({ connection: 'syncing' });
+      await this.exchange();
+      this.failures = 0;
+      const lastSyncAt = Date.now();
+      await this.core.db.setMeta(META_LAST_SYNC, lastSyncAt);
+      this.setStatus({ connection: 'online', lastSyncAt, lastError: undefined });
+      this.schedule(this.opts.intervalMs);
+    } catch (err) {
+      this.failures += 1;
+      this.setStatus({ connection: 'offline', lastError: String((err as Error).message ?? err) });
+      this.schedule(backoffDelay(this.failures, { maxMs: Math.max(60_000, this.opts.intervalMs) }));
+    } finally {
+      await this.refreshQueued();
+    }
+  }
+
+  private async ping(): Promise<void> {
+    const res = await this.opts.fetch(`${this.opts.baseUrl}/api/health`, { cache: 'no-store' });
+    if (!res.ok) throw new HttpError(res.status);
+  }
+
+  /** Upload the outbox and download deltas until both are drained. */
+  private async exchange(): Promise<void> {
+    const { db } = this.core;
+    let cursor = (await db.getMeta<number>(META_CURSOR)) ?? 0;
+    for (let round = 0; round < this.opts.maxRounds; round++) {
+      const batch = await this.nextBatch();
+      const request: SyncRequest = {
+        deviceId: this.core.deviceId,
+        cursor,
+        ops: batch,
+        publicKey: this.core.publicKey,
+      };
+      let response: SyncResponse;
+      try {
+        response = await this.post(request);
+      } catch (err) {
+        // A single op the server will never take (too large) must not block the queue.
+        if (err instanceof HttpError && err.status === 413 && batch.length === 1) {
+          await db.outbox.bulkDelete(batch.map((op) => op.opId));
+          await db.setMeta('sync.lastRejected', [{ opId: batch[0]!.opId, reason: 'too large' }]);
+          continue;
+        }
+        throw err;
+      }
+
+      await this.core.applyOps(response.ops, 'net');
+      const done = [...response.accepted, ...response.rejected.map((r) => r.opId)];
+      await db.outbox.bulkDelete(done);
+      if (response.rejected.length > 0) {
+        await db.setMeta('sync.lastRejected', response.rejected);
+      }
+      cursor = response.cursor;
+      await db.setMeta(META_CURSOR, cursor);
+      await this.refreshQueued();
+
+      const outboxLeft = (await db.outbox.count()) > 0;
+      if (!response.more && (!outboxLeft || batch.length === 0)) return;
+    }
+  }
+
+  private async nextBatch(): Promise<Op[]> {
+    const { db } = this.core;
+    // The outbox index is ordered by priority, then HLC: read the head only.
+    const head = await db.outbox.orderBy('[priority+hlc]').limit(500).primaryKeys();
+    const rows = await db.oplog.bulkGet(head);
+    const ops = rows
+      .filter((r): r is NonNullable<typeof r> => r !== undefined)
+      .map(({ receivedAt: _r, source: _s, ...op }) => op as Op);
+    return takeBatch(ops, SYNC_MAX_BATCH_BYTES);
+  }
+
+  private async post(request: SyncRequest): Promise<SyncResponse> {
+    const json = JSON.stringify(request);
+    const headers: Record<string, string> = { 'content-type': 'application/json' };
+    let body: BodyInit = json;
+    if (json.length > this.opts.gzipThreshold) {
+      body = gzipSync(new TextEncoder().encode(json)) as Uint8Array<ArrayBuffer>;
+      headers['content-encoding'] = 'gzip';
+    }
+    const res = await this.opts.fetch(`${this.opts.baseUrl}/api/sync`, {
+      method: 'POST',
+      headers,
+      body,
+    });
+    if (!res.ok) throw new HttpError(res.status);
+    const parsed = syncResponseSchema.safeParse(await res.json());
+    if (!parsed.success) throw new Error('invalid sync response');
+    return parsed.data as SyncResponse;
+  }
+}
