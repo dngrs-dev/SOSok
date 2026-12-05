@@ -21,7 +21,8 @@ import { buildStyle, resourcesToGeoJson, WARSAW_BOUNDS } from './mapStyle';
 import type { LatLon } from './nearest';
 
 let protocolAdded = false;
-function ensureProtocol(): void {
+/** MapLibre worker and the pmtiles protocol; call before creating any map. */
+export function ensureProtocol(): void {
   if (protocolAdded) return;
   // MapLibre 6 loads its worker from a separate file; point it at the bundled copy.
   setWorkerUrl(new URL(workerUrl, window.location.href).href);
