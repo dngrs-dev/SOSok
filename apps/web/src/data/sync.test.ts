@@ -61,6 +61,36 @@ async function serverResource(): Promise<Resource | undefined> {
 }
 
 describe('SyncEngine with the real server', () => {
+  it('registers an offline opt-in after reconnect and accepts a targeted task', async () => {
+    app = await buildApp({ ...NO_WORKER, staffToken: 'staff-test' });
+    cleanup.push(() => app.close());
+    const volunteer = phone();
+    const staff = phone();
+    staff.engine.setStaffToken('staff-test');
+    online = false;
+    await volunteer.core.setVolunteerAvailable(true);
+    await volunteer.engine.syncNow();
+    expect(app.store.availableVolunteers()).toEqual([]);
+
+    online = true;
+    await volunteer.engine.syncNow();
+    expect(app.store.availableVolunteers()).toEqual([volunteer.core.deviceId]);
+    const task = await staff.core.createTask({
+      title: 'Deliver water',
+      priority: 2,
+      assigneeDeviceId: volunteer.core.deviceId,
+    });
+    await staff.engine.syncNow();
+    await volunteer.engine.syncNow();
+    expect(await volunteer.core.db.tasks.get(task.id)).toMatchObject({
+      assigneeDeviceId: volunteer.core.deviceId,
+    });
+
+    await volunteer.core.setVolunteerAvailable(false);
+    await volunteer.engine.syncNow();
+    expect(app.store.availableVolunteers()).toEqual([]);
+  });
+
   it('two offline phones converge with each other and the server', async () => {
     app = await buildApp(NO_WORKER);
     cleanup.push(() => app.close());

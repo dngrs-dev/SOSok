@@ -16,6 +16,7 @@ import {
   type MergeConflict,
   mergeOp,
   type Op,
+  type VolunteerPresence,
 } from '@sosok/shared';
 
 /** Device ids registered as staff (meta key; avoids a schema migration). */
@@ -49,6 +50,12 @@ CREATE TABLE IF NOT EXISTS devices (
   public_key TEXT,
   first_seen INTEGER NOT NULL,
   last_seen  INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS volunteer_presence (
+  device_id TEXT PRIMARY KEY,
+  hlc       TEXT NOT NULL,
+  available INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS meta (
@@ -94,6 +101,23 @@ export class OpStore {
     this.db.pragma('journal_mode = WAL');
     this.db.pragma('synchronous = NORMAL');
     this.db.exec(SCHEMA);
+  }
+
+  setVolunteerPresence(deviceId: string, presence: VolunteerPresence): void {
+    this.db
+      .prepare(
+        `INSERT INTO volunteer_presence (device_id, hlc, available) VALUES (?, ?, ?)
+       ON CONFLICT(device_id) DO UPDATE SET hlc = excluded.hlc, available = excluded.available
+       WHERE excluded.hlc > volunteer_presence.hlc`,
+      )
+      .run(deviceId, presence.hlc, Number(presence.available));
+  }
+
+  availableVolunteers(): string[] {
+    return this.db
+      .prepare('SELECT device_id FROM volunteer_presence WHERE available = 1 ORDER BY device_id')
+      .pluck()
+      .all() as string[];
   }
 
   close(): void {

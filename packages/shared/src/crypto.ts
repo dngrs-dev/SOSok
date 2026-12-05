@@ -7,7 +7,7 @@
  * - Ops and staff broadcasts are signed over a canonical JSON encoding.
  */
 import nacl from 'tweetnacl';
-import type { Broadcast, Op } from './types.js';
+import type { Broadcast, Op, VolunteerPresence } from './types.js';
 
 export interface DeviceKeys {
   /** base64 */
@@ -105,4 +105,19 @@ export function signBroadcast(b: Omit<Broadcast, 'sig'>, keys: DeviceKeys): Broa
 /** Verify a staff broadcast against the pinned HQ public key. */
 export function verifyBroadcast(b: Broadcast, hqPublicKey: string): boolean {
   return verifyBytes(broadcastSigningPayload(b), b.sig, hqPublicKey);
+}
+
+function volunteerPresencePayload(presence: Omit<VolunteerPresence, 'sig'>): string {
+  return `SOSok volunteer presence v1 ${canonicalJson({ hlc: presence.hlc, available: presence.available })}`;
+}
+
+export function signVolunteerPresence(
+  presence: Omit<VolunteerPresence, 'sig'>,
+  keys: DeviceKeys,
+): VolunteerPresence {
+  return { ...presence, sig: signBytes(volunteerPresencePayload(presence), keys.secretKey) };
+}
+
+export function verifyVolunteerPresence(presence: VolunteerPresence, publicKey: string): boolean {
+  return verifyBytes(volunteerPresencePayload(presence), presence.sig, publicKey);
 }

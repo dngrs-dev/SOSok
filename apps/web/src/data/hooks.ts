@@ -14,9 +14,11 @@ import {
   type Resource,
   type ResourceType,
   type Task,
+  type VolunteerPresence,
 } from '@sosok/shared';
 import { type CounterMerge, counterMerges, counterOpIds } from './counters.js';
 import type { BroadcastRow, ConflictRow } from './db.js';
+import { META_VOLUNTEER_ACK, META_VOLUNTEER_PRESENCE } from './core.js';
 import { core, syncEngine } from './instance.js';
 import { readMyReports } from './myReports.js';
 import type { SyncStatus } from './sync.js';
@@ -124,6 +126,17 @@ export function useSyncStatus(): SyncStatus {
 /** This device's id (undefined until the identity exists). */
 export function useDeviceId(): string | undefined {
   return useLiveQuery(() => core.liveQuery(() => core.liveDeviceId()));
+}
+
+export function useVolunteerAvailability() {
+  return useLiveQuery(() =>
+    core.liveQuery(async (db) => {
+      const presence = await db.getMeta<VolunteerPresence>(META_VOLUNTEER_PRESENCE);
+      if (!presence?.available) return undefined;
+      const ack = await db.getMeta<string>(META_VOLUNTEER_ACK);
+      return ack === presence.hlc ? 'registered' : 'pending';
+    }),
+  );
 }
 
 /** Verified staff announcements, newest first. */

@@ -13,12 +13,13 @@ import {
   type Op,
   SYNC_MAX_BATCH_BYTES,
   type SyncRequest,
+  type VolunteerPresence,
   type SyncResponse,
   syncResponseSchema,
   takeBatch,
 } from '@sosok/shared';
 import { gzipSync } from 'fflate';
-import type { DataCore } from './core.js';
+import { META_VOLUNTEER_ACK, META_VOLUNTEER_PRESENCE, type DataCore } from './core.js';
 
 export type Connection = 'online' | 'offline' | 'syncing';
 
@@ -321,11 +322,15 @@ export class SyncEngine {
     let cursor = (await db.getMeta<number>(META_CURSOR)) ?? 0;
     for (let round = 0; round < this.opts.maxRounds; round++) {
       const batch = await this.nextBatch();
+      const presence = await db.getMeta<VolunteerPresence>(META_VOLUNTEER_PRESENCE);
+      const ack = await db.getMeta<string>(META_VOLUNTEER_ACK);
+      const pendingPresence = presence && presence.hlc !== ack ? presence : undefined;
       const request: SyncRequest = {
         deviceId: this.core.deviceId,
         cursor,
         ops: batch,
         publicKey: this.core.publicKey,
+        ...(pendingPresence ? { volunteerPresence: pendingPresence } : {}),
         ...(this.lowData ? { lowData: true } : {}),
       };
       let response: SyncResponse;
@@ -345,6 +350,9 @@ export class SyncEngine {
         throw err;
       }
 
+      if (pendingPresence && response.volunteerPresenceHlc === pendingPresence.hlc) {
+        await db.setMeta(META_VOLUNTEER_ACK, pendingPresence.hlc);
+      }
       const done = [...response.accepted, ...response.rejected.map((r) => r.opId)];
       await this.core.applyOps(response.ops, 'net', done);
       if (response.rejected.length > 0) {

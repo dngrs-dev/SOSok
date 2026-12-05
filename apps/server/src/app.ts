@@ -27,7 +27,9 @@ import {
   partitionValidOps,
   SYNC_MAX_BATCH_BYTES,
   SYNC_PAGE_SIZE,
+  parseHlc,
   syncRequestSchema,
+  verifyVolunteerPresence,
   type SyncResponse,
   verifyOp,
 } from '@sosok/shared';
@@ -204,7 +206,7 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     if (!parsed.success) {
       return reply.code(400).send({ error: 'invalid sync request' });
     }
-    const { deviceId, cursor, publicKey, lowData } = parsed.data;
+    const { deviceId, cursor, publicKey, lowData, volunteerPresence } = parsed.data;
     const rawOps = (request.body as { ops: unknown[] }).ops;
     if (Buffer.byteLength(JSON.stringify(rawOps)) > SYNC_MAX_BATCH_BYTES) {
       return reply.code(413).send({ error: 'ops batch exceeds 32 KB' });
@@ -212,6 +214,17 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
 
     if (publicKey !== undefined && deviceIdFromPublicKey(publicKey) !== deviceId) {
       return reply.code(400).send({ error: 'deviceId does not match publicKey' });
+    }
+    if (volunteerPresence) {
+      const clock = parseHlc(volunteerPresence.hlc);
+      if (
+        !publicKey ||
+        clock.deviceId !== deviceId ||
+        !verifyVolunteerPresence(volunteerPresence, publicKey)
+      ) {
+        return reply.code(400).send({ error: 'invalid volunteer presence' });
+      }
+      store.setVolunteerPresence(deviceId, volunteerPresence);
     }
     store.touchDevice(deviceId, publicKey);
     // A device that syncs with the staff token is HQ staff from now on, so its
@@ -231,6 +244,7 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
       more: page.more,
       accepted: imported.accepted,
       rejected: imported.rejectedOps,
+      ...(volunteerPresence ? { volunteerPresenceHlc: volunteerPresence.hlc } : {}),
     };
     return response;
   });
@@ -247,6 +261,11 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
 
   const isStaff = (request: FastifyRequest): boolean =>
     !options.staffToken || request.headers['x-staff-token'] === options.staffToken;
+
+  app.get('/api/volunteers', async (request, reply) => {
+    if (!isStaff(request)) return reply.code(401).send({ error: 'staff token required' });
+    return { deviceIds: store.availableVolunteers() };
+  });
 
   /** Lets the dashboard tell staff whether its key works. */
   app.get('/api/staff', async (request) => ({

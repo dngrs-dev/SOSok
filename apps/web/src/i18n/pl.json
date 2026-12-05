@@ -197,7 +197,11 @@
     "voteHint": "Na miejscu jest inaczej?",
     "voteOutdated": "Już nieaktualne",
     "voteFalse": "Fałszywy alarm",
-    "voteToast": "Dziękujemy, sztab zobaczy Twoją ocenę."
+    "voteToast": "Dziękujemy, sztab zobaczy Twoją ocenę.",
+    "availability": {
+      "pending": "Dostępność czeka na synchronizację ze sztabem.",
+      "registered": "Sztab może Ci przydzielić zadanie."
+    }
   },
   "taskState": {
     "open": "Otwarte",

@@ -31,7 +31,7 @@ import {
   saveStaffToken,
 } from './actions';
 import { staffLanguage, staffMessages } from './i18n';
-import { knownVolunteers, staffView, type DemoSignals } from './model';
+import { shortDeviceId, staffView, type DemoSignals } from './model';
 import { StaffDashboard } from './StaffDashboard';
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
@@ -106,6 +106,36 @@ function useStaffKey(token: string): { required: boolean; staff: boolean } | und
   return state;
 }
 
+const NO_VOLUNTEERS: string[] = [];
+
+function useVolunteerRoster(token: string): string[] {
+  const [roster, setRoster] = useState<{ token: string; ids: string[] }>();
+  useEffect(() => {
+    const controller = new AbortController();
+    async function refresh() {
+      if (document.hidden || !navigator.onLine) return;
+      try {
+        const response = await fetch(apiUrl('/api/volunteers'), {
+          signal: controller.signal,
+          headers: token ? { 'x-staff-token': token } : {},
+        });
+        if (!response.ok) return;
+        const { deviceIds } = (await response.json()) as { deviceIds: string[] };
+        if (!controller.signal.aborted) setRoster({ token, ids: deviceIds });
+      } catch {
+        // Keep the last roster when the connection drops.
+      }
+    }
+    void refresh();
+    const poll = setInterval(() => void refresh(), 5_000);
+    return () => {
+      clearInterval(poll);
+      controller.abort();
+    };
+  }, [token]);
+  return roster?.token === token ? roster.ids : NO_VOLUNTEERS;
+}
+
 export function StaffScreen() {
   const { i18n } = useTranslation();
   const theme = useEffectiveTheme();
@@ -144,7 +174,15 @@ export function StaffScreen() {
       }),
     [reports, resources, incidents, tasks, now, serverBreakdowns, demoSignals],
   );
-  const volunteers = useMemo(() => knownVolunteers(tasks ?? [], t.volunteer), [tasks, t]);
+  const volunteerIds = useVolunteerRoster(token);
+  const volunteers = useMemo(
+    () =>
+      volunteerIds.map((deviceId) => ({
+        deviceId,
+        name: `${t.volunteer} ${shortDeviceId(deviceId)}`,
+      })),
+    [volunteerIds, t.volunteer],
+  );
   const mapStyle = useMemo(() => buildStyle(theme, language, EMPTY, EMPTY), [language, theme]);
   const demo = import.meta.env.DEV || new URLSearchParams(window.location.search).has('demo');
 

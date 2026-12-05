@@ -195,7 +195,11 @@
     "voteHint": "Different on site?",
     "voteOutdated": "No longer true",
     "voteFalse": "False alarm",
-    "voteToast": "Thank you, HQ will see your view."
+    "voteToast": "Thank you, HQ will see your view.",
+    "availability": {
+      "pending": "Availability is waiting to sync with HQ.",
+      "registered": "HQ can assign tasks to you."
+    }
   },
   "taskState": {
     "open": "Open",

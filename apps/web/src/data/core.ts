@@ -43,6 +43,8 @@ import {
   decodeEter,
   type EterMessage,
   signOp,
+  signVolunteerPresence,
+  type VolunteerPresence,
   type Task,
   taskStateOps,
   verifyBroadcast,
@@ -56,6 +58,8 @@ import { type OpSource, type RecordRow, SosokDB } from './db.js';
 /** Keep this many recent conflicts for the demo screen. */
 const MAX_CONFLICTS = 100;
 const META_SEED = 'seed.fingerprint';
+export const META_VOLUNTEER_PRESENCE = 'volunteer.presence';
+export const META_VOLUNTEER_ACK = 'volunteer.ack';
 
 /** Cheap FNV-1a hash of the seeded base resources (changes when poi.geojson does). */
 export function seedFingerprint(resources: readonly Resource[]): string {
@@ -269,6 +273,18 @@ export class DataCore {
     });
     if (result.added > 0) for (const l of this.listeners) l(result, source);
     return result;
+  }
+
+  async setVolunteerAvailable(available: boolean): Promise<void> {
+    await this.init();
+    await this.db.transaction('rw', this.db.meta, async () => {
+      const previous = await this.db.getMeta<VolunteerPresence>(META_VOLUNTEER_PRESENCE);
+      if ((previous?.available ?? false) === available) return;
+      const hlc = this.opContext().nextHlc();
+      const presence = signVolunteerPresence({ hlc, available }, this.requireIdentity());
+      await this.db.setMeta(META_VOLUNTEER_PRESENCE, presence);
+      await this.db.setMeta('hlc', hlc);
+    });
   }
 
   async hideMyReport(reportId: string): Promise<void> {

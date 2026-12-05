@@ -216,6 +216,13 @@ export const SYNC_MAX_BATCH_BYTES = 32 * 1024;
 /** Default number of ops the server returns per page. */
 export const SYNC_PAGE_SIZE = 500;
 
+/** A signed opt-in to the HQ assignment roster, independent of report ops. */
+export interface VolunteerPresence {
+  hlc: string;
+  available: boolean;
+  sig: string;
+}
+
 /** `POST /api/sync` request. */
 export interface SyncRequest {
   deviceId: string;
@@ -227,6 +234,7 @@ export interface SyncRequest {
   publicKey?: string;
   /** "Low data" mode: the server leaves other people's photos out (PLAN.md F9). */
   lowData?: boolean;
+  volunteerPresence?: VolunteerPresence;
 }
 
 /** `POST /api/sync` response. */
@@ -241,6 +249,7 @@ export interface SyncResponse {
   accepted: string[];
   /** opIds the server rejected, with a reason. */
   rejected: { opId: string; reason: string }[];
+  volunteerPresenceHlc?: string;
 }
 
 /** `POST /api/sms/inbound` body from SMS Gateway for Android. */

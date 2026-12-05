@@ -12,16 +12,22 @@ import {
   UserRound,
   Users,
 } from 'lucide-react';
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useDeviceId } from '@/api';
+import { setVolunteerAvailable } from '@/data';
 import { LOW_BATTERY, useBattery } from '@/ui/battery';
 import { promptInstall, useInstall } from '@/ui/install';
 import { ButtonRow, LinkRow, ListGroup, Row, Segmented, SwitchRow } from '@/ui/List';
+import { toast } from '@/ui/toast';
 import { setSettings, useSettings, type Language, type Theme } from '@/ui/settings';
 
 /** Settings (PLAN.md F1, F9): language, theme, battery saver, low data. */
 export function SettingsScreen({ volunteer = false }: { volunteer?: boolean }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [switching, setSwitching] = useState(false);
   const settings = useSettings();
   const battery = useBattery();
   const deviceId = useDeviceId();
@@ -29,6 +35,18 @@ export function SettingsScreen({ volunteer = false }: { volunteer?: boolean }) {
   const low = battery && !battery.charging && battery.level < LOW_BATTERY;
   const BatteryIcon = battery?.charging ? BatteryCharging : low ? BatteryLow : BatteryMedium;
   const base = volunteer ? '/wolontariusz' : '';
+
+  async function changeMode() {
+    setSwitching(true);
+    try {
+      await setVolunteerAvailable(!volunteer);
+      navigate(volunteer ? '/' : '/wolontariusz');
+    } catch {
+      toast('common.saveFailed', 'warning');
+    } finally {
+      setSwitching(false);
+    }
+  }
 
   return (
     <div className="flex flex-col gap-6 p-4 pb-10">
@@ -105,8 +123,9 @@ export function SettingsScreen({ volunteer = false }: { volunteer?: boolean }) {
       </ListGroup>
 
       <ListGroup title={t('settings.mode')}>
-        <LinkRow
-          to={volunteer ? '/' : '/wolontariusz'}
+        <ButtonRow
+          disabled={switching}
+          onClick={() => void changeMode()}
           icon={volunteer ? <UserRound aria-hidden size={18} /> : <Users aria-hidden size={18} />}
           title={volunteer ? t('settings.toResident') : t('settings.toVolunteer')}
         />

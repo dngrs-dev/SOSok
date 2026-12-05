@@ -522,7 +522,10 @@ export function StaffDashboard({
                               {t.taskState[task.state]} ·{' '}
                               {volunteers.find(
                                 (volunteer) => volunteer.deviceId === task.assigneeDeviceId,
-                              )?.name ?? t.anyVolunteer}
+                              )?.name ??
+                                (task.assigneeDeviceId
+                                  ? `${t.volunteer} ${task.assigneeDeviceId.slice(-4).toUpperCase()}`
+                                  : t.anyVolunteer)}
                             </span>
                           </li>
                         ))}

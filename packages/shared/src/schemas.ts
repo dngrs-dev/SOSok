@@ -121,6 +121,13 @@ export const syncRequestSchema = z.object({
   ops: z.array(opSchema),
   publicKey: z.string().optional(),
   lowData: z.boolean().optional(),
+  volunteerPresence: z
+    .object({
+      hlc: hlcSchema,
+      available: z.boolean(),
+      sig: z.string().length(88),
+    })
+    .optional(),
 });
 
 export const syncResponseSchema = z.object({
@@ -129,6 +136,7 @@ export const syncResponseSchema = z.object({
   more: z.boolean(),
   accepted: z.array(z.string()),
   rejected: z.array(z.object({ opId: z.string(), reason: z.string() })),
+  volunteerPresenceHlc: hlcSchema.optional(),
 });
 
 export const smsInboundSchema = z.object({

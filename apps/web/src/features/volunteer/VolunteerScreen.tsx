@@ -9,6 +9,7 @@ import {
   useTasks,
   voteIncident,
 } from '@/api';
+import { useVolunteerAvailability } from '@/data';
 import { formatDistance } from '@/features/map/nearest';
 import { shortDeviceId } from '@/features/staff/model';
 import { Button } from '@/ui/Button';
@@ -22,6 +23,7 @@ import { sortTasks, tasksFor, type TaskView } from './sortTasks';
 export function VolunteerScreen() {
   const { t } = useTranslation();
   const allTasks = useTasks();
+  const availability = useVolunteerAvailability();
   const deviceId = useDeviceId();
   const tasks = useMemo(() => tasksFor(allTasks, deviceId), [allTasks, deviceId]);
   const incidents = useIncidents();
@@ -56,6 +58,12 @@ export function VolunteerScreen() {
           title={t('volunteer.confirmResource')}
         />
       </ListGroup>
+
+      {availability && (
+        <p role="status" className="text-sm text-muted">
+          {t(`volunteer.availability.${availability}`)}
+        </p>
+      )}
 
       <section className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between px-1">

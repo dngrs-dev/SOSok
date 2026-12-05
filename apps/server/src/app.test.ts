@@ -3,6 +3,9 @@ import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   decodeEter,
+  deviceIdFromPublicKey,
+  generateDeviceKeys,
+  signVolunteerPresence,
   fromBase64,
   HlcClock,
   incidentDecisionOp,
@@ -20,6 +23,27 @@ async function sync(body: unknown, headers: Record<string, string> = {}) {
 }
 
 describe('server api', () => {
+  it('lists signed opt-ins for staff and ignores stale registration replays', async () => {
+    app = await buildApp({ staffToken: 'secret' });
+    const keys = generateDeviceKeys();
+    const deviceId = deviceIdFromPublicKey(keys.publicKey);
+    const clock = new HlcClock(deviceId);
+    const active = signVolunteerPresence({ hlc: clock.next(), available: true }, keys);
+    const inactive = signVolunteerPresence({ hlc: clock.next(), available: false }, keys);
+    const register = (volunteerPresence: typeof active) =>
+      sync({ deviceId, publicKey: keys.publicKey, cursor: 0, ops: [], volunteerPresence });
+    const roster = () =>
+      app.inject({ url: '/api/volunteers', headers: { 'x-staff-token': 'secret' } });
+    expect((await register({ ...active, available: false })).statusCode).toBe(400);
+    expect((await register(active)).json()).toMatchObject({ volunteerPresenceHlc: active.hlc });
+    expect((await app.inject({ url: '/api/volunteers' })).statusCode).toBe(401);
+    expect((await roster()).json()).toEqual({ deviceIds: [deviceId] });
+
+    expect((await register(inactive)).statusCode).toBe(200);
+    expect((await register(active)).statusCode).toBe(200);
+    expect((await roster()).json()).toEqual({ deviceIds: [] });
+  });
+
   it('GET /api/health', async () => {
     app = await buildApp();
     const res = await app.inject({ method: 'GET', url: '/api/health' });
