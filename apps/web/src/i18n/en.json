@@ -148,13 +148,13 @@
     "step": "(stage {{n}} of {{total}})",
     "queued": "Waiting for internet",
     "sent": "Reached HQ",
-    "verified": "HQ confirmed",
+    "verified": "Confirmed",
     "in_progress": "Help on the way",
     "resolved": "Closed",
     "sentence": {
       "queued": "Waiting for internet; it will go by itself",
       "sent": "Reached HQ",
-      "verified": "HQ confirmed the problem",
+      "verified": "The problem is confirmed",
       "in_progress": "Help is on the way",
       "resolved": "Closed"
     }

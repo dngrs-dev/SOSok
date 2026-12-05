@@ -44,13 +44,13 @@ What is done, where it lives, and why something differs from [PLAN.md](../PLAN.m
 
 ## F3 Resident report
 
-| Item                                                    | Status | Where / why                                                                                                                                      |
-| ------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 2-tap report, SOS long press, GPS on demand, map adjust | ✅     | [features/report/](../apps/web/src/features/report/)                                                                                             |
-| Text, photo ≤ 10 KB                                     | ✅     | `photo.ts`                                                                                                                                       |
-| "My reports" statuses                                   | ✅     | One plain sentence per report ("Waiting for internet", "Reached HQ", "HQ confirmed", "Help is on the way", "Closed"); the step list opens on tap |
-| "Empty" on a point creates a report                     | ✅     | Demo step 2: "empty"/"closed" become `resource_status` reports; "works"/"queue" only confirm the status                                          |
-| No network → SMS / QR / wait                            | ✅     | `NoNetworkPanel.tsx`                                                                                                                             |
+| Item                                                    | Status | Where / why                                                                                                                                                  |
+| ------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2-tap report, SOS long press, GPS on demand, map adjust | ✅     | [features/report/](../apps/web/src/features/report/)                                                                                                         |
+| Text, photo ≤ 10 KB                                     | ✅     | `photo.ts`                                                                                                                                                   |
+| "My reports" statuses                                   | ✅     | One plain sentence per report ("Waiting for internet", "Reached HQ", "The problem is confirmed", "Help is on the way", "Closed"); the step list opens on tap |
+| "Empty" on a point creates a report                     | ✅     | Demo step 2: "empty"/"closed" become `resource_status` reports; "works"/"queue" only confirm the status                                                      |
+| No network → SMS / QR / wait                            | ✅     | `NoNetworkPanel.tsx`                                                                                                                                         |
 
 ## F4 Local data and sync
 

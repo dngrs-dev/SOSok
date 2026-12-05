@@ -150,13 +150,13 @@
     "step": "(etap {{n}} z {{total}})",
     "queued": "Czeka na internet",
     "sent": "Dotarło do sztabu",
-    "verified": "Sztab potwierdził",
+    "verified": "Potwierdzone",
     "in_progress": "Pomoc w drodze",
     "resolved": "Sprawa zamknięta",
     "sentence": {
       "queued": "Czeka na internet, wyślemy samo",
       "sent": "Dotarło do sztabu",
-      "verified": "Sztab potwierdził problem",
+      "verified": "Problem jest potwierdzony",
       "in_progress": "Pomoc jest w drodze",
       "resolved": "Sprawa zamknięta"
     }
