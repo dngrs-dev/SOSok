@@ -59,10 +59,31 @@ describe('staffView', () => {
   });
 });
 
-it('knows when every report is in a synced incident', () => {
+it('knows when every clustered report is in a synced incident', () => {
   expect(serverCaughtUp([], [])).toBe(true);
-  expect(serverCaughtUp(scenario.reports, server.incidents)).toBe(true);
-  expect(serverCaughtUp(scenario.reports, server.incidents.slice(1))).toBe(false);
+  expect(serverCaughtUp(server.incidents, server.incidents)).toBe(true);
+  expect(serverCaughtUp(server.incidents, server.incidents.slice(1))).toBe(false);
+});
+
+it('stays on the server result when some reports are rate-limited', () => {
+  // One device sending 12 reports in a minute: the extra ones are limited
+  // and belong to no incident.
+  const spam = Array.from({ length: 12 }, (_, i) => ({
+    ...scenario.reports[10]!,
+    id: `spam-${i}`,
+    deviceId: 'spammer',
+  }));
+  const reports = [...scenario.reports, ...spam];
+  const serverRun = verifyIncidents({ ...scenario, reports, now: NOW });
+  expect(serverRun.limitedReportCount).toBeGreaterThan(0);
+  const view = staffView({
+    reports,
+    resources: [],
+    incidents: serverRun.incidents,
+    tasks: [],
+    now: NOW,
+  });
+  expect(view.local).toBe(false);
 });
 
 it('lists volunteers who were given or took a task', () => {

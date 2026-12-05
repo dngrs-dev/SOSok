@@ -37,13 +37,17 @@ export interface StaffView {
 const ORDER = (a: Incident, b: Incident) =>
   b.priority - a.priority || b.lastSeen - a.lastSeen || a.id.localeCompare(b.id);
 
-/** True when every report belongs to a synced incident. */
+/**
+ * True when every report the verification clusters is in a synced incident.
+ * Reports it leaves out (rate-limited, SMS copies of synced reports) never
+ * appear in any incident, so they do not count.
+ */
 export function serverCaughtUp(
-  reports: readonly Report[],
-  incidents: readonly Incident[],
+  clustered: readonly Incident[],
+  synced: readonly Incident[],
 ): boolean {
-  const covered = new Set(incidents.flatMap((i) => i.reportIds));
-  return reports.every((r) => covered.has(r.id));
+  const covered = new Set(synced.flatMap((i) => i.reportIds));
+  return clustered.every((incident) => incident.reportIds.every((id) => covered.has(id)));
 }
 
 export function staffView(data: StaffData): StaffView {
@@ -55,7 +59,7 @@ export function staffView(data: StaffData): StaffView {
     ...signals,
     now: data.now,
   });
-  if (!serverCaughtUp(data.reports, data.incidents)) {
+  if (!serverCaughtUp(local.incidents, data.incidents)) {
     return { verification: local, local: true };
   }
   const breakdowns = new Map(local.breakdowns);
