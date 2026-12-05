@@ -34,6 +34,7 @@ import {
   type Report,
   type ReportCategory,
   reportOp,
+  reportPhotoOp,
   type Resource,
   type ResourceStatus,
   resourceStatusOps,
@@ -327,7 +328,7 @@ export class DataCore {
   async submitReport(input: NewReport): Promise<Report> {
     await this.init();
     const ctx = this.opContext();
-    const { onSite, ...fields } = input;
+    const { onSite, photoThumb, ...fields } = input;
     const report: Report = {
       ...fields,
       id: ulid(),
@@ -336,6 +337,9 @@ export class DataCore {
       channel: 'net',
     };
     const ops = [reportOp(ctx, report)];
+    // The photo is a separate priority-3 op: the report leaves first, the
+    // photo follows on a good connection (PLAN.md F4).
+    if (photoThumb) ops.push(reportPhotoOp(ctx, report.id, photoThumb));
     // A report about a resource also updates the resource's status.
     if (input.resourceId && input.resourceStatus) {
       ops.push(

@@ -67,6 +67,20 @@ function applySyncProfile(batterySaver: boolean): void {
   const { intervalMs, live } = syncProfile(batterySaver);
   syncEngine.setInterval(intervalMs);
   syncEngine.setLive(live);
+  syncEngine.setBatchUploads(batterySaver);
+}
+
+/** A connection good enough for photos: not 2G and no "save data" (PLAN.md F4). */
+function goodConnection(): boolean {
+  const connection = (
+    navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
+  ).connection;
+  if (!connection) return true;
+  return !connection.saveData && !['slow-2g', '2g'].includes(connection.effectiveType ?? '');
+}
+
+function applyPhotoPolicy(lowData: boolean): void {
+  syncEngine.setPhotoPolicy(() => !useSettings.getState().lowData && goodConnection(), lowData);
 }
 
 function boot(): void {
@@ -79,8 +93,14 @@ function boot(): void {
     .finally(markSeeded);
 
   applySyncProfile(useSettings.getState().batterySaver);
+  applyPhotoPolicy(useSettings.getState().lowData);
   useSettings.subscribe((state, prev) => {
     if (state.batterySaver !== prev.batterySaver) applySyncProfile(state.batterySaver);
+    if (state.lowData !== prev.lowData) {
+      applyPhotoPolicy(state.lowData);
+      // Held photos can leave now.
+      if (!state.lowData) void syncEngine.syncNow();
+    }
   });
   syncEngine.start();
 }

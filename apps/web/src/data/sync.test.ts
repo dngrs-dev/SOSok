@@ -257,3 +257,70 @@ describe('live updates', () => {
     expect(engine.pollInterval()).toBe(300_000);
   });
 });
+
+describe('photos and battery saver (PLAN.md F4, F9)', () => {
+  const photo = 'data:image/jpeg;base64,AAAA';
+
+  it('sends the report first and holds its photo while photos are not allowed', async () => {
+    app = await buildApp(NO_WORKER);
+    cleanup.push(() => app.close());
+    const a = phone();
+    let photosAllowed = false;
+    a.engine.setPhotoPolicy(() => photosAllowed, true);
+    const report = await a.core.submitReport({
+      category: 'flood',
+      severity: 2,
+      lat: 52.2,
+      lon: 21,
+      photoThumb: photo,
+    });
+    await a.engine.syncNow();
+    expect(app.store.countOps()).toBe(1); // the report, no photo yet
+    expect(await a.engine.refreshQueued()).toBe(0); // a held photo is not "waiting"
+    expect(await a.core.db.outbox.count()).toBe(1);
+
+    photosAllowed = true;
+    await a.engine.syncNow();
+    expect(app.store.countOps()).toBe(2);
+    const rec = app.store.getRecord('report', report.id);
+    expect(rec?.fields['photoThumb']).toMatchObject({ v: photo });
+  });
+
+  it('leaves photos out of downloads in low data mode', async () => {
+    app = await buildApp(NO_WORKER);
+    cleanup.push(() => app.close());
+    const author = phone();
+    await author.core.submitReport({
+      category: 'fire',
+      severity: 3,
+      lat: 52.2,
+      lon: 21,
+      photoThumb: photo,
+    });
+    await author.engine.syncNow();
+    const reader = phone();
+    reader.engine.setPhotoPolicy(() => false, true);
+    await reader.engine.syncNow();
+    const reports = await reader.core.db.reports.toArray();
+    expect(reports).toHaveLength(1);
+    expect(reports[0]!.photoThumb).toBeUndefined();
+  });
+
+  it('batches uploads in battery saver mode but sends an SOS at once', async () => {
+    app = await buildApp(NO_WORKER);
+    cleanup.push(() => app.close());
+    const a = phone();
+    a.engine.setBatchUploads(true);
+    a.engine.start();
+    await a.engine.syncNow();
+    const sync = vi.spyOn(a.engine, 'syncNow');
+    await a.core.updateResourceStatus(water.id, 'empty');
+    a.engine.nudge();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(sync).not.toHaveBeenCalled();
+    await a.core.submitReport({ category: 'sos_trapped', severity: 3, lat: 52.2, lon: 21 });
+    a.engine.nudge();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(sync).toHaveBeenCalled();
+  });
+});

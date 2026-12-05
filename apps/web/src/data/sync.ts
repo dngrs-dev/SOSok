@@ -9,6 +9,7 @@
  */
 import {
   backoffDelay,
+  isPhotoOp,
   type Op,
   SYNC_MAX_BATCH_BYTES,
   type SyncRequest,
@@ -86,6 +87,12 @@ export class SyncEngine {
   private liveBuffered = false;
   /** Sent as `x-staff-token` by HQ dashboards, so staff decisions are accepted. */
   private staffToken?: string;
+  /** Photos (priority 3) leave only when this allows it (PLAN.md F4, F9). */
+  private photosAllowed: () => boolean = () => true;
+  /** "Low data": ask the server to leave other people's photos out. */
+  private lowData = false;
+  /** Battery saver: local changes wait for the next batch, SOS still goes at once. */
+  private batchUploads = false;
   private liveTimer?: ReturnType<typeof setTimeout>;
   private readonly opts: Required<Omit<SyncEngineOptions, 'fetch' | 'eventSource'>> & {
     fetch: typeof fetch;
@@ -123,6 +130,17 @@ export class SyncEngine {
   private setStatus(patch: Partial<SyncStatus>): void {
     this.status = { ...this.status, ...patch };
     for (const l of this.listeners) l(this.status);
+  }
+
+  /** Photo upload policy, e.g. not in "Low data" mode or on a slow connection. */
+  setPhotoPolicy(allowed: () => boolean, lowData: boolean): void {
+    this.photosAllowed = allowed;
+    this.lowData = lowData;
+  }
+
+  /** Battery saver (PLAN.md F9): batch uploads every interval; SOS is never held. */
+  setBatchUploads(enabled: boolean): void {
+    this.batchUploads = enabled;
   }
 
   /** HQ dashboard: authenticate this device as staff on every sync. */
@@ -227,7 +245,10 @@ export class SyncEngine {
 
   async refreshQueued(): Promise<number> {
     await this.core.init();
-    const queued = await this.core.db.outbox.count();
+    // Photos are extras: they are not counted as "waiting to be sent".
+    const keys = await this.core.db.outbox.toCollection().primaryKeys();
+    const rows = await this.core.db.oplog.bulkGet(keys);
+    const queued = rows.filter((op) => op && !isPhotoOp(op)).length;
     this.setStatus({ queued });
     return queued;
   }
@@ -236,7 +257,19 @@ export class SyncEngine {
   nudge(): void {
     if (!this.started) return;
     void this.refreshQueued();
-    void this.syncNow();
+    if (!this.batchUploads) {
+      void this.syncNow();
+      return;
+    }
+    // Battery saver: only an SOS / threat to life (priority 0) leaves at once.
+    void this.hasUrgent().then((urgent) => {
+      if (urgent) void this.syncNow();
+    });
+  }
+
+  private async hasUrgent(): Promise<boolean> {
+    const first = await this.core.db.outbox.orderBy('[priority+hlc]').first();
+    return first?.priority === 0;
   }
 
   /** Run one sync now (coalesces concurrent calls). Never throws. */
@@ -293,6 +326,7 @@ export class SyncEngine {
         cursor,
         ops: batch,
         publicKey: this.core.publicKey,
+        ...(this.lowData ? { lowData: true } : {}),
       };
       let response: SyncResponse;
       try {
@@ -346,7 +380,9 @@ export class SyncEngine {
     const ops = rows
       .filter((r): r is NonNullable<typeof r> => r !== undefined)
       .map(({ receivedAt: _r, source: _s, ...op }) => op as Op);
-    return takeBatch(ops, SYNC_MAX_BATCH_BYTES);
+    // Held photos wait in the outbox until the connection allows them.
+    const allowed = this.photosAllowed() ? ops : ops.filter((op) => !isPhotoOp(op));
+    return takeBatch(allowed, SYNC_MAX_BATCH_BYTES);
   }
 
   private async post(request: SyncRequest): Promise<SyncResponse> {

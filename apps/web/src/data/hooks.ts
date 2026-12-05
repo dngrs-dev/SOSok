@@ -10,6 +10,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useSyncExternalStore } from 'react';
 import {
   type Incident,
+  isPhotoOp,
   type Report,
   type ReportProgress,
   reportProgress,
@@ -70,7 +71,7 @@ export function useMyReports(): MyReport[] | undefined {
       const queuedOps = await db.outbox.toCollection().primaryKeys();
       const queuedOplog = await db.oplog.bulkGet(queuedOps);
       const queuedReports = new Set(
-        queuedOplog.filter((o) => o?.entity === 'report').map((o) => o!.entityId),
+        queuedOplog.filter((o) => o?.entity === 'report' && !isPhotoOp(o)).map((o) => o!.entityId),
       );
       const incidents = await db.incidents.toArray();
       const incidentOf = new Map<string, Incident>();
