@@ -23,16 +23,16 @@ export function SosButton({
       {...handlers}
       aria-label={`${t(`category.${category}`)}. ${t('report.sosHoldHint')}`}
       aria-describedby="sos-hint"
-      className="relative flex min-h-24 select-none flex-col items-center justify-center gap-1 overflow-hidden rounded-3xl border-4 border-danger-strong bg-danger-strong px-2 py-3 text-xl font-black text-on-danger [-webkit-touch-callout:none] [touch-action:none]"
+      className="relative flex min-h-20 flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl bg-danger-strong px-2 py-3 text-[15px] leading-tight font-semibold text-on-danger select-none [-webkit-touch-callout:none] [touch-action:none] disabled:opacity-60"
     >
       <span
         aria-hidden
-        className="absolute inset-y-0 left-0 bg-black/45"
+        className="absolute inset-y-0 left-0 bg-black/35"
         style={{ width: `${progress * 100}%` }}
       />
-      <Icon aria-hidden size={36} strokeWidth={2.5} className="relative" />
-      <span className="relative leading-tight">{t(`category.${category}`)}</span>
-      <span className="relative sr-only" aria-live="assertive">
+      <Icon aria-hidden size={26} strokeWidth={2.2} className="relative" />
+      <span className="relative">{t(`category.${category}`)}</span>
+      <span className="sr-only" aria-live="assertive">
         {progress > 0 && progress < 1 ? t('report.sosHolding') : ''}
       </span>
     </button>

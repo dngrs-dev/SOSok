@@ -1,4 +1,4 @@
-import { Camera, ChevronLeft, Crosshair, Loader, Send, Trash2, TriangleAlert } from 'lucide-react';
+import { Camera, Crosshair, Loader, Send, Trash2, TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useParams } from 'react-router';
@@ -6,9 +6,9 @@ import { submitReport } from '@/api';
 import { MapView } from '@/features/map/MapView';
 import type { LatLon } from '@/features/map/nearest';
 import { Button } from '@/ui/Button';
-import { cn } from '@/ui/cn';
 import { locate, useGeo } from '@/ui/geolocation';
 import { CATEGORY_ICONS } from '@/ui/icons';
+import { ListGroup, SwitchRow } from '@/ui/List';
 import { useSettings } from '@/ui/settings';
 import { toast } from '@/ui/toast';
 import { defaultSeverity, isGridCategory, MAX_TEXT } from './categories';
@@ -71,6 +71,9 @@ function ReportConfirmForm({ category }: { category: Parameters<typeof defaultSe
         photoThumb: !lowData && photo ? photo : undefined,
       });
       navigate(`/moje?nowe=${report.id}`, { replace: true });
+    } catch (err) {
+      console.error(err);
+      toast('common.saveFailed', 'warning');
     } finally {
       setSending(false);
     }
@@ -83,128 +86,130 @@ function ReportConfirmForm({ category }: { category: Parameters<typeof defaultSe
   else locationText = t('report.locationTapMap');
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-4 p-4 pb-8">
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => navigate('/zglos')}
-          className="flex size-touch shrink-0 items-center justify-center rounded-full bg-surface-2"
-          aria-label={t('common.back')}
-        >
-          <ChevronLeft aria-hidden size={30} />
-        </button>
-        <Icon aria-hidden size={36} className="shrink-0" />
-        <h1 className="text-2xl font-black leading-tight">{t(`category.${category}`)}</h1>
+    <div className="flex min-h-full flex-col">
+      <div className="flex flex-1 flex-col gap-5 p-4">
+        <div className="flex items-center gap-3">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface">
+            <Icon aria-hidden size={22} />
+          </span>
+          <h2 className="text-xl leading-tight font-semibold">{t(`category.${category}`)}</h2>
+        </div>
+
+        <section aria-labelledby="loc-title" className="flex flex-col gap-2">
+          <h3 id="loc-title" className="text-[15px] font-semibold">
+            {t('report.whereTitle')}
+          </h3>
+          <div className="relative h-56 overflow-hidden rounded-2xl">
+            <MapView
+              pick={{ value: location ?? null, onChange: setManual }}
+              userLocation={position}
+              initialZoom={16}
+              ariaLabel={t('report.mapAria')}
+            />
+          </div>
+          <p className="flex items-center gap-2 text-sm text-muted" role="status">
+            {geoStatus === 'locating' && !location ? (
+              <Loader aria-hidden size={16} className="shrink-0 animate-spin" />
+            ) : (
+              <Crosshair aria-hidden size={16} className="shrink-0" />
+            )}
+            {locationText}
+          </p>
+          {manual && position && (
+            <Button
+              variant="ghost"
+              onClick={() => setManual(null)}
+              icon={<Crosshair aria-hidden size={18} />}
+              className="self-start px-0"
+            >
+              {t('report.useGps')}
+            </Button>
+          )}
+        </section>
+
+        <ListGroup>
+          <SwitchRow
+            icon={<TriangleAlert aria-hidden size={18} />}
+            tone="danger"
+            title={t('report.lifeThreat')}
+            subtitle={t('report.lifeThreatHint')}
+            checked={lifeThreat}
+            onChange={setLifeThreat}
+          />
+        </ListGroup>
+
+        <details className="group rounded-2xl bg-surface">
+          <summary className="flex min-h-touch cursor-pointer list-none items-center px-4 text-base text-accent-fg">
+            {t('report.addDetails')}
+          </summary>
+          <div className="flex flex-col gap-3 px-4 pb-4">
+            <label className="flex flex-col gap-1">
+              <span className="text-sm text-muted">{t('report.textLabel')}</span>
+              <textarea
+                value={text}
+                maxLength={MAX_TEXT}
+                onChange={(e) => setText(e.target.value)}
+                rows={3}
+                className="rounded-xl bg-surface-2 p-3 text-base text-fg placeholder:text-muted"
+                placeholder={t('report.textPlaceholder')}
+              />
+              <span className="self-end text-xs text-muted" aria-live="polite">
+                {text.length}/{MAX_TEXT}
+              </span>
+            </label>
+            {lowData ? (
+              <p className="text-sm text-muted">{t('report.photoLowData')}</p>
+            ) : photo ? (
+              <div className="flex items-center gap-3">
+                <img src={photo} alt={t('report.photoAlt')} className="h-20 rounded-xl" />
+                <Button
+                  variant="ghost"
+                  onClick={() => setPhoto(null)}
+                  icon={<Trash2 aria-hidden size={18} />}
+                >
+                  {t('report.photoRemove')}
+                </Button>
+              </div>
+            ) : (
+              <>
+                <input
+                  ref={fileInput}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  className="sr-only"
+                  id="report-photo"
+                  onChange={(e) => void onPhoto(e.target.files?.[0])}
+                />
+                <label
+                  htmlFor="report-photo"
+                  className="flex min-h-touch cursor-pointer items-center justify-center gap-2 rounded-xl bg-surface-2 font-medium"
+                >
+                  {photoBusy ? (
+                    <Loader aria-hidden size={18} className="animate-spin" />
+                  ) : (
+                    <Camera aria-hidden size={18} />
+                  )}
+                  {t('report.photoAdd')}
+                </label>
+              </>
+            )}
+          </div>
+        </details>
       </div>
 
-      <section aria-labelledby="loc-title" className="flex flex-col gap-2">
-        <h2 id="loc-title" className="text-xl font-bold">
-          {t('report.whereTitle')}
-        </h2>
-        <div className="relative h-64 overflow-hidden rounded-3xl border-2 border-line">
-          <MapView
-            pick={{ value: location ?? null, onChange: setManual }}
-            userLocation={position}
-            initialZoom={16}
-            ariaLabel={t('report.mapAria')}
-          />
-        </div>
-        <p className="flex items-center gap-2 text-lg" role="status">
-          {geoStatus === 'locating' && !location ? (
-            <Loader aria-hidden size={20} className="shrink-0 animate-spin" />
-          ) : (
-            <Crosshair aria-hidden size={20} className="shrink-0" />
-          )}
-          {locationText}
-        </p>
-        {manual && position && (
-          <Button onClick={() => setManual(null)} icon={<Crosshair aria-hidden size={22} />}>
-            {t('report.useGps')}
-          </Button>
-        )}
-      </section>
-
-      <label
-        className={cn(
-          'flex min-h-touch items-center gap-3 rounded-2xl border-2 p-3 text-lg font-bold',
-          lifeThreat ? 'border-danger bg-surface-2' : 'border-line bg-surface',
-        )}
-      >
-        <input
-          type="checkbox"
-          checked={lifeThreat}
-          onChange={(e) => setLifeThreat(e.target.checked)}
-          className="size-7 accent-[var(--sos-danger)]"
-        />
-        <TriangleAlert aria-hidden size={24} className="shrink-0" />
-        {t('report.lifeThreat')}
-      </label>
-
-      <details className="rounded-2xl border-2 border-line bg-surface p-3">
-        <summary className="min-h-11 cursor-pointer text-lg font-bold">
-          {t('report.addDetails')}
-        </summary>
-        <div className="mt-2 flex flex-col gap-3">
-          <label className="flex flex-col gap-1">
-            <span className="font-bold">{t('report.textLabel')}</span>
-            <textarea
-              value={text}
-              maxLength={MAX_TEXT}
-              onChange={(e) => setText(e.target.value)}
-              rows={3}
-              className="rounded-xl border-2 border-line bg-bg p-2 text-lg text-fg"
-              placeholder={t('report.textPlaceholder')}
-            />
-            <span className="self-end text-base text-muted" aria-live="polite">
-              {text.length}/{MAX_TEXT}
-            </span>
-          </label>
-          {lowData ? (
-            <p className="text-base text-muted">{t('report.photoLowData')}</p>
-          ) : photo ? (
-            <div className="flex items-center gap-3">
-              <img src={photo} alt={t('report.photoAlt')} className="h-24 rounded-xl" />
-              <Button onClick={() => setPhoto(null)} icon={<Trash2 aria-hidden size={22} />}>
-                {t('report.photoRemove')}
-              </Button>
-            </div>
-          ) : (
-            <>
-              <input
-                ref={fileInput}
-                type="file"
-                accept="image/*"
-                capture="environment"
-                className="sr-only"
-                id="report-photo"
-                onChange={(e) => void onPhoto(e.target.files?.[0])}
-              />
-              <label
-                htmlFor="report-photo"
-                className="flex min-h-touch cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-line bg-surface-2 font-bold"
-              >
-                {photoBusy ? (
-                  <Loader aria-hidden size={22} className="animate-spin" />
-                ) : (
-                  <Camera aria-hidden size={22} />
-                )}
-                {t('report.photoAdd')}
-              </label>
-            </>
-          )}
-        </div>
-      </details>
-
-      <Button
-        variant="primary"
-        size="lg"
-        block
-        disabled={!location || sending}
-        onClick={() => void send()}
-        icon={<Send aria-hidden size={26} />}
-      >
-        {location ? t('report.send') : t('report.needLocation')}
-      </Button>
+      <div className="sticky bottom-0 bg-bg/95 p-4 backdrop-blur">
+        <Button
+          variant="primary"
+          size="lg"
+          block
+          disabled={!location || sending}
+          onClick={() => void send()}
+          icon={<Send aria-hidden size={20} />}
+        >
+          {location ? t('report.send') : t('report.needLocation')}
+        </Button>
+      </div>
     </div>
   );
 }
