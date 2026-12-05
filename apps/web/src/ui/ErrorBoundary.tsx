@@ -31,15 +31,15 @@ export function ErrorScreen({ onRetry }: { onRetry?: () => void }) {
   const t = i18n.t.bind(i18n);
   return (
     <div className="flex min-h-full flex-col items-center justify-center gap-5 bg-bg p-6 text-center text-fg">
-      <TriangleAlert aria-hidden size={64} className="text-warn-fg" />
-      <h1 className="text-2xl font-bold">{t('error.title')}</h1>
+      <TriangleAlert aria-hidden size={48} className="text-warn-fg" />
+      <h1 className="text-2xl font-semibold">{t('error.title')}</h1>
       <p className="max-w-sm text-muted">{t('error.body')}</p>
       <div className="flex w-full max-w-sm flex-col gap-3">
         {onRetry && (
           <button
             type="button"
             onClick={onRetry}
-            className="min-h-touch rounded-2xl bg-accent px-4 text-xl font-bold text-on-accent"
+            className="min-h-touch rounded-2xl bg-accent px-4 text-xl font-semibold text-on-accent"
           >
             {t('error.retry')}
           </button>
@@ -47,7 +47,7 @@ export function ErrorScreen({ onRetry }: { onRetry?: () => void }) {
         <button
           type="button"
           onClick={() => window.location.assign('/')}
-          className="min-h-touch rounded-2xl border-2 border-line bg-surface-2 px-4 text-xl font-bold"
+          className="min-h-touch rounded-2xl bg-surface-2 px-4 text-xl font-semibold"
         >
           {t('error.home')}
         </button>

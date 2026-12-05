@@ -1,79 +1,112 @@
-import { ClipboardList, Inbox, Map, Megaphone, Settings } from 'lucide-react';
+import { ChevronLeft, ClipboardList, Inbox, Map, Plus, Settings } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Outlet } from 'react-router';
+import { Outlet, useMatches, useNavigate } from 'react-router';
+import { useMyReports } from '@/api';
 import { BroadcastBanner } from '@/features/broadcast/BroadcastBanner';
 import { BottomNav } from './BottomNav';
-import { cn } from './cn';
-import { ConnectionIndicator } from './ConnectionIndicator';
+import { ConnectionIcon, ConnectionStrip } from './ConnectionIndicator';
 import { InstallPrompt } from './InstallPrompt';
 
-function TopBar({ subtitle }: { subtitle?: string }) {
+/** Route `handle`: i18n key of the screen title, and whether it has a back button. */
+export interface ScreenHandle {
+  title?: string;
+  back?: boolean;
+}
+
+function useScreen(): ScreenHandle {
+  const matches = useMatches();
+  for (let i = matches.length - 1; i >= 0; i--) {
+    const handle = matches[i]!.handle as ScreenHandle | undefined;
+    if (handle?.title) return handle;
+  }
+  return {};
+}
+
+/** Compact native app bar: back button, screen title, connection icon. */
+function AppBar({ badge }: { badge?: string }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const screen = useScreen();
   return (
-    <header className="safe-top flex items-center gap-3 border-b-2 border-line bg-surface px-3 py-2">
-      <Link to="/" className="flex items-center gap-2" aria-label={t('app.home')}>
-        <img src="/favicon.svg" alt="" width={36} height={36} />
-        <span
-          className={cn(
-            'text-2xl font-black tracking-tight',
-            subtitle ? 'max-[419px]:sr-only' : 'max-[359px]:sr-only',
-          )}
-        >
-          SOSok
-        </span>
-      </Link>
-      {subtitle && (
-        <span className="rounded-full bg-info px-2 py-0.5 text-sm font-bold text-black">
-          {subtitle}
-        </span>
-      )}
-      <div className="ml-auto">
-        <ConnectionIndicator />
+    <header className="safe-top border-b border-line bg-surface/95 backdrop-blur">
+      <div className="flex h-12 items-center gap-1 px-2">
+        {screen.back ? (
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            aria-label={t('common.back')}
+            className="flex size-10 items-center justify-center rounded-full text-accent-fg"
+          >
+            <ChevronLeft aria-hidden size={26} />
+          </button>
+        ) : (
+          <img src="/favicon.svg" alt="" width={26} height={26} className="mx-2" />
+        )}
+        <h1 className="min-w-0 flex-1 truncate text-[17px] font-semibold">
+          {screen.title ? t(screen.title) : 'SOSok'}
+        </h1>
+        {badge && (
+          <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-on-accent">
+            {badge}
+          </span>
+        )}
+        <ConnectionIcon />
       </div>
     </header>
   );
 }
 
-export function ResidentLayout() {
-  const { t } = useTranslation();
+function Frame({ badge, nav }: { badge?: string; nav: ReactNode }) {
   return (
-    <div className="flex h-full flex-col">
-      <TopBar />
+    <div className="app-frame flex h-full flex-col bg-bg">
+      <AppBar badge={badge} />
+      <ConnectionStrip />
       <BroadcastBanner />
       <main className="relative min-h-0 flex-1 overflow-y-auto">
         <Outlet />
       </main>
       <InstallPrompt />
-      <BottomNav
-        label={t('nav.label')}
-        items={[
-          { to: '/', label: t('nav.map'), icon: Map, end: true },
-          { to: '/zglos', label: t('nav.report'), icon: Megaphone, emphasis: true },
-          { to: '/moje', label: t('nav.myReports'), icon: Inbox },
-          { to: '/ustawienia', label: t('nav.settings'), icon: Settings },
-        ]}
-      />
+      {nav}
     </div>
+  );
+}
+
+export function ResidentLayout() {
+  const { t } = useTranslation();
+  const waiting = useMyReports().filter((r) => r.progress === 'queued').length;
+  return (
+    <Frame
+      nav={
+        <BottomNav
+          label={t('nav.label')}
+          items={[
+            { to: '/', label: t('nav.map'), icon: Map, end: true },
+            { to: '/zglos', label: t('nav.report'), icon: Plus },
+            { to: '/moje', label: t('nav.myReports'), icon: Inbox, badge: waiting },
+            { to: '/ustawienia', label: t('nav.settings'), icon: Settings },
+          ]}
+        />
+      }
+    />
   );
 }
 
 export function VolunteerLayout() {
   const { t } = useTranslation();
   return (
-    <div className="flex h-full flex-col">
-      <TopBar subtitle={t('volunteer.badge')} />
-      <BroadcastBanner />
-      <main className="relative min-h-0 flex-1 overflow-y-auto">
-        <Outlet />
-      </main>
-      <BottomNav
-        label={t('nav.label')}
-        items={[
-          { to: '/wolontariusz', label: t('nav.tasks'), icon: ClipboardList, end: true },
-          { to: '/wolontariusz/mapa', label: t('nav.map'), icon: Map },
-          { to: '/wolontariusz/ustawienia', label: t('nav.settings'), icon: Settings },
-        ]}
-      />
-    </div>
+    <Frame
+      badge={t('volunteer.badge')}
+      nav={
+        <BottomNav
+          label={t('nav.label')}
+          items={[
+            { to: '/wolontariusz', label: t('nav.tasks'), icon: ClipboardList, end: true },
+            { to: '/wolontariusz/mapa', label: t('nav.map'), icon: Map },
+            { to: '/wolontariusz/ustawienia', label: t('nav.settings'), icon: Settings },
+          ]}
+        />
+      }
+    />
   );
 }

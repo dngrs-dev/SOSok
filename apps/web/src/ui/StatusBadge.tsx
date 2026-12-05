@@ -11,7 +11,10 @@ const COLORS: Record<ResourceStatus, string> = {
   unknown: 'bg-unknown',
 };
 
-/** Status pill: colour + icon + label, black text for contrast on every fill. */
+/**
+ * Status pill: colour + icon + plain word, black text on every fill (>= 7:1).
+ * An aged-out status is grey and says so ("probably works").
+ */
 export function StatusBadge({
   status,
   uncertain,
@@ -25,17 +28,17 @@ export function StatusBadge({
 }) {
   const { t } = useTranslation();
   const Icon = STATUS_ICONS[status];
+  const aged = uncertain && status !== 'unknown';
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full font-bold text-black',
-        large ? 'px-4 py-2 text-lg' : compact ? 'px-2 py-0.5 text-base' : 'px-3 py-1 text-base',
-        uncertain && status !== 'unknown' ? 'bg-unknown' : COLORS[status],
+        'inline-flex items-center gap-1 rounded-full font-semibold whitespace-nowrap text-black',
+        large ? 'px-3 py-1 text-[15px]' : compact ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-0.5 text-sm',
+        aged ? 'bg-unknown' : COLORS[status],
       )}
     >
-      <Icon aria-hidden size={large ? 22 : compact ? 16 : 18} strokeWidth={2.5} />
-      {t(`status.${status}`)}
-      {uncertain && status !== 'unknown' && <span aria-hidden>?</span>}
+      <Icon aria-hidden size={large ? 18 : 14} strokeWidth={2.5} />
+      {aged ? t(`statusAged.${status}`) : t(`status.${status}`)}
     </span>
   );
 }
