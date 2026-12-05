@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate, RouterProvider, useRouteError } from 'react-router';
+import { ConflictsScreen } from '@/features/conflicts/ConflictsScreen';
 import { MapScreen } from '@/features/map/MapScreen';
 import { ChannelPlaceholder } from '@/features/report/ChannelPlaceholder';
 import { MyReportsScreen } from '@/features/report/MyReportsScreen';
@@ -30,6 +31,7 @@ const router = createBrowserRouter([
       { path: 'zglos/:category', element: <ReportConfirm /> },
       { path: 'moje', element: <MyReportsScreen /> },
       { path: 'ustawienia', element: <SettingsScreen /> },
+      { path: 'konflikty', element: <ConflictsScreen /> },
       { path: 'kanaly/sms/:reportId', element: <ChannelPlaceholder channel="sms" /> },
       { path: 'kanaly/qr', element: <ChannelPlaceholder channel="qr" /> },
     ],
@@ -42,6 +44,7 @@ const router = createBrowserRouter([
       { index: true, element: <VolunteerScreen /> },
       { path: 'mapa', element: <MapScreen onSite /> },
       { path: 'ustawienia', element: <SettingsScreen volunteer /> },
+      { path: 'konflikty', element: <ConflictsScreen /> },
     ],
   },
   { path: '/sztab/*', element: <StaffPlaceholder />, errorElement: <RouteError /> },

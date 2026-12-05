@@ -4,6 +4,7 @@ import {
   BatteryMedium,
   Download,
   Gauge,
+  GitMerge,
   Languages,
   Leaf,
   Moon,
@@ -210,6 +211,13 @@ export function SettingsScreen({ volunteer = false }: { volunteer?: boolean }) {
           {t('settings.deviceId')}: <code className="text-fg">{deviceId}</code>
         </p>
         <p className="text-base text-muted">{t('settings.dataCredit')}</p>
+        <Link
+          to={volunteer ? '/wolontariusz/konflikty' : '/konflikty'}
+          className="flex min-h-touch items-center gap-3 rounded-2xl border-2 border-line bg-surface-2 p-3 text-lg font-bold"
+        >
+          <GitMerge aria-hidden size={26} />
+          {t('settings.conflicts')}
+        </Link>
       </Section>
     </div>
   );

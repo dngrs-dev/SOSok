@@ -194,7 +194,8 @@
     "about": "O aplikacji",
     "aboutText": "SOSok działa bez internetu. Twoje dane są zapisane w telefonie i wysyłane, gdy pojawi się dowolna łączność.",
     "deviceId": "ID urządzenia",
-    "dataCredit": "Dane mapy: © OpenStreetMap (ODbL), Protomaps."
+    "dataCredit": "Dane mapy: © OpenStreetMap (ODbL), Protomaps.",
+    "conflicts": "Konflikty synchronizacji (demo)"
   },
   "install": {
     "title": "Zainstaluj SOSok",
@@ -231,5 +232,74 @@
     "body": "Twoje dane są bezpieczne w telefonie. Spróbuj ponownie.",
     "retry": "Spróbuj ponownie",
     "home": "Wróć do mapy"
+  },
+  "conflicts": {
+    "title": "Konflikty synchronizacji",
+    "intro": "Gdy dwa telefony bez sieci zmienią to samo, po połączeniu każde urządzenie dochodzi do tego samego wyniku. Tu widać obie wersje i regułę, która zdecydowała.",
+    "empty": "Na razie brak konfliktów. Spróbuj: na dwóch telefonach w trybie samolotowym ustaw inny status tego samego punktu, potem włącz sieć na obu.",
+    "field": "Pole: {{field}}",
+    "fields": {
+      "status": "status",
+      "name": "nazwa",
+      "statusConfirmedAt": "czas potwierdzenia",
+      "capacity": "pojemność",
+      "title": "tytuł",
+      "priority": "priorytet",
+      "assigneeDeviceId": "wykonawca",
+      "manualStatus": "decyzja sztabu",
+      "credibility": "wiarygodność"
+    },
+    "entity": {
+      "resource": "Punkt",
+      "task": "Zadanie",
+      "incident": "Incydent",
+      "report": "Zgłoszenie"
+    },
+    "winner": "Wygrywa",
+    "loser": "Przegrywa",
+    "thisDevice": "to urządzenie",
+    "device": "urządzenie {{id}}",
+    "why": "Dlaczego?",
+    "reason": {
+      "newer_write": "Wygrywa późniejsza zmiana (o {{delta}}). Zegar hybrydowy (HLC) układa zmiany w tej samej kolejności na każdym urządzeniu.",
+      "tie_higher_device": "Obie zmiany z tej samej chwili: wygrywa wyższe ID urządzenia, więc każdy telefon wybiera to samo.",
+      "immutable_first_write": "Zgłoszeń się nie edytuje: zostaje pierwsza zapisana wersja."
+    },
+    "delta": {
+      "seconds": "{{count}} s",
+      "minutes": "{{count}} min"
+    },
+    "counters": {
+      "title": "Liczniki: zmiany się sumują",
+      "desc": "Kilka osób offline zmieniło liczbę osób w tym samym miejscu. Wynik to suma zmian, a nie ostatni zapis.",
+      "total": "Razem: {{total}}"
+    },
+    "rules": {
+      "title": "Reguły scalania",
+      "lww": {
+        "name": "Ostatni zapis wygrywa (LWW)",
+        "desc": "Status, nazwa i inne pola: każde pole osobno, wygrywa późniejsza zmiana. Dwie zmiany różnych pól zostają obie."
+      },
+      "counter": {
+        "name": "Licznik (PN-counter)",
+        "desc": "Liczba osób w schronie: sumujemy zmiany z każdego urządzenia. +5 i +5 daje +10."
+      },
+      "gset": {
+        "name": "Zbiór rosnący (G-set)",
+        "desc": "Potwierdzenia statusu nigdy nie znikają, tylko przybywają."
+      },
+      "state": {
+        "name": "Kolejność stanów zadania",
+        "desc": "Otwarte → przyjęte → wykonane. Wykonanego zadania nie cofnie stara zmiana. Anulowanie jest ostateczne."
+      },
+      "append": {
+        "name": "Tylko dopisywanie",
+        "desc": "Zgłoszeń się nie zmienia, można dodać kolejne."
+      },
+      "manual": {
+        "name": "Decyzja sztabu",
+        "desc": "Potwierdzenie albo fałszywy alarm od człowieka ma pierwszeństwo przed automatyczną oceną."
+      }
+    }
   }
 }
