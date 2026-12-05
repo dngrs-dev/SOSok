@@ -2,7 +2,8 @@
  * SOS1: a report in one SMS (PLAN.md §5.4).
  *
  * [ver:1B][cat:1B][sev:1B][lat:int32 ×1e5][lon:int32 ×1e5]
- * [minutesSince2026:uint32][device:4B FNV-1a][resIdx:13 bits|status:3 bits][text: UTF-8 ≤ 95 B]
+ * [minutesSince2026:uint32][device:4B FNV-1a][reserved:1 bit|resIdx:12 bits|status:3 bits]
+ * [text: UTF-8 ≤ 95 B]
  * → base64url with the prefix "SOS1:" (≤ 160 characters).
  *
  * Without text a report is 21 bytes (34 characters). The resource index points
@@ -107,7 +108,7 @@ export function encodeCompact(
       ? 0
       : STATUSES.indexOf(report.resourceStatus as (typeof STATUSES)[number]) + 1;
   if (
-    resource > 0x1fff ||
+    resource > 0xfff ||
     (report.resourceId !== undefined && !resource) ||
     (report.resourceStatus !== undefined && (!status || !resource))
   ) {
@@ -172,6 +173,7 @@ export function decodeCompact(message: string, resources: readonly string[] = []
     (severity !== 1 && severity !== 2 && severity !== 3) ||
     Math.abs(lat) > 90 ||
     Math.abs(lon) > 180 ||
+    index > 0xfff ||
     (index && !resourceId) ||
     (status && (!index || !resourceStatus))
   ) {
