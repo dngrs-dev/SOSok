@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@fastify/compress": "^9.3.1",
+    "@fastify/cors": "^11.4.3",
     "@fastify/static": "^11.0.0",
     "@sosok/shared": "workspace:*",
     "better-sqlite3": "^13.2.0",

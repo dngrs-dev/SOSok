@@ -13,6 +13,9 @@ importers:
       '@fastify/compress':
         specifier: ^9.3.1
         version: 9.3.1
+      '@fastify/cors':
+        specifier: ^11.4.3
+        version: 11.4.3
       '@fastify/static':
         specifier: ^11.0.0
         version: 11.0.0
@@ -224,6 +227,9 @@ packages:
 
   '@fastify/compress@9.3.1':
     resolution: {integrity: sha512-xEjBCGneDI9unbs4dSU+S00/62huhd+I1C0WZaMnLIw6tkT/pdaYIaUEh6VhU81htFkMqZG4QqZgQn+Ngibpzw==}
+
+  '@fastify/cors@11.4.3':
+    resolution: {integrity: sha512-6NNFNR1i9t1oG1WlQftwc2ugElFm4cG75ylYyGNiKKiyxlVGueneup9MQ9Nd3eI4lT6kVOJaxV1Jqa727/E4jg==}
 
   '@fastify/deepmerge@3.2.4':
     resolution: {integrity: sha512-kc8GQq5gX9RRhw0rov3DMrN8wS8yRlxJRdDzsYwwdBV/wazuVgc/1K7CKL90tlvu3RlHan6Y0R0aE3nJtBz2eQ==}
@@ -1104,6 +1110,11 @@ snapshots:
       '@fastify/accept-negotiator': 2.1.3
       fastify-plugin: 6.0.1
       mime-db: 1.54.0
+
+  '@fastify/cors@11.4.3':
+    dependencies:
+      fastify-plugin: 6.0.1
+      toad-cache: 3.7.4
 
   '@fastify/deepmerge@3.2.4': {}
 
