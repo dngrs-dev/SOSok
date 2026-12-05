@@ -334,6 +334,11 @@
       "map": "Mapa",
       "detail": "Szczegóły",
       "broadcast": "Ogłoszenie"
+    },
+    "key": {
+      "missing": "Ten komputer nie ma klucza sztabu. Decyzje i zadania zostaną tylko tutaj, dopóki go nie wpiszesz.",
+      "label": "Klucz sztabu",
+      "save": "Zapisz klucz"
     }
   },
   "error": {

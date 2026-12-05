@@ -332,6 +332,11 @@
       "map": "Map",
       "detail": "Details",
       "broadcast": "Announcement"
+    },
+    "key": {
+      "missing": "This computer has no staff key. Decisions and tasks stay here until you enter it.",
+      "label": "Staff key",
+      "save": "Save key"
     }
   },
   "error": {

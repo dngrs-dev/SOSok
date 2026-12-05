@@ -28,6 +28,9 @@ export interface StaffDashboardProps {
   local?: boolean;
   /** Remembered staff token for the broadcast form. */
   staffToken?: string;
+  /** The server needs a staff key and this laptop does not have a working one. */
+  keyMissing?: boolean;
+  onSaveToken?(token: string): void;
   onReview(incident: Incident, status: IncidentReview): void | Promise<void>;
   /** `deviceId` undefined: any volunteer may take the task. */
   onAssign(incident: Incident, deviceId: string | undefined, title: string): void | Promise<void>;
@@ -49,6 +52,8 @@ export function StaffDashboard({
   mapStyle,
   local = false,
   staffToken = '',
+  keyMissing = false,
+  onSaveToken,
   onReview,
   onAssign,
   onBroadcast,
@@ -114,6 +119,25 @@ export function StaffDashboard({
           </button>
         )}
       </header>
+      {keyMissing && onSaveToken && (
+        <form
+          className="staff-note staff-key"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const token = String(new FormData(event.currentTarget).get('token') ?? '');
+            if (token) onSaveToken(token);
+          }}
+        >
+          <p role="alert">{t.key.missing}</p>
+          <label>
+            {t.key.label}
+            <input name="token" type="password" autoComplete="off" required />
+          </label>
+          <button className="staff-primary" type="submit">
+            {t.key.save}
+          </button>
+        </form>
+      )}
       {local && (
         <p className="staff-note" role="status">
           {t.localMode}

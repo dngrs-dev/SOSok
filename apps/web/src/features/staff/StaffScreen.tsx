@@ -79,6 +79,25 @@ function useMinuteClock(): number {
   return now;
 }
 
+/**
+ * Whether this laptop's staff key is accepted (GET /api/staff). Without a
+ * working key, decisions stay on this computer: the server rejects them.
+ */
+function useStaffKey(token: string): { required: boolean; staff: boolean } | undefined {
+  const [state, setState] = useState<{ required: boolean; staff: boolean }>();
+  useEffect(() => {
+    let cancelled = false;
+    fetch(apiUrl('/api/staff'), { headers: token ? { 'x-staff-token': token } : {} })
+      .then((res) => (res.ok ? res.json() : undefined))
+      .then((body?: { required: boolean; staff: boolean }) => !cancelled && setState(body))
+      .catch(() => undefined); // Offline: unknown.
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+  return state;
+}
+
 export function StaffScreen() {
   const { i18n } = useTranslation();
   const language = staffLanguage(i18n.language);
@@ -89,6 +108,13 @@ export function StaffScreen() {
   const tasks = useTasks();
   const now = useMinuteClock();
   const [token, setToken] = useState(loadStaffToken);
+  const key = useStaffKey(token);
+
+  // Every sync from this dashboard carries the staff key (PLAN.md §5.2).
+  useEffect(() => {
+    syncEngine.setStaffToken(token);
+    void syncEngine.syncNow();
+  }, [token]);
 
   const version = useMemo(
     () => (incidents ?? []).map((i) => `${i.id}:${i.credibility}:${i.status}`).join(','),
@@ -129,6 +155,11 @@ export function StaffScreen() {
       mapStyle={mapStyle}
       local={view.local && (reports?.length ?? 0) > 0}
       staffToken={token}
+      keyMissing={!!key?.required && !key.staff}
+      onSaveToken={(next) => {
+        saveStaffToken(next);
+        setToken(next);
+      }}
       onReview={async (incident, status: IncidentReview) => {
         await ensureSynced(incident);
         await decideIncident(incident.id, status);
