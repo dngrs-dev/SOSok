@@ -24,18 +24,24 @@ Generate an `HQ_SEED`: `node -e "console.log(require('crypto').randomBytes(32).t
 
 ## API
 
-| Method | Path                        |                                                                                                                                                                                    |
-| ------ | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/api/health`               | `{ ok, time, version }`, used by the connectivity detector                                                                                                                         |
-| `POST` | `/api/sync`                 | `{ deviceId, cursor, ops, publicKey? }` → `{ cursor, ops, more, accepted, rejected }`. Ops ≤ 32 KB per request, body may be gzip (`Content-Encoding: gzip`). Idempotent by `opId`. |
-| `GET`  | `/api/hq`                   | `{ deviceId, publicKey }`, the HQ key phones pin to verify broadcasts                                                                                                              |
-| `GET`  | `/api/broadcasts?since=seq` | signed staff announcements after `seq`                                                                                                                                             |
-| `POST` | `/api/broadcast`            | staff: `{ kind, payload }` → signed `Broadcast`                                                                                                                                    |
-| `GET`  | `/api/verification`         | `{ computedAt, limitedReportCount, breakdowns }`: score breakdown per incident from the worker's last run, for the dashboard                                                       |
-| `POST` | `/api/demo/replay`          | staff: replays the "Blackout in Mokotów" scenario (200 report ops) and recomputes incidents → `{ reports, added, incidents, fakeReportIds }`                                       |
-| `POST` | `/api/sms/inbound`          | SMS gateway webhook (HMAC-SHA256 in `x-signature` over body + `x-timestamp`): an `SOS1:` message → a report op with a retry-stable id                                              |
+| Method | Path                        |                                                                                                                                                                                                                                          |
+| ------ | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/health`               | `{ ok, time, version }`, used by the connectivity detector                                                                                                                                                                               |
+| `POST` | `/api/sync`                 | `{ deviceId, cursor, ops, publicKey?, lowData? }` → `{ cursor, ops, more, accepted, rejected }`. `lowData` leaves other people's photos out. Ops ≤ 32 KB per request, body may be gzip (`Content-Encoding: gzip`). Idempotent by `opId`. |
+| `GET`  | `/api/hq`                   | `{ deviceId, publicKey }`, the HQ key phones pin to verify broadcasts                                                                                                                                                                    |
+| `GET`  | `/api/broadcasts?since=seq` | signed staff announcements after `seq`                                                                                                                                                                                                   |
+| `POST` | `/api/broadcast`            | staff: `{ kind, payload }` → signed `Broadcast`                                                                                                                                                                                          |
+| `GET`  | `/api/broadcasts/:seq/eter` | the announcement as a signed Eter sound packet (≤ 140 bytes, base64) for ggwave                                                                                                                                                          |
+| `GET`  | `/api/staff`                | `{ required, staff }`: whether a staff key is needed and whether the sent `x-staff-token` works                                                                                                                                          |
+| `GET`  | `/api/verification`         | `{ computedAt, limitedReportCount, breakdowns }`: score breakdown per incident from the worker's last run, for the dashboard                                                                                                             |
+| `POST` | `/api/demo/replay`          | staff: replays the "Blackout in Mokotów" scenario (200 report ops) and recomputes incidents → `{ reports, added, incidents, fakeReportIds }`                                                                                             |
+| `POST` | `/api/sms/inbound`          | SMS gateway webhook (HMAC-SHA256 in `x-signature` over body + `x-timestamp`): an `SOS1:` message → a report op with a retry-stable id                                                                                                    |
 
 Signature policy: once a device has sent its `publicKey`, every op it authors must carry a valid Ed25519 signature. Ops relayed for unknown devices (QR courier, SMS) are accepted unsigned.
+
+Staff policy (PLAN.md §5.2): incident decisions and incident writes, task creation, assignment and cancelling are accepted only from HQ (ops signed by the HQ key) or from a staff device. A device becomes staff when it calls `/api/sync` with a valid `x-staff-token`; the list is kept in the `meta` table. Everyone else gets `rejected: [{ reason: 'staff only' }]`. Without `STAFF_TOKEN` every device is staff.
+
+Ops stamped more than 24 h in the future (a phone with a wrong clock) are rejected, so they cannot win every last-writer-wins field.
 
 ## Extension points for other modules
 
@@ -88,7 +94,7 @@ cloudflared tunnel run --url http://localhost:8787 sosok
 ```bash
 fly launch --no-deploy --copy-config
 fly volumes create sosok_data --region waw --size 1
-fly secrets set HQ_SEED=… STAFF_TOKEN=…
+fly secrets set HQ_SEED=… STAFF_TOKEN=… SMS_SECRET=…
 fly deploy
 ```
 
