@@ -17,6 +17,7 @@ import {
   type ResourceType,
   type Task,
 } from '@sosok/shared';
+import { type CounterMerge, counterMerges, counterOpIds } from './counters.js';
 import type { BroadcastRow, ConflictRow } from './db.js';
 import { core, syncEngine } from './instance.js';
 import type { SyncStatus } from './sync.js';
@@ -128,6 +129,22 @@ export function useConflicts(limit = 20): ConflictRow[] | undefined {
   return useLiveQuery(
     () => core.liveQuery((db) => db.conflicts.orderBy('at').reverse().limit(limit).toArray()),
     [limit],
+  );
+}
+
+/**
+ * Counters (shelter occupancy) that merged changes from several devices, with
+ * each device's share (conflicts demo screen: "+5 and +5 → 10").
+ */
+export function useCounterMerges(): CounterMerge[] | undefined {
+  return useLiveQuery(() =>
+    core.liveQuery(async (db) => {
+      const records = await db.records.where('entity').equals('resource').toArray();
+      const opIds = counterOpIds(records);
+      const ops = await db.oplog.bulkGet(opIds);
+      const author = new Map(opIds.map((id, i) => [id, ops[i]?.deviceId]));
+      return counterMerges(records, (id) => author.get(id));
+    }),
   );
 }
 
