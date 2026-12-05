@@ -38,3 +38,11 @@ export function sortTasks(
         (a.distanceM ?? Number.POSITIVE_INFINITY) - (b.distanceM ?? Number.POSITIVE_INFINITY),
     );
 }
+
+/**
+ * Tasks a volunteer may act on: open to anyone, or assigned to this device.
+ * Tasks HQ gave to someone else stay off the list.
+ */
+export function tasksFor(tasks: readonly Task[], deviceId: string): Task[] {
+  return tasks.filter((t) => !t.assigneeDeviceId || t.assigneeDeviceId === deviceId);
+}

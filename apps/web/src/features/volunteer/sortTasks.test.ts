@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Incident, Task } from '@/api';
-import { sortTasks } from './sortTasks';
+import { sortTasks, tasksFor } from './sortTasks';
 
 function task(
   id: string,
@@ -48,5 +48,14 @@ describe('sortTasks', () => {
     expect(v!.distanceM).toBeLessThan(120);
     const [w] = sortTasks([task('b', 1)], incidents, [], origin);
     expect(w!.distanceM).toBeNull();
+  });
+});
+
+describe('tasksFor', () => {
+  it('keeps unassigned tasks and those assigned to this device', () => {
+    const mine = { ...task('mine', 1), assigneeDeviceId: 'dev-me' };
+    const other = { ...task('other', 1), assigneeDeviceId: 'dev-other' };
+    const open = task('open', 1);
+    expect(tasksFor([mine, other, open], 'dev-me').map((t) => t.id)).toEqual(['mine', 'open']);
   });
 });
