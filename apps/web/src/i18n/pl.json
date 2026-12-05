@@ -1,0 +1,15 @@
+{
+  "channels": {
+    "sendQr": "Pokaż kod QR",
+    "receiveQr": "Skanuj kod QR",
+    "stop": "Zatrzymaj",
+    "sendBack": "Odeślij kod QR",
+    "received": "Odebrane zmiany: {{count}}",
+    "progress": "Klatki QR: {{count}} z {{total}}",
+    "qrError": "Przesyłanie kodem QR nie powiodło się. Spróbuj ponownie.",
+    "cameraError": "Nie udało się uruchomić aparatu. Sprawdź uprawnienia i spróbuj ponownie.",
+    "sendSms": "Otwórz SMS ze zgłoszeniem",
+    "smsSize": "Rozmiar zgłoszenia: {{count}} B",
+    "smsError": "Nie udało się przygotować SMS-a. Sprawdź numer odbiorcy, dane zgłoszenia i długość wiadomości."
+  }
+}
