@@ -11,6 +11,14 @@ UI languages: Polish (default) and English.
 - Demo and recording script: [docs/DEMO.md](docs/DEMO.md)
 - Rules for AI agents: [AGENTS.md](AGENTS.md)
 
+## Screenshots
+
+| Offline map, nearest water               | Report queued without network                                           | Hand over by animated QR                     | One SMS, 21 bytes                       |
+| ---------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------- | --------------------------------------- |
+| ![Offline map](docs/screenshots/map.png) | ![No network: SMS, QR or wait](docs/screenshots/my-reports-offline.png) | ![Animated QR](docs/screenshots/qr-send.png) | ![SMS report](docs/screenshots/sms.png) |
+
+![HQ dashboard: incident queue, map with clusters, credibility](docs/screenshots/sztab.png)
+
 ## Technologies
 
 The planned stack is described in [PLAN.md §3](PLAN.md#3-tech-stack). This section lists every technology actually used, as required by the competition rules.
