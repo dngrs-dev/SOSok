@@ -14,6 +14,7 @@ import {
   type BroadcastsResponse,
   deviceIdFromPublicKey,
   type HealthResponse,
+  type ImportResult,
   type Op,
   partitionValidOps,
   SYNC_MAX_BATCH_BYTES,
@@ -24,7 +25,9 @@ import {
 } from '@sosok/shared';
 import { registerEvents } from './events.js';
 import { Hq } from './hq.js';
+import { loadPoiFile } from './poi.js';
 import { OpStore } from './store.js';
+import { createVerificationStore, type VerificationStore } from './verification-store.js';
 
 export const SERVER_VERSION = '0.1.0';
 
@@ -46,6 +49,11 @@ export interface AppOptions {
    * `STAFF_TOKEN`). Without it, staff endpoints are open (local demo only).
    */
   staffToken?: string;
+  /**
+   * `poi.geojson` with the OSM resources the phones ship, so verification
+   * sees every shelter and hospital. Default: `<staticDir>/data/poi.geojson`.
+   */
+  poiPath?: string;
 }
 
 /** `GET /api/hq` response: the key phones pin to verify broadcasts. */
@@ -54,10 +62,25 @@ export interface HqInfo {
   publicKey: string;
 }
 
+/** Result of `app.importOps`: counts plus per-op outcome for the sync reply. */
+export interface ServerImportResult extends ImportResult {
+  /** opIds stored now or already known. */
+  accepted: string[];
+  /** opIds refused (validation or signature), with a reason. */
+  rejectedOps: { opId: string; reason: string }[];
+}
+
 declare module 'fastify' {
   interface FastifyInstance {
     store: OpStore;
     hq: Hq;
+    /**
+     * Validate, check signatures and store ops from any channel (HTTP sync,
+     * SMS webhook, QR courier). Idempotent by opId.
+     */
+    importOps(raw: readonly unknown[]): ServerImportResult;
+    /** Data in / incidents out for the verification worker (M3). */
+    verification: VerificationStore;
   }
 }
 
@@ -95,6 +118,19 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
   app.decorate('hq', new Hq(store, options.hqSeed));
   app.addHook('onClose', async () => store.close());
 
+  app.decorate('importOps', (raw: readonly unknown[]): ServerImportResult => {
+    const checked = partitionValidOps(raw);
+    const { valid, rejected } = checkSignatures(store, checked.valid);
+    const ingest = store.ingest(valid);
+    return {
+      added: ingest.added.length,
+      duplicates: ingest.duplicates.length,
+      rejected: checked.rejected.length + rejected.length,
+      accepted: valid.map((op) => op.opId),
+      rejectedOps: [...checked.rejected, ...rejected],
+    };
+  });
+
   // No cookies or auth headers are used, so any origin may call the API
   // (handy for the Vite dev server and for HQ laptops on another host).
   await app.register(cors, { origin: true });
@@ -125,12 +161,9 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
       return reply.code(400).send({ error: 'deviceId does not match publicKey' });
     }
     store.touchDevice(deviceId, publicKey);
-    const checked = partitionValidOps(rawOps);
-    const { valid, rejected } = checkSignatures(store, checked.valid);
-    rejected.unshift(...checked.rejected);
-    const ingest = store.ingest(valid);
-    if (ingest.added.length > 0) {
-      request.log.info({ deviceId, added: ingest.added.length }, 'ops ingested');
+    const imported = app.importOps(rawOps);
+    if (imported.added > 0) {
+      request.log.info({ deviceId, added: imported.added }, 'ops ingested');
     }
 
     const page = store.opsSince(cursor, pageSize, deviceId);
@@ -138,8 +171,8 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
       cursor: page.cursor,
       ops: page.ops,
       more: page.more,
-      accepted: valid.map((op) => op.opId),
-      rejected,
+      accepted: imported.accepted,
+      rejected: imported.rejectedOps,
     };
     return response;
   });
@@ -168,6 +201,10 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
   registerEvents(app);
 
   const staticDir = options.staticDir && resolve(options.staticDir);
+  const poiPath = options.poiPath ?? (staticDir && resolve(staticDir, 'data/poi.geojson'));
+  const resourceBases = poiPath ? loadPoiFile(poiPath) : [];
+  app.decorate('verification', createVerificationStore(app, resourceBases));
+
   if (staticDir && existsSync(staticDir)) {
     await app.register(fastifyStatic, { root: staticDir, wildcard: false });
     // SPA fallback: client-side routes (/sztab, /wolontariusz) get index.html.
