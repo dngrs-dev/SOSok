@@ -17,8 +17,17 @@ The planned stack is described in [PLAN.md §3](PLAN.md#3-tech-stack). This sect
 |---|---|---|
 | [pnpm workspaces](https://pnpm.io/workspaces) | repo | monorepo (`apps/*`, `packages/*`) |
 | [TypeScript](https://www.typescriptlang.org/) (strict) | everywhere | one language on client and server |
+| [React 19](https://react.dev/), [Vite 8](https://vite.dev/), [React Router 8](https://reactrouter.com/) | `apps/web` | web app and routing (`/`, `/wolontariusz`, `/sztab`) |
+| [Tailwind CSS 4](https://tailwindcss.com/) | `apps/web` | design tokens as CSS variables, dark and light themes |
+| [Zustand](https://zustand.docs.pmnd.rs/) | `apps/web` | persisted UI settings |
+| [i18next](https://www.i18next.com/) + [react-i18next](https://react.i18next.com/) | `apps/web` | Polish (default) and English |
+| [Lucide](https://lucide.dev/) (`lucide-react`, `lucide`) | `apps/web` | UI and map icons |
+| [vite-plugin-pwa](https://vite-pwa-org.netlify.app/) (injectManifest), [Workbox](https://developer.chrome.com/docs/workbox) | `apps/web` | service worker, precache of app, basemap and POIs (airplane mode) |
+| [MapLibre GL JS 6](https://maplibre.org/), [PMTiles](https://protomaps.com/docs/pmtiles), [@protomaps/basemaps](https://github.com/protomaps/basemaps) (self-hosted glyphs and sprites) | `apps/web` | offline vector map of Warsaw |
+| [Turf.js](https://turfjs.org/) (`@turf/distance`, `@turf/bearing`) | `apps/web` | nearest resources, direction |
+| [OpenStreetMap](https://www.openstreetmap.org/) via the [Overpass API](https://overpass-api.de/), Protomaps daily planet build | `scripts` | POI and basemap data, committed to the repo |
 | [Zod](https://zod.dev/) | `packages/shared` | validation of ops, reports and API requests |
-| [ulid](https://github.com/ulid/javascript) | `packages/shared` | time-sortable ids generated offline |
+| [ulid](https://github.com/ulid/javascript) | `packages/shared`, `apps/web` | time-sortable ids generated offline |
 | [tweetnacl](https://tweetnacl.js.org/) | `packages/shared` | Ed25519 device keys, signed ops and staff broadcasts |
 | Hybrid Logical Clock (own implementation) | `packages/shared` | causal ordering of ops across devices |
 | CRDT-style merge rules (own implementation) | `packages/shared` | LWW, PN-counter, G-set, task state lattice, append-only |
@@ -29,8 +38,43 @@ The planned stack is described in [PLAN.md §3](PLAN.md#3-tech-stack). This sect
 | [Fastify](https://fastify.dev/) | `apps/server` | sync API, static hosting |
 | [@fastify/compress](https://github.com/fastify/fastify-compress), [@fastify/cors](https://github.com/fastify/fastify-cors), [@fastify/static](https://github.com/fastify/fastify-static) | `apps/server` | gzip/brotli, CORS, serving the PWA |
 | [SQLite](https://sqlite.org/) via [better-sqlite3](https://github.com/WiseLibs/better-sqlite3) | `apps/server` | append-only op-log and materialised entities in one file |
-| [tsx](https://tsx.is/) | `apps/server` | runs the TypeScript server without a build step |
+| [tsx](https://tsx.is/) | `apps/server`, `scripts` | runs TypeScript without a build step |
+| [ESLint](https://eslint.org/) (typescript-eslint, react-hooks), [Prettier](https://prettier.io/), [commitlint](https://commitlint.js.org/) + [husky](https://typicode.github.io/husky/) | repo | code quality, Conventional Commits hook |
 | [Docker](https://www.docker.com/), [Fly.io](https://fly.io/), [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) | deployment | HTTPS hosting of server + PWA (see [apps/server/README.md](apps/server/README.md)) |
+
+## Development
+
+Requirements: Node.js 22+ and pnpm 10.
+
+```sh
+pnpm install
+pnpm dev          # web app on http://localhost:5173 (talks to the API below)
+pnpm dev:server   # HQ server on http://localhost:8787
+pnpm test         # unit tests
+pnpm lint
+pnpm build        # production build with the service worker
+```
+
+In dev, set `VITE_API_URL=http://localhost:8787` (e.g. in `apps/web/.env.local`) so the Vite app syncs with the dev server. In production the server serves the PWA itself, on the same origin.
+
+Offline data is committed to the repo and can be regenerated:
+
+```sh
+pnpm fetch-osm    # Warsaw POIs from Overpass -> apps/web/public/data/poi.geojson
+pnpm fetch-tiles  # Warsaw basemap from the Protomaps build -> apps/web/public/map/warsaw.pmtiles
+pnpm make-icons   # PWA icons -> apps/web/public/icons/
+```
+
+## Run on phones (HTTPS)
+
+The service worker (and so offline start, camera and GPS on phones) only works on `localhost` or over HTTPS.
+
+```sh
+pnpm serve        # build the PWA and start the HQ server on :8787 (serves both)
+pnpm tunnel       # in a second terminal: public https://….trycloudflare.com URL
+```
+
+Open the printed URL on the phones, then try airplane mode. Other options (Fly.io, Docker, a named tunnel with a stable URL) are in [apps/server/README.md](apps/server/README.md#deploy-https).
 
 ## Contributing
 

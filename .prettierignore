@@ -1,0 +1,8 @@
+node_modules
+dist
+dev-dist
+pnpm-lock.yaml
+*.pmtiles
+apps/web/public/data/poi.geojson
+apps/web/public/map/
+PLAN.md

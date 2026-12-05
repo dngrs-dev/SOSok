@@ -1,0 +1,235 @@
+{
+  "app": {
+    "home": "SOSok — strona główna"
+  },
+  "common": {
+    "back": "Wstecz",
+    "close": "Zamknij",
+    "loading": "Ładowanie…"
+  },
+  "nav": {
+    "label": "Główne menu",
+    "map": "Mapa",
+    "report": "Zgłoś",
+    "myReports": "Moje",
+    "settings": "Ustawienia",
+    "tasks": "Zadania"
+  },
+  "sync": {
+    "online": "Online",
+    "offline": "Offline",
+    "syncing": "Synchronizacja",
+    "queued": "{{count}} w kolejce"
+  },
+  "filter": {
+    "water": "Woda",
+    "power": "Prąd",
+    "meds": "Leki",
+    "shelter": "Schron",
+    "waterNearest": "woda",
+    "powerNearest": "prąd",
+    "medsNearest": "leki",
+    "shelterNearest": "schron"
+  },
+  "resourceType": {
+    "water": "Woda pitna",
+    "power": "Punkt z prądem",
+    "meds": "Apteka",
+    "shelter": "Schron / punkt zbiórki",
+    "hospital": "Szpital",
+    "food": "Żywność",
+    "charging": "Ładowanie telefonów"
+  },
+  "status": {
+    "ok": "Działa",
+    "queue": "Kolejka",
+    "empty": "Pusto",
+    "closed": "Zamknięte",
+    "unknown": "Brak danych"
+  },
+  "direction": {
+    "n": "na północ",
+    "ne": "na północny wschód",
+    "e": "na wschód",
+    "se": "na południowy wschód",
+    "s": "na południe",
+    "sw": "na południowy zachód",
+    "w": "na zachód",
+    "nw": "na północny zachód"
+  },
+  "map": {
+    "ariaLabel": "Mapa Warszawy z punktami pomocy",
+    "filtersLabel": "Co pokazać na mapie",
+    "nearestTitle": "Najbliżej: {{what}}",
+    "locate": "Gdzie jestem",
+    "locating": "Szukam…",
+    "fromCityCenter": "Odległości liczone od centrum. Dotknij „Gdzie jestem”.",
+    "locationDenied": "Brak dostępu do lokalizacji. Odległości liczone od centrum.",
+    "nothingNearby": "Brak działających punktów w pobliżu.",
+    "showList": "Pokaż najbliższe",
+    "hideList": "Ukryj listę"
+  },
+  "resource": {
+    "confirmed_one": "Potwierdzone {{ago}} przez {{count}} osobę",
+    "confirmed_few": "Potwierdzone {{ago}} przez {{count}} osoby",
+    "confirmed_many": "Potwierdzone {{ago}} przez {{count}} osób",
+    "confirmed_other": "Potwierdzone {{ago}} przez {{count}} osoby",
+    "neverConfirmed": "Nikt jeszcze nie potwierdził statusu.",
+    "outdated": "Status może być nieaktualny — potwierdź, jeśli jesteś na miejscu.",
+    "occupancy": "Osób w środku: {{n}}",
+    "occupancyOf": "Osób w środku: {{n}} z {{max}}",
+    "ask": "Jak jest teraz?",
+    "askOnSite": "Potwierdzam na miejscu:",
+    "action": {
+      "ok": "Działa",
+      "queue": "Kolejka",
+      "empty": "Pusto"
+    },
+    "thanks": "Dziękujemy! Status zapisany."
+  },
+  "category": {
+    "sos_medical": "SOS: pomoc medyczna",
+    "sos_trapped": "SOS: uwięzieni",
+    "fire": "Pożar",
+    "flood": "Zalanie / powódź",
+    "blocked_road": "Zablokowana droga",
+    "no_water": "Brak wody",
+    "no_power": "Brak prądu",
+    "building_damage": "Uszkodzony budynek",
+    "resource_status": "Status punktu",
+    "other": "Inne"
+  },
+  "report": {
+    "sosTitle": "Zagrożenie życia",
+    "sosHoldHint": "Przytrzymaj przycisk 2 sekundy, aby wysłać SOS.",
+    "sosHolding": "Trzymaj dalej…",
+    "sosSending": "Wysyłam SOS…",
+    "whatHappened": "Co się dzieje?",
+    "whereTitle": "Gdzie?",
+    "mapAria": "Mapa: dotknij, aby wskazać miejsce zdarzenia",
+    "locationGps": "Twoja lokalizacja (±{{m}} m). Dotknij mapy, aby poprawić.",
+    "locationManual": "Miejsce wskazane na mapie.",
+    "locationSearching": "Szukam lokalizacji…",
+    "locationTapMap": "Dotknij mapy, aby wskazać miejsce.",
+    "useGps": "Użyj mojej lokalizacji",
+    "lifeThreat": "Zagrożenie życia",
+    "addDetails": "Dodaj opis lub zdjęcie (opcjonalnie)",
+    "textLabel": "Krótki opis",
+    "textPlaceholder": "Np. 3 osoby w piwnicy, woda do kolan",
+    "photoAdd": "Zrób zdjęcie",
+    "photoRemove": "Usuń zdjęcie",
+    "photoAlt": "Podgląd zdjęcia",
+    "photoFailed": "Nie udało się dodać zdjęcia.",
+    "photoLowData": "Zdjęcia są wyłączone w trybie „Mało danych”.",
+    "send": "Wyślij zgłoszenie",
+    "needLocation": "Wskaż miejsce na mapie"
+  },
+  "myReports": {
+    "title": "Moje zgłoszenia",
+    "empty": "Nie masz jeszcze zgłoszeń.",
+    "newReport": "Zgłoś problem",
+    "savedQueued": "Zgłoszenie zapisane. Wyślemy je, gdy pojawi się sieć.",
+    "savedSent": "Zgłoszenie wysłane do sztabu."
+  },
+  "progress": {
+    "label": "Etapy zgłoszenia",
+    "step": "(etap {{n}} z {{total}})",
+    "queued": "W kolejce",
+    "sent": "Wysłane",
+    "verified": "Zweryfikowane",
+    "in_progress": "W realizacji",
+    "resolved": "Rozwiązane"
+  },
+  "noNetwork": {
+    "title": "Brak sieci",
+    "body": "Zgłoszenie czeka w kolejce. Możesz wysłać je inną drogą:",
+    "sms": "Wyślij SMS-em",
+    "qr": "Pokaż kod QR",
+    "wait": "Poczekam na sieć"
+  },
+  "channel": {
+    "smsTitle": "Wysyłanie SMS-em",
+    "qrTitle": "Przekazanie przez kod QR",
+    "soon": "Ten kanał będzie dostępny wkrótce. Zgłoszenie jest bezpieczne w kolejce."
+  },
+  "volunteer": {
+    "badge": "Wolontariusz",
+    "handOver": "Przekaż dane do sztabu",
+    "confirmResource": "Potwierdź status punktu na miejscu",
+    "tasksTitle": "Zadania w pobliżu",
+    "noTasks": "Brak otwartych zadań. Dziękujemy!",
+    "urgent": "Pilne",
+    "take": "Biorę to",
+    "done": "Zrobione",
+    "takenByOther": "Zadanie wziął inny wolontariusz.",
+    "completed": "Wykonane — dziękujemy!",
+    "doneCount": "Wykonane zadania ({{count}})",
+    "takenToast": "Zadanie jest Twoje.",
+    "doneToast": "Zadanie oznaczone jako wykonane."
+  },
+  "taskState": {
+    "open": "Otwarte",
+    "taken": "W trakcie",
+    "done": "Wykonane",
+    "cancelled": "Anulowane"
+  },
+  "settings": {
+    "title": "Ustawienia",
+    "language": "Język",
+    "theme": "Motyw",
+    "dark": "Ciemny",
+    "light": "Jasny",
+    "themeLocked": "W trybie oszczędzania baterii motyw jest zawsze ciemny.",
+    "energy": "Bateria i dane",
+    "battery": "Bateria: {{level}}%",
+    "batteryTip": "Mało baterii — włącz oszczędzanie baterii.",
+    "batterySaver": "Oszczędzanie baterii",
+    "batterySaverDesc": "GPS tylko na żądanie, synchronizacja co kilka minut, bez animacji, ciemny motyw.",
+    "lowData": "Mało danych",
+    "lowDataDesc": "Bez zdjęć, wysyłamy tylko zmiany.",
+    "mode": "Tryb",
+    "toVolunteer": "Jestem wolontariuszem",
+    "toResident": "Tryb mieszkańca",
+    "showIntro": "Pokaż wprowadzenie",
+    "about": "O aplikacji",
+    "aboutText": "SOSok działa bez internetu. Twoje dane są zapisane w telefonie i wysyłane, gdy pojawi się dowolna łączność.",
+    "deviceId": "ID urządzenia",
+    "dataCredit": "Dane mapy: © OpenStreetMap (ODbL), Protomaps."
+  },
+  "install": {
+    "title": "Zainstaluj SOSok",
+    "body": "Działa bez internetu, jak zwykła aplikacja.",
+    "ios": "Dotknij „Udostępnij”, potem „Do ekranu początkowego”.",
+    "action": "Instaluj"
+  },
+  "pwa": {
+    "offlineReady": "Gotowe! SOSok działa teraz bez internetu."
+  },
+  "onboarding": {
+    "skip": "Pomiń",
+    "next": "Dalej",
+    "start": "Zaczynamy",
+    "map": {
+      "title": "Mapa bez internetu",
+      "body": "Znajdź najbliższą wodę, prąd, apteki i schrony — nawet w trybie samolotowym."
+    },
+    "report": {
+      "title": "Zgłoś w 2 dotknięciach",
+      "body": "Wybierz, co się dzieje, i wyślij. W razie zagrożenia życia przytrzymaj SOS przez 2 sekundy."
+    },
+    "offline": {
+      "title": "Bez sieci też dojdzie",
+      "body": "Zgłoszenie czeka w kolejce i wyjdzie samo, SMS-em albo przez kod QR z telefonu do telefonu."
+    }
+  },
+  "staff": {
+    "title": "Sztab kryzysowy",
+    "soon": "Panel sztabu jest w przygotowaniu."
+  },
+  "error": {
+    "title": "Coś poszło nie tak",
+    "body": "Twoje dane są bezpieczne w telefonie. Spróbuj ponownie.",
+    "retry": "Spróbuj ponownie",
+    "home": "Wróć do mapy"
+  }
+}
