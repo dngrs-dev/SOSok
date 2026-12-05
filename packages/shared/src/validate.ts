@@ -5,7 +5,7 @@
  */
 import type { z } from 'zod';
 import { HLC_MAX_DRIFT_MS, parseHlc } from './hlc.js';
-import { fieldKind } from './merge.js';
+import { fieldKind, REPORT_PHOTO_FIELD } from './merge.js';
 import { incidentSchema, opSchema, reportSchema, resourceSchema, taskSchema } from './schemas.js';
 import type { EntityKind, Op } from './types.js';
 
@@ -54,6 +54,10 @@ export function validateOp(input: unknown): string | null {
   if (!op.hlc.endsWith(`:${op.deviceId}`)) return 'hlc does not belong to deviceId';
 
   if (op.entity === 'report') {
+    if (op.field === REPORT_PHOTO_FIELD && op.kind === 'lww') {
+      const photo = reportSchema.shape.photoThumb.safeParse(op.value);
+      return photo.success && typeof op.value === 'string' ? null : 'invalid photo';
+    }
     if (op.kind !== 'append' || op.field !== undefined) return 'reports are append-only';
     const report = reportSchema.safeParse(op.value);
     if (!report.success) return 'invalid report';

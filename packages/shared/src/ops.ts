@@ -3,7 +3,7 @@
  * field names and priorities stay consistent across client and server.
  */
 import { ulid } from 'ulid';
-import { CONFIRMATIONS_PREFIX } from './merge.js';
+import { CONFIRMATIONS_PREFIX, REPORT_PHOTO_FIELD } from './merge.js';
 import type {
   EntityKind,
   EntityMap,
@@ -57,6 +57,24 @@ export function reportOp(ctx: OpContext, report: Report): Op {
     kind: 'append',
     value: report,
   };
+}
+
+/**
+ * Attach a photo to a report as its own op at priority 3 (PLAN.md §5.2, F4):
+ * the report goes first, the photo only when the connection allows it.
+ */
+export function reportPhotoOp(ctx: OpContext, reportId: string, photoThumb: string): Op {
+  return {
+    ...base(ctx, 'report', reportId, 3),
+    field: REPORT_PHOTO_FIELD,
+    kind: 'lww',
+    value: photoThumb,
+  };
+}
+
+/** True for the separate photo op of a report. */
+export function isPhotoOp(op: Pick<Op, 'entity' | 'field'>): boolean {
+  return op.entity === 'report' && op.field === REPORT_PHOTO_FIELD;
 }
 
 /** Create or overwrite several fields of an entity at once (LWW per field). */

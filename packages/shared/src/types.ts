@@ -212,6 +212,8 @@ export interface SyncRequest {
   ops: Op[];
   /** Device public key (base64), sent so the server can verify signatures. */
   publicKey?: string;
+  /** "Low data" mode: the server leaves other people's photos out (PLAN.md F9). */
+  lowData?: boolean;
 }
 
 /** `POST /api/sync` response. */

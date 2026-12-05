@@ -117,6 +117,7 @@ export const syncRequestSchema = z.object({
   cursor: z.number().int().nonnegative(),
   ops: z.array(opSchema),
   publicKey: z.string().optional(),
+  lowData: z.boolean().optional(),
 });
 
 export const syncResponseSchema = z.object({

@@ -65,6 +65,9 @@ export const TASK_STATE_RANK: Record<TaskState, number> = {
 /** Prefix of per-status confirmation sets on resources (`confirmations.ok`). */
 export const CONFIRMATIONS_PREFIX = 'confirmations.';
 
+/** The only mutable field of a report: its photo, sent separately at priority 3. */
+export const REPORT_PHOTO_FIELD = 'photoThumb';
+
 /**
  * Merge rule of every known field. Ops whose kind does not match the
  * registered rule are ignored, so a buggy or malicious client cannot break
@@ -103,7 +106,9 @@ export const FIELD_KINDS: Record<EntityKind, Record<string, Exclude<MergeKind, '
     firstSeen: 'lww',
     lastSeen: 'lww',
   },
-  report: {},
+  // The report itself is append-only; its photo travels as a separate,
+  // low-priority op (PLAN.md F4: photos only on a good connection).
+  report: { photoThumb: 'lww' },
 };
 
 /** Registered merge rule of a field (LWW when unknown). */
@@ -294,6 +299,9 @@ export function mergeOp(record: EntityRecord | undefined, op: Op): MergeResult {
         appended = next;
         changed = true;
       }
+    } else if (op.entity === 'report' && op.field === REPORT_PHOTO_FIELD && op.kind === 'lww') {
+      // The one mutable part of a report: its photo, sent separately.
+      changed = mergeField(base, fields, op.field, op.kind, op, op.value, conflicts);
     }
   } else if (op.field === undefined) {
     // Whole-entity put: every key is merged with its registered rule at the
