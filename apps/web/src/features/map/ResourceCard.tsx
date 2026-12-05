@@ -1,7 +1,7 @@
 import { Clock, TriangleAlert, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { updateResourceStatus, type Resource, type ResourceStatus } from '@/api';
+import { changeOccupancy, updateResourceStatus, type Resource, type ResourceStatus } from '@/api';
 import { Button } from '@/ui/Button';
 import { RESOURCE_ICONS, STATUS_ICONS } from '@/ui/icons';
 import { Sheet } from '@/ui/Sheet';
@@ -11,6 +11,9 @@ import { toast } from '@/ui/toast';
 import { statusConfidence } from './ageing';
 import { resourceName } from './labels';
 import { formatDistance } from './nearest';
+
+/** People in / out of a shelter, counted by a volunteer at the door. */
+const OCCUPANCY_STEPS = [-1, 1, 5] as const;
 
 const ACTIONS: Array<{ status: ResourceStatus; variant: 'ok' | 'queue' | 'empty' }> = [
   { status: 'ok', variant: 'ok' },
@@ -48,6 +51,17 @@ export function ResourceCard({
       setBusy(false);
     }
   }
+
+  async function count(delta: number) {
+    setBusy(true);
+    try {
+      await changeOccupancy(resource.id, delta);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const countsPeople = onSite && resource.type === 'shelter';
 
   return (
     <Sheet
@@ -89,13 +103,34 @@ export function ResourceCard({
             {t('resource.outdated')}
           </p>
         )}
-        {resource.occupancy !== undefined && (
+        {(resource.occupancy !== undefined || countsPeople) && (
           <p className="flex items-center gap-2 text-lg">
             <Users aria-hidden size={20} />
             {resource.capacity
-              ? t('resource.occupancyOf', { n: resource.occupancy, max: resource.capacity })
-              : t('resource.occupancy', { n: resource.occupancy })}
+              ? t('resource.occupancyOf', { n: resource.occupancy ?? 0, max: resource.capacity })
+              : t('resource.occupancy', { n: resource.occupancy ?? 0 })}
           </p>
+        )}
+        {countsPeople && (
+          <div
+            className="grid grid-cols-3 gap-2"
+            role="group"
+            aria-label={t('resource.countPeople')}
+          >
+            {OCCUPANCY_STEPS.map((delta) => (
+              <Button
+                key={delta}
+                disabled={busy || (delta < 0 && (resource.occupancy ?? 0) <= 0)}
+                onClick={() => void count(delta)}
+                aria-label={t('resource.changeOccupancy', {
+                  n: delta > 0 ? `+${delta}` : `${delta}`,
+                })}
+                className="text-2xl"
+              >
+                {delta > 0 ? `+${delta}` : `−${-delta}`}
+              </Button>
+            ))}
+          </div>
         )}
         <h3 className="mt-1 text-lg font-bold">
           {onSite ? t('resource.askOnSite') : t('resource.ask')}

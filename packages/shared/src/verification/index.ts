@@ -1,3 +1,4 @@
+import { dropSmsCopies } from '../codec.js';
 import type { Incident, Report, Resource } from '../types.js';
 import { clusterReports, type GeoPoint, type IncidentCluster } from './cluster.js';
 import { limitReports } from './rateLimit.js';
@@ -68,7 +69,8 @@ function incidentIds(
 }
 
 export function verifyIncidents(input: VerificationInput): VerificationResult {
-  const { accepted, limited, spammedDevices } = limitReports(input.reports);
+  // An SMS report and the same report synced later are one witness, not two.
+  const { accepted, limited, spammedDevices } = limitReports(dropSmsCopies(input.reports));
   const clusters = clusterReports(accepted);
   const ids = incidentIds(clusters, input.previousIncidents ?? []);
   const breakdowns = new Map<string, ScoreBreakdown>();

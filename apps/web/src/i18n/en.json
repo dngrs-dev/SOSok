@@ -83,7 +83,9 @@
       "queue": "Queue",
       "empty": "Empty"
     },
-    "thanks": "Thank you! Status saved."
+    "thanks": "Thank you! Status saved.",
+    "countPeople": "Count people coming in and out",
+    "changeOccupancy": "Change the number of people by {{n}}"
   },
   "category": {
     "sos_medical": "SOS: medical help",
@@ -147,8 +149,7 @@
   },
   "channel": {
     "smsTitle": "Sending by SMS",
-    "qrTitle": "Hand over by QR code",
-    "soon": "This channel will be available soon. Your report is safe in the queue."
+    "qrTitle": "Hand over by QR code"
   },
   "volunteer": {
     "badge": "Volunteer",
@@ -383,5 +384,28 @@
     "info": "HQ announcement",
     "verified": "Signed by HQ",
     "dismiss": "Close announcement"
+  },
+  "channels": {
+    "sendQr": "Show QR",
+    "receiveQr": "Scan QR",
+    "stop": "Stop",
+    "sendBack": "Send QR in return",
+    "received": "Changes received: {{count}}",
+    "progress": "QR frames: {{count}} of {{total}}",
+    "qrError": "QR transfer failed. Try again.",
+    "cameraError": "The camera could not start. Check camera access and try again.",
+    "sendSms": "Open SMS with report",
+    "smsError": "This report could not be prepared for SMS. Check the recipient, report details and message length.",
+    "qrIntro": "Show the code to someone who has a signal or is going to HQ. Your reports travel on with their phone. You can also scan someone else’s code.",
+    "nothingToSend": "Nothing to hand over: everything has already reached HQ.",
+    "toSend_one": "{{count}} change to hand over",
+    "toSend_other": "{{count}} changes to hand over",
+    "scanHint": "Point the camera at the other phone’s code and hold it until all frames are collected.",
+    "smsIntro": "An SMS reaches HQ without internet; cellular signal is enough.",
+    "smsWeight_one": "Your report weighs {{count}} byte",
+    "smsWeight_other": "Your report weighs {{count}} bytes",
+    "smsNumber": "HQ SMS gateway number",
+    "smsMissing": "This report was not found on this phone.",
+    "smsAfter": "When the network is back, the report syncs on its own. HQ will not count it twice."
   }
 }

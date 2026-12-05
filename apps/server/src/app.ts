@@ -32,6 +32,7 @@ import { Hq } from './hq.js';
 import { loadPoiFile } from './poi.js';
 import { OpStore } from './store.js';
 import { createVerificationStore, type VerificationStore } from './verification-store.js';
+import { registerSmsInbound } from './sms/inbound.js';
 import { registerVerificationRoutes } from './verification/routes.js';
 import {
   startVerificationWorker,
@@ -64,6 +65,11 @@ export interface AppOptions {
    * sees every shelter and hospital. Default: `<staticDir>/data/poi.geojson`.
    */
   poiPath?: string;
+  /**
+   * Signing key of the SMS Gateway for Android webhook (env `SMS_SECRET`).
+   * Without it `POST /api/sms/inbound` is not registered.
+   */
+  smsSecret?: string;
   /** Verification worker settings; `false` turns it off (unit tests). */
   verificationWorker?: WorkerOptions | false;
 }
@@ -231,6 +237,18 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     app.decorate('verificationWorker', startVerificationWorker(app, options.verificationWorker));
   }
   registerVerificationRoutes(app, isStaff);
+
+  const smsSecret = options.smsSecret;
+  if (smsSecret) {
+    // Own scope: the webhook reads the raw body to check its signature.
+    await app.register(async (scope) =>
+      registerSmsInbound(scope, {
+        secret: smsSecret,
+        resources: resourceBases.map((r) => r.id),
+        importOps: (ops) => app.importOps(ops),
+      }),
+    );
+  }
 
   if (staticDir && existsSync(staticDir)) {
     // Files are looked up per request (not only those present at start), so
