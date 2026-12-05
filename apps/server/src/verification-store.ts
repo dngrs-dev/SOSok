@@ -6,51 +6,30 @@
  * and author reputation. `replaceIncidents()` writes the result back as
  * HQ-signed ops, so incidents sync to every phone like any other change.
  *
- * The types are structural, so M3's `VerificationStore` interface accepts
- * this object as is.
+ * The signals come from `verificationSignals` in `@sosok/shared`, which the
+ * HQ dashboard uses too, so both show the same scores.
  */
 import {
   type Incident,
-  type IncidentStatus,
   projectIncident,
   projectReport,
   projectResource,
   projectTask,
   putOp,
-  type Report,
   type Resource,
   type Task,
+  type VerificationInput,
+  verificationSignals,
 } from '@sosok/shared';
 import type { FastifyInstance } from 'fastify';
 
-/** A manual staff decision on an incident (overrides scoring). */
-export type IncidentReview = Extract<IncidentStatus, 'confirmed' | 'false_alarm' | 'resolved'>;
-
-/** How often a device's reports were confirmed by staff (author reputation). */
-export interface DeviceHistory {
-  confirmed: number;
-  reviewed: number;
-}
-
-export interface VerificationData {
-  reports: Report[];
-  resources: Resource[];
-  previousIncidents: Incident[];
-  /** incidentId → staff decision. */
-  reviews: Map<string, IncidentReview>;
-  /** incidentIds a volunteer handled on site (a task for it is done). */
-  volunteerConfirmations: Set<string>;
-  /** deviceId → reviewed / confirmed report counts. */
-  histories: Map<string, DeviceHistory>;
-}
+export type VerificationData = Omit<VerificationInput, 'now'>;
 
 export interface VerificationStore {
   read(): VerificationData;
   /** Upsert incidents; only fields that changed produce ops. */
   replaceIncidents(incidents: readonly Incident[]): void;
 }
-
-const REVIEWS = new Set<IncidentStatus>(['confirmed', 'false_alarm', 'resolved']);
 
 /** Fields of an incident the worker computes (the staff decision is separate). */
 const AUTO_FIELDS = [
@@ -108,42 +87,12 @@ export function createVerificationStore(
         .map((r) => projectTask(r))
         .filter(defined);
 
-      const reviews = new Map<string, IncidentReview>();
-      for (const incident of previousIncidents) {
-        if (incident.manualStatus && REVIEWS.has(incident.manualStatus)) {
-          reviews.set(incident.id, incident.manualStatus as IncidentReview);
-        }
-      }
-
-      const volunteerConfirmations = new Set<string>();
-      for (const task of tasks) {
-        if (task.incidentId && task.state === 'done') volunteerConfirmations.add(task.incidentId);
-      }
-
-      // Reputation: of a device's reports that staff reviewed (confirmed or
-      // false alarm), how many were confirmed.
-      const authorOf = new Map(reports.map((r) => [r.id, r.deviceId]));
-      const histories = new Map<string, DeviceHistory>();
-      for (const incident of previousIncidents) {
-        const review = reviews.get(incident.id);
-        if (review !== 'confirmed' && review !== 'false_alarm') continue;
-        for (const reportId of incident.reportIds) {
-          const deviceId = authorOf.get(reportId);
-          if (!deviceId) continue;
-          const h = histories.get(deviceId) ?? { confirmed: 0, reviewed: 0 };
-          h.reviewed += 1;
-          if (review === 'confirmed') h.confirmed += 1;
-          histories.set(deviceId, h);
-        }
-      }
-
+      const signals = verificationSignals({ reports, incidents: previousIncidents, tasks });
       return {
         reports,
         resources: resources(),
         previousIncidents,
-        reviews,
-        volunteerConfirmations,
-        histories,
+        ...signals,
       };
     },
 
