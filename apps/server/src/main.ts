@@ -3,7 +3,8 @@
  *
  * Env: PORT (default 8787), HOST (default 0.0.0.0), DB_PATH (default
  * ./data/sosok.sqlite), STATIC_DIR (default ../web/dist), HQ_SEED (base64
- * 32-byte seed of the HQ signing key), STAFF_TOKEN (protects staff endpoints).
+ * 32-byte seed of the HQ signing key), STAFF_TOKEN (protects staff endpoints),
+ * SMS_SECRET (signing key of the SMS gateway webhook; enables /api/sms/inbound).
  */
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -23,6 +24,7 @@ const app = await buildApp({
   staticDir,
   hqSeed: process.env.HQ_SEED || undefined,
   staffToken: process.env.STAFF_TOKEN || undefined,
+  smsSecret: process.env.SMS_SECRET || undefined,
   logger: { level: process.env.LOG_LEVEL ?? 'info' },
 });
 
