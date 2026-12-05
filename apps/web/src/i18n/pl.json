@@ -36,7 +36,8 @@
     "waterNearest": "woda",
     "powerNearest": "prąd",
     "medsNearest": "leki",
-    "shelterNearest": "schron"
+    "shelterNearest": "schron",
+    "problems": "Problemy"
   },
   "resourceType": {
     "water": "Woda pitna",
@@ -476,5 +477,24 @@
     "empty": "Chyba pusto",
     "closed": "Chyba zamknięte",
     "unknown": "Nie wiadomo"
+  },
+  "problems": {
+    "nearestTitle": "Problemy w pobliżu",
+    "none": "W pobliżu nikt nic nie zgłosił.",
+    "sosLabel": "Ktoś potrzebuje pomocy",
+    "state": {
+      "unverified": "Niepotwierdzone",
+      "probable": "Prawdopodobne",
+      "confirmed": "Potwierdzone przez sztab",
+      "resolved": "Rozwiązane"
+    },
+    "reports_one": "Zgłosiła {{count}} osoba",
+    "reports_few": "Zgłosiły {{count}} osoby",
+    "reports_many": "Zgłosiło {{count}} osób",
+    "reports_other": "Zgłosiło {{count}} osoby",
+    "last": "Ostatnie zgłoszenie {{ago}}",
+    "helpOnTheWay": "Pomoc jest w drodze",
+    "meToo": "Ja też to widzę",
+    "meTooDone": "Dziękujemy! Twoje potwierdzenie trafi do sztabu."
   }
 }

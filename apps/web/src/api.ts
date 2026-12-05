@@ -21,6 +21,7 @@ import {
   useDeviceId as useDeviceIdCore,
   useIncidents as useIncidentsCore,
   useMyReports as useMyReportsCore,
+  useReports as useReportsCore,
   useResources as useResourcesCore,
   useSyncStatus as useSyncStatusCore,
   useTasks as useTasksCore,
@@ -190,6 +191,13 @@ export async function changeOccupancy(resourceId: string, delta: number): Promis
 export function useMyReports(): MyReport[] {
   const mine = useMyReportsCore();
   return useMemo(() => (mine ?? []).map(toUiMyReport), [mine]);
+}
+
+const EMPTY_REPORTS: Report[] = [];
+
+/** Every report on this phone (own, synced, received by QR), for the problems map. */
+export function useAllReports(): Report[] {
+  return useReportsCore() ?? EMPTY_REPORTS;
 }
 
 export function submitReport(input: NewReport): Promise<Report> {

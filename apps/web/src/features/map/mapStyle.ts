@@ -4,6 +4,7 @@ import type { FeatureCollection, Point } from 'geojson';
 import type { Resource } from '@/api';
 import type { Theme } from '@/ui/settings';
 import { statusConfidence } from './ageing';
+import type { ProblemPoint } from './problems';
 
 /** Warsaw extract bounds (see scripts/fetch-tiles.ts), with a small margin. */
 export const WARSAW_BOUNDS: [[number, number], [number, number]] = [
@@ -154,11 +155,68 @@ function overlayLayers(theme: Theme): LayerSpecification[] {
   ];
 }
 
+/** Problems (incidents and unclustered reports) as map features. */
+export function problemsToGeoJson(points: readonly ProblemPoint[]): FeatureCollection<Point> {
+  return {
+    type: 'FeatureCollection',
+    features: points.map((p) => ({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
+      properties: { id: p.id, category: p.category, state: p.state },
+    })),
+  };
+}
+
+const PROBLEM_COLORS: ExpressionSpecification = [
+  'match',
+  ['get', 'state'],
+  'confirmed',
+  '#ff453a',
+  'probable',
+  '#ffd60a',
+  'resolved',
+  '#30d158',
+  '#a1a1a6',
+];
+
+function problemLayers(theme: Theme): LayerSpecification[] {
+  const halo = theme === 'dark' ? '#000000' : '#ffffff';
+  return [
+    {
+      id: 'prob-circle',
+      type: 'circle',
+      source: 'problems',
+      paint: {
+        'circle-color': PROBLEM_COLORS,
+        'circle-opacity': ['case', ['==', ['get', 'state'], 'resolved'], 0.55, 1],
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 5, 14, 14, 17, 18],
+        'circle-stroke-color': halo,
+        'circle-stroke-width': 3,
+      },
+    },
+    {
+      id: 'prob-icon',
+      type: 'symbol',
+      source: 'problems',
+      minzoom: 11.5,
+      layout: {
+        'icon-image': ['concat', 'cat-', ['get', 'category']],
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 11.5, 0.45, 14, 0.75, 17, 0.95],
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      },
+    },
+  ];
+}
+
+const EMPTY_FC: FeatureCollection = { type: 'FeatureCollection', features: [] };
+
 export function buildStyle(
   theme: Theme,
   lang: string,
   resources: FeatureCollection,
   me: FeatureCollection,
+  problems: FeatureCollection = EMPTY_FC,
 ): StyleSpecification {
   return {
     version: 8,
@@ -172,7 +230,12 @@ export function buildStyle(
       },
       resources: { type: 'geojson', data: resources, promoteId: 'id' },
       me: { type: 'geojson', data: me },
+      problems: { type: 'geojson', data: problems, promoteId: 'id' },
     },
-    layers: [...layers('protomaps', namedFlavor(theme), { lang }), ...overlayLayers(theme)],
+    layers: [
+      ...layers('protomaps', namedFlavor(theme), { lang }),
+      ...overlayLayers(theme),
+      ...problemLayers(theme),
+    ],
   };
 }

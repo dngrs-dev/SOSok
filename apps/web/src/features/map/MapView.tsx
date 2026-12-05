@@ -18,7 +18,8 @@ import { WARSAW_CENTER } from '@/ui/geolocation';
 import { useEffectiveTheme, useSettings } from '@/ui/settings';
 import { useNow } from '@/ui/time';
 import { addAllIcons, resolveMissingImage } from './mapIcons';
-import { buildStyle, resourcesToGeoJson, WARSAW_BOUNDS } from './mapStyle';
+import { buildStyle, problemsToGeoJson, resourcesToGeoJson, WARSAW_BOUNDS } from './mapStyle';
+import type { ProblemPoint } from './problems';
 import type { LatLon } from './nearest';
 
 let protocolAdded = false;
@@ -47,6 +48,9 @@ export interface MapViewProps {
   focus?: MapFocus | null;
   /** Fit the view to these points (e.g. me + nearest water). Change the key to refit. */
   fit?: { points: LatLon[]; key: string } | null;
+  /** Reported problems shown to everyone (incidents and unclustered reports). */
+  problems?: readonly ProblemPoint[];
+  onSelectProblem?: (id: string) => void;
   /** Screen space covered by overlays (filters on top, list/card at the bottom). */
   insets?: { top: number; bottom: number };
   initialZoom?: number;
@@ -79,6 +83,8 @@ export function MapView({
   pick,
   focus,
   fit,
+  problems,
+  onSelectProblem,
   insets,
   initialZoom = 14,
   className,
@@ -92,17 +98,18 @@ export function MapView({
   const mapRef = useRef<MlMap | null>(null);
   const markerRef = useRef<Marker | null>(null);
   const selectedRef = useRef<string | null>(null);
-  const handlers = useRef({ onSelect, pick });
+  const handlers = useRef({ onSelect, pick, onSelectProblem });
   const insetsRef = useRef(insets);
 
   const resourceData = useMemo(() => resourcesToGeoJson(resources, now), [resources, now]);
   const meData = useMemo(() => meToGeoJson(userLocation), [userLocation]);
-  const dataRef = useRef({ resourceData, meData });
+  const problemData = useMemo(() => problemsToGeoJson(problems ?? []), [problems]);
+  const dataRef = useRef({ resourceData, meData, problemData });
   // Keep the latest props for map event handlers and style rebuilds.
   useLayoutEffect(() => {
-    handlers.current = { onSelect, pick };
+    handlers.current = { onSelect, pick, onSelectProblem };
     insetsRef.current = insets;
-    dataRef.current = { resourceData, meData };
+    dataRef.current = { resourceData, meData, problemData };
   });
 
   // Create the map once.
@@ -112,7 +119,13 @@ export function MapView({
     const start = pick?.value ?? userLocation ?? WARSAW_CENTER;
     const map = new MlMap({
       container: container.current,
-      style: buildStyle(theme, i18n.language, dataRef.current.resourceData, dataRef.current.meData),
+      style: buildStyle(
+        theme,
+        i18n.language,
+        dataRef.current.resourceData,
+        dataRef.current.meData,
+        dataRef.current.problemData,
+      ),
       center: [start.lon, start.lat],
       zoom: initialZoom,
       minZoom: 9,
@@ -135,24 +148,31 @@ export function MapView({
     });
 
     map.on('click', (e: MapMouseEvent) => {
-      const { pick: picker, onSelect: select } = handlers.current;
+      const { pick: picker, onSelect: select, onSelectProblem: selectProblem } = handlers.current;
       if (picker) {
         picker.onChange({ lat: e.lngLat.lat, lon: e.lngLat.lng });
         return;
       }
       const pad = 14; // forgiving tap area for fingers
-      const hits = map.queryRenderedFeatures(
-        [
-          [e.point.x - pad, e.point.y - pad],
-          [e.point.x + pad, e.point.y + pad],
-        ],
-        { layers: ['res-circle'] },
-      );
+      const box: [[number, number], [number, number]] = [
+        [e.point.x - pad, e.point.y - pad],
+        [e.point.x + pad, e.point.y + pad],
+      ];
+      // Problems are drawn on top, so they win a tap.
+      const problem = map.queryRenderedFeatures(box, { layers: ['prob-circle'] })[0];
+      const problemId = problem?.properties?.['id'];
+      if (selectProblem && typeof problemId === 'string') {
+        selectProblem(problemId);
+        return;
+      }
+      const hits = map.queryRenderedFeatures(box, { layers: ['res-circle'] });
       const id = hits[0]?.properties?.['id'];
       select?.(typeof id === 'string' ? id : null);
     });
     map.on('mouseenter', 'res-circle', () => (map.getCanvas().style.cursor = 'pointer'));
     map.on('mouseleave', 'res-circle', () => (map.getCanvas().style.cursor = ''));
+    map.on('mouseenter', 'prob-circle', () => (map.getCanvas().style.cursor = 'pointer'));
+    map.on('mouseleave', 'prob-circle', () => (map.getCanvas().style.cursor = ''));
 
     mapRef.current = map;
     return () => {
@@ -173,7 +193,13 @@ export function MapView({
     if (!map || appliedStyle.current === styleKey) return;
     appliedStyle.current = styleKey;
     map.setStyle(
-      buildStyle(theme, i18n.language, dataRef.current.resourceData, dataRef.current.meData),
+      buildStyle(
+        theme,
+        i18n.language,
+        dataRef.current.resourceData,
+        dataRef.current.meData,
+        dataRef.current.problemData,
+      ),
     );
   }, [styleKey, theme, i18n.language]);
 
@@ -186,6 +212,10 @@ export function MapView({
     const src = mapRef.current?.getSource<GeoJSONSource>('me');
     src?.setData(meData);
   }, [meData]);
+
+  useEffect(() => {
+    mapRef.current?.getSource<GeoJSONSource>('problems')?.setData(problemData);
+  }, [problemData]);
 
   useEffect(() => {
     const map = mapRef.current;

@@ -36,7 +36,8 @@
     "waterNearest": "water",
     "powerNearest": "power",
     "medsNearest": "meds",
-    "shelterNearest": "shelter"
+    "shelterNearest": "shelter",
+    "problems": "Problems"
   },
   "resourceType": {
     "water": "Drinking water",
@@ -471,5 +472,22 @@
     "empty": "Probably empty",
     "closed": "Probably closed",
     "unknown": "Not known"
+  },
+  "problems": {
+    "nearestTitle": "Problems nearby",
+    "none": "Nobody has reported anything nearby.",
+    "sosLabel": "Someone needs help",
+    "state": {
+      "unverified": "Not confirmed",
+      "probable": "Probable",
+      "confirmed": "Confirmed by HQ",
+      "resolved": "Resolved"
+    },
+    "reports_one": "Reported by {{count}} person",
+    "reports_other": "Reported by {{count}} people",
+    "last": "Last report {{ago}}",
+    "helpOnTheWay": "Help is on the way",
+    "meToo": "I see it too",
+    "meTooDone": "Thank you! Your confirmation will reach HQ."
   }
 }
