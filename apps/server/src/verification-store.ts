@@ -135,7 +135,8 @@ export function createVerificationStore(
         previousIncidents,
         ...signals,
         histories: new Map([...demo.histories, ...signals.histories]),
-        authorLocations: new Map(demo.authorLocations),
+        // Real author positions win over the simulated ones of the same report.
+        authorLocations: new Map([...demo.authorLocations, ...signals.authorLocations]),
       };
     },
 

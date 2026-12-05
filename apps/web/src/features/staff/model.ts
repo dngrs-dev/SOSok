@@ -69,7 +69,7 @@ export function staffView(data: StaffData): StaffView {
     previousIncidents: data.incidents,
     ...signals,
     histories: new Map([...demo.histories, ...signals.histories]),
-    authorLocations: new Map(demo.authorLocations),
+    authorLocations: new Map([...demo.authorLocations, ...signals.authorLocations]),
     now: data.now,
   });
   // Incidents the worker emptied (reports merged elsewhere) are not shown.
