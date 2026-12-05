@@ -1,0 +1,140 @@
+/**
+ * Op factories. Every module creates ops through these, so merge rules,
+ * field names and priorities stay consistent across client and server.
+ */
+import { ulid } from 'ulid';
+import { CONFIRMATIONS_PREFIX } from './merge.js';
+import type {
+  EntityKind,
+  EntityMap,
+  IncidentStatus,
+  Op,
+  OpPriority,
+  Report,
+  ReportCategory,
+  ResourceStatus,
+  TaskState,
+} from './types.js';
+
+export interface OpContext {
+  deviceId: string;
+  /** Returns a fresh HLC string for every call (e.g. `HlcClock.next`). */
+  nextHlc: () => string;
+  /** Id generator; defaults to ULID. Injectable for tests. */
+  newId?: () => string;
+}
+
+/** Highest-priority (SOS) categories. */
+export const SOS_CATEGORIES: readonly ReportCategory[] = ['sos_medical', 'sos_trapped'];
+
+/** 0 = SOS / threat to life, 1 = urgent, 2 = normal, 3 = minor. */
+export function reportPriority(report: Pick<Report, 'category' | 'severity'>): OpPriority {
+  if (report.severity === 3 || SOS_CATEGORIES.includes(report.category)) return 0;
+  if (report.severity === 2) return 1;
+  return 2;
+}
+
+function base(
+  ctx: OpContext,
+  entity: EntityKind,
+  entityId: string,
+  priority: OpPriority,
+): Pick<Op, 'opId' | 'hlc' | 'deviceId' | 'entity' | 'entityId' | 'priority'> {
+  return {
+    opId: (ctx.newId ?? ulid)(),
+    hlc: ctx.nextHlc(),
+    deviceId: ctx.deviceId,
+    entity,
+    entityId,
+    priority,
+  };
+}
+
+/** Append a new (immutable) report. */
+export function reportOp(ctx: OpContext, report: Report): Op {
+  return {
+    ...base(ctx, 'report', report.id, reportPriority(report)),
+    kind: 'append',
+    value: report,
+  };
+}
+
+/** Create or overwrite several fields of an entity at once (LWW per field). */
+export function putOp<K extends Exclude<EntityKind, 'report'>>(
+  ctx: OpContext,
+  entity: K,
+  entityId: string,
+  value: Partial<EntityMap[K]>,
+  priority: OpPriority = 2,
+): Op {
+  const { id: _id, ...fields } = value as Partial<EntityMap[K]> & { id?: string };
+  return { ...base(ctx, entity, entityId, priority), kind: 'lww', value: fields };
+}
+
+/**
+ * Report the status of a resource ("works / queue / empty"): sets the status
+ * (LWW), refreshes `statusConfirmedAt` and adds this device to the
+ * confirmations of that status (G-set).
+ */
+export function resourceStatusOps(
+  ctx: OpContext,
+  resourceId: string,
+  status: ResourceStatus,
+  now: number,
+): Op[] {
+  return [
+    { ...base(ctx, 'resource', resourceId, 1), field: 'status', kind: 'lww', value: status },
+    {
+      ...base(ctx, 'resource', resourceId, 1),
+      field: 'statusConfirmedAt',
+      kind: 'lww',
+      value: Math.floor(now),
+    },
+    {
+      ...base(ctx, 'resource', resourceId, 1),
+      field: `${CONFIRMATIONS_PREFIX}${status}`,
+      kind: 'gset',
+      value: ctx.deviceId,
+    },
+  ];
+}
+
+/** Change shelter occupancy by `delta` people (PN-counter). */
+export function occupancyOp(ctx: OpContext, resourceId: string, delta: number): Op {
+  if (!Number.isInteger(delta) || delta === 0) throw new RangeError('delta must be a non-zero integer');
+  return { ...base(ctx, 'resource', resourceId, 2), field: 'occupancy', kind: 'counter', value: delta };
+}
+
+/**
+ * Move a task through the lattice. Taking a task also records the assignee
+ * (LWW: if two volunteers take it offline, the later one wins).
+ */
+export function taskStateOps(
+  ctx: OpContext,
+  taskId: string,
+  state: TaskState,
+  assigneeDeviceId?: string,
+): Op[] {
+  const ops: Op[] = [
+    { ...base(ctx, 'task', taskId, 1), field: 'state', kind: 'state', value: state },
+  ];
+  if (assigneeDeviceId !== undefined) {
+    ops.push({
+      ...base(ctx, 'task', taskId, 1),
+      field: 'assigneeDeviceId',
+      kind: 'lww',
+      value: assigneeDeviceId,
+    });
+  }
+  return ops;
+}
+
+/** Manual staff decision on an incident; overrides automatic scoring. */
+export function incidentDecisionOp(ctx: OpContext, incidentId: string, status: IncidentStatus): Op {
+  return {
+    ...base(ctx, 'incident', incidentId, 1),
+    field: 'manualStatus',
+    kind: 'lww',
+    value: status,
+  };
+}
