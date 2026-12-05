@@ -1,7 +1,14 @@
 import { gzipSync } from 'node:zlib';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
-import { HlcClock, incidentDecisionOp, type Op, type SyncResponse } from '@sosok/shared';
+import {
+  decodeEter,
+  fromBase64,
+  HlcClock,
+  incidentDecisionOp,
+  type Op,
+  type SyncResponse,
+} from '@sosok/shared';
 import { buildApp } from './app.js';
 import { reportOp } from './testing.js';
 
@@ -185,5 +192,27 @@ describe('staff-only ops (PLAN.md §5.2)', () => {
       await sync({ deviceId: 'resident', cursor: 0, ops: [decision('resident', 'dev')] })
     ).json<SyncResponse>();
     expect(res.accepted).toEqual(['dev']);
+  });
+});
+
+describe('Eter sound packets (PLAN.md F5)', () => {
+  it('serves a signed packet that only the HQ key verifies', async () => {
+    app = await buildApp();
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/broadcast',
+      payload: { kind: 'alert', payload: { message: 'Woda wróciła: Puławska 120' } },
+    });
+    const { seq } = created.json<{ seq: number }>();
+    const res = await app.inject({ url: `/api/broadcasts/${seq}/eter` });
+    expect(res.statusCode).toBe(200);
+    const packet = fromBase64(res.json<{ packet: string }>().packet);
+    expect(packet.length).toBeLessThanOrEqual(140);
+    expect(decodeEter(packet, app.hq.publicKey)).toEqual({
+      seq,
+      kind: 'alert',
+      text: 'Woda wróciła: Puławska 120',
+    });
+    expect((await app.inject({ url: '/api/broadcasts/999/eter' })).statusCode).toBe(404);
   });
 });

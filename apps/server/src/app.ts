@@ -20,7 +20,9 @@ import {
   type HealthResponse,
   type ImportResult,
   type Op,
+  encodeEter,
   isPhotoOp,
+  toBase64,
   partitionAuthorizedOps,
   partitionValidOps,
   SYNC_MAX_BATCH_BYTES,
@@ -126,6 +128,17 @@ function checkSignatures(store: OpStore, ops: Op[]) {
     }
   }
   return { valid, rejected };
+}
+
+/** Text of an announcement payload (`{ message }`, `{ text }` or a string). */
+function announcementText(payload: unknown): string | undefined {
+  if (typeof payload === 'string') return payload.trim() || undefined;
+  if (payload && typeof payload === 'object') {
+    const { message, text } = payload as { message?: unknown; text?: unknown };
+    const value = typeof message === 'string' ? message : typeof text === 'string' ? text : '';
+    return value.trim() || undefined;
+  }
+  return undefined;
 }
 
 /** Client-side route of the PWA: not the API and not a file (no extension). */
@@ -240,6 +253,21 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     required: Boolean(options.staffToken),
     staff: isStaff(request),
   }));
+
+  /**
+   * "Eter" (PLAN.md F5, P2): the announcement as a signed sound packet (≤ 140
+   * bytes) that the dashboard plays with ggwave. Public, like the announcement.
+   */
+  app.get<{ Params: { seq: string } }>('/api/broadcasts/:seq/eter', async (request, reply) => {
+    const seq = Number(request.params.seq);
+    if (!Number.isInteger(seq) || seq < 1) return reply.code(400).send({ error: 'invalid seq' });
+    const broadcast = store.broadcastsSince(seq - 1).find((b) => b.seq === seq);
+    if (!broadcast) return reply.code(404).send({ error: 'no such broadcast' });
+    const text = announcementText(broadcast.payload);
+    if (!text) return reply.code(422).send({ error: 'announcement has no text' });
+    const packet = encodeEter({ seq, kind: broadcast.kind, text }, app.hq.keys.secretKey);
+    return { seq, packet: toBase64(packet) };
+  });
 
   app.post('/api/broadcast', async (request, reply) => {
     if (!isStaff(request)) return reply.code(401).send({ error: 'staff token required' });
