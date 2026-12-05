@@ -69,7 +69,11 @@ export const iconId = (type: ResourceType): string => `res-${type}`;
 /** Adds a resource icon when the style asks for it (also after a theme switch). */
 export async function resolveMissingImage(map: MlMap, id: string): Promise<void> {
   const type = id.startsWith('res-') ? (id.slice(4) as ResourceType) : null;
-  if (!type || !(type in NODES)) return;
+  if (!type || !(type in NODES)) {
+    // Basemap POI icons missing from the sprite: draw nothing instead of warning.
+    if (!map.hasImage(id)) map.addImage(id, { width: 1, height: 1, data: new Uint8Array(4) });
+    return;
+  }
   const data = await rasterize(type);
   if (!map.hasImage(id)) map.addImage(id, data, { pixelRatio: PIXEL_RATIO });
 }
