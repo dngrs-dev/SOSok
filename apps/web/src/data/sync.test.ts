@@ -218,4 +218,40 @@ describe('live updates', () => {
     listeners.get('ops')!({ data: JSON.stringify({ cursor: app.store.maxSeq() }) });
     await vi.waitFor(async () => expect(await core.db.reports.count()).toBe(1));
   });
+
+  it('polls faster when a proxy buffers the live stream', async () => {
+    app = await buildApp();
+    cleanup.push(() => app.close());
+    const listeners = new Map<string, (e: { data: string }) => void>();
+    const core = new DataCore(new SosokDB(`sync-${++n}`));
+    const engine = new SyncEngine(core, {
+      fetch: fetchViaApp,
+      intervalMs: 15_000,
+      liveTimeoutMs: 20,
+      bufferedPollMs: 5_000,
+      // Like a Cloudflare quick tunnel: the stream opens, nothing arrives.
+      eventSource: () => ({
+        addEventListener: (t, l) => listeners.set(t, l),
+        close: () => undefined,
+      }),
+    });
+    cleanup.push(async () => {
+      engine.stop();
+      await core.db.delete();
+    });
+    engine.start();
+    await engine.syncNow();
+    expect(engine.pollInterval()).toBe(15_000);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(engine.pollInterval()).toBe(5_000);
+
+    // The greeting gets through after all: back to the normal interval.
+    listeners.get('hello')?.({ data: '{"cursor":0}' });
+    expect(engine.pollInterval()).toBe(15_000);
+
+    // Battery saver (no live stream) keeps its long interval.
+    engine.setLive(false);
+    engine.setInterval(300_000);
+    expect(engine.pollInterval()).toBe(300_000);
+  });
 });

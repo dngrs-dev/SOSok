@@ -47,6 +47,14 @@ export interface SyncEngineOptions {
   live?: boolean;
   /** EventSource constructor (injectable for tests). */
   eventSource?: (url: string) => LiveSource;
+  /**
+   * The server greets every stream with `hello`. If it does not arrive in
+   * this time, a proxy is buffering the stream (e.g. Cloudflare quick
+   * tunnels do not pass SSE) and the engine polls every
+   * `bufferedPollMs` instead of `intervalMs`.
+   */
+  liveTimeoutMs?: number;
+  bufferedPollMs?: number;
 }
 
 /** The subset of `EventSource` the engine uses. */
@@ -74,6 +82,9 @@ export class SyncEngine {
   private failures = 0;
   private started = false;
   private live?: LiveSource;
+  /** Live stream opened but its `hello` never came: a proxy buffers it. */
+  private liveBuffered = false;
+  private liveTimer?: ReturnType<typeof setTimeout>;
   private readonly opts: Required<Omit<SyncEngineOptions, 'fetch' | 'eventSource'>> & {
     fetch: typeof fetch;
     eventSource?: (url: string) => LiveSource;
@@ -90,6 +101,8 @@ export class SyncEngine {
       gzipThreshold: options.gzipThreshold ?? 1024,
       maxRounds: options.maxRounds ?? 50,
       live: options.live ?? true,
+      liveTimeoutMs: options.liveTimeoutMs ?? 5_000,
+      bufferedPollMs: options.bufferedPollMs ?? 5_000,
       eventSource:
         options.eventSource ??
         (typeof EventSource !== 'undefined' ? (url) => new EventSource(url) : undefined),
@@ -113,7 +126,16 @@ export class SyncEngine {
   /** Change the pull interval (e.g. battery saver mode). */
   setInterval(ms: number): void {
     this.opts.intervalMs = ms;
-    if (this.started) this.schedule(ms);
+    if (this.started) this.schedule(this.pollInterval());
+  }
+
+  /**
+   * Interval between pulls while online: the configured one, or a short one
+   * when live updates are wanted but a proxy swallows them.
+   */
+  pollInterval(): number {
+    const { intervalMs, bufferedPollMs, live } = this.opts;
+    return live && this.liveBuffered ? Math.min(intervalMs, bufferedPollMs) : intervalMs;
   }
 
   start(): void {
@@ -164,6 +186,19 @@ export class SyncEngine {
         if (cursor === undefined || cursor > local) void this.syncNow();
       })().catch(() => undefined);
     };
+    source.addEventListener('hello', () => {
+      clearTimeout(this.liveTimer);
+      if (this.liveBuffered) {
+        this.liveBuffered = false;
+        this.schedule(this.pollInterval());
+      }
+    });
+    clearTimeout(this.liveTimer);
+    this.liveTimer = setTimeout(() => {
+      if (this.live !== source || this.liveBuffered) return;
+      this.liveBuffered = true;
+      this.schedule(this.pollInterval());
+    }, this.opts.liveTimeoutMs);
     source.addEventListener('ops', onHint);
     source.addEventListener('broadcast', onHint);
     // EventSource reconnects by itself; repeated errors just mean offline.
@@ -172,6 +207,7 @@ export class SyncEngine {
   }
 
   private closeLive(): void {
+    clearTimeout(this.liveTimer);
     this.live?.close();
     this.live = undefined;
   }
@@ -224,7 +260,7 @@ export class SyncEngine {
       await this.core.db.setMeta(META_LAST_SYNC, lastSyncAt);
       this.setStatus({ connection: 'online', lastSyncAt, lastError: undefined });
       this.openLive();
-      this.schedule(this.opts.intervalMs);
+      this.schedule(this.pollInterval());
     } catch (err) {
       this.failures += 1;
       this.setStatus({ connection: 'offline', lastError: String((err as Error).message ?? err) });
