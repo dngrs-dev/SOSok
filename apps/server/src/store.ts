@@ -48,6 +48,11 @@ CREATE TABLE IF NOT EXISTS devices (
   last_seen  INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS meta (
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS broadcasts (
   seq        INTEGER PRIMARY KEY AUTOINCREMENT,
   id         TEXT NOT NULL UNIQUE,
@@ -222,11 +227,36 @@ export class OpStore {
     return row?.public_key ?? undefined;
   }
 
-  addBroadcast(b: Omit<Broadcast, 'seq'>, now = Date.now()): Broadcast {
-    const info = this.db
-      .prepare('INSERT INTO broadcasts (id, kind, payload, sig, created_at) VALUES (?, ?, ?, ?, ?)')
-      .run(b.id, b.kind, JSON.stringify(b.payload ?? null), b.sig, now);
-    return { ...b, seq: Number(info.lastInsertRowid) };
+  getMeta<T>(key: string): T | undefined {
+    const row = this.db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as
+      | { value: string }
+      | undefined;
+    return row ? (JSON.parse(row.value) as T) : undefined;
+  }
+
+  setMeta(key: string, value: unknown): void {
+    this.db
+      .prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value')
+      .run(key, JSON.stringify(value));
+  }
+
+  /**
+   * Store a broadcast. `build` receives the next seq, so the signature can
+   * cover it; both happen in one transaction.
+   */
+  addBroadcast(build: (seq: number) => Broadcast, now = Date.now()): Broadcast {
+    return this.db.transaction(() => {
+      const row = this.db.prepare('SELECT MAX(seq) AS seq FROM broadcasts').get() as {
+        seq: number | null;
+      };
+      const b = build((row.seq ?? 0) + 1);
+      this.db
+        .prepare(
+          'INSERT INTO broadcasts (seq, id, kind, payload, sig, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+        )
+        .run(b.seq, b.id, b.kind, JSON.stringify(b.payload ?? null), b.sig, now);
+      return b;
+    })();
   }
 
   broadcastsSince(seq: number): Broadcast[] {

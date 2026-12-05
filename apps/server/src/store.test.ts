@@ -65,6 +65,14 @@ describe('OpStore', () => {
     expect(store.getRecord('resource', 'w1')).toEqual(before);
   });
 
+  it('persists meta values', () => {
+    store = new OpStore();
+    expect(store.getMeta('x')).toBeUndefined();
+    store.setMeta('x', { a: 1 });
+    store.setMeta('x', { a: 2 });
+    expect(store.getMeta('x')).toEqual({ a: 2 });
+  });
+
   it('keeps the first public key of a device', () => {
     store = new OpStore();
     store.touchDevice('dev-a', 'key-1');
@@ -75,8 +83,8 @@ describe('OpStore', () => {
 
   it('stores broadcasts with increasing seq', () => {
     store = new OpStore();
-    const b1 = store.addBroadcast({ id: 'b1', kind: 'info', payload: { text: 'hi' }, sig: 's' });
-    const b2 = store.addBroadcast({ id: 'b2', kind: 'alert', payload: null, sig: 's' });
+    const b1 = store.addBroadcast((seq) => ({ id: 'b1', seq, kind: 'info', payload: { text: 'hi' }, sig: 's' }));
+    const b2 = store.addBroadcast((seq) => ({ id: 'b2', seq, kind: 'alert', payload: null, sig: 's' }));
     expect(b2.seq).toBeGreaterThan(b1.seq);
     expect(store.broadcastsSince(b1.seq)).toEqual([b2]);
   });
