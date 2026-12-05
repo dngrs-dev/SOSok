@@ -1,8 +1,9 @@
 import { ChevronLeft, ClipboardList, Inbox, Map, Plus, Settings } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useMatches, useNavigate } from 'react-router';
 import { useMyReports } from '@/api';
+import { setVolunteerAvailable } from '@/data';
 import { BroadcastBanner } from '@/features/broadcast/BroadcastBanner';
 import { BottomNav } from './BottomNav';
 import { ConnectionIcon, ConnectionStrip } from './ConnectionIndicator';
@@ -98,6 +99,11 @@ export function ResidentLayout() {
 
 export function VolunteerLayout() {
   const { t } = useTranslation();
+  // Being in volunteer mode is the opt-in to HQ's assignment roster, also when
+  // the phone opened /wolontariusz directly instead of switching in Settings.
+  useEffect(() => {
+    setVolunteerAvailable(true).catch((err: unknown) => console.error(err));
+  }, []);
   return (
     <Frame
       badge={t('volunteer.badge')}
