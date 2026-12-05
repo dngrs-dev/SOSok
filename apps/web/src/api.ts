@@ -11,6 +11,7 @@ import { loadPoiResources } from '@/features/map/poi';
 import { useSettings } from '@/ui/settings';
 import {
   cancelTask,
+  changeOccupancy as changeOccupancyCore,
   completeTask,
   seedResources,
   submitReport as submitReportCore,
@@ -122,6 +123,14 @@ export async function updateResourceStatus(
   _opts: { onSite?: boolean } = {},
 ): Promise<void> {
   await updateResourceStatusCore(resourceId, status);
+}
+
+/**
+ * People in or out of a shelter (+n / -n). Merged as a PN-counter: two
+ * offline volunteers adding 5 each give 10, not 5.
+ */
+export async function changeOccupancy(resourceId: string, delta: number): Promise<void> {
+  await changeOccupancyCore(resourceId, delta);
 }
 
 /* ------------------------------------------------------------------ */
