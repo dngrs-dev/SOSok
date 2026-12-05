@@ -137,7 +137,8 @@ async function main(): Promise<void> {
     while (cursor < wanted.length) {
       const [z, x, y] = wanted[cursor++]!;
       const tile = await source.getZxy(z, x, y);
-      if (tile) tiles.push({ tileId: zxyToTileId(z, x, y), data: gzipSync(new Uint8Array(tile.data)) });
+      if (tile)
+        tiles.push({ tileId: zxyToTileId(z, x, y), data: gzipSync(new Uint8Array(tile.data)) });
       done++;
       if (done % 100 === 0) console.log(`  ${done}/${wanted.length}`);
     }

@@ -80,7 +80,9 @@ function isUsableWell(tags: Record<string, string>): boolean {
   return true;
 }
 
-function classify(tags: Record<string, string>): { type: ResourceType; source: 'osm' | 'staff' } | null {
+function classify(
+  tags: Record<string, string>,
+): { type: ResourceType; source: 'osm' | 'staff' } | null {
   const amenity = tags['amenity'];
   if (amenity === 'drinking_water' || amenity === 'water_point') {
     return tags['access'] === 'private' ? null : { type: 'water', source: 'osm' };
@@ -115,7 +117,10 @@ async function fetchOverpass(): Promise<OverpassElement[]> {
       console.log(`Querying ${url} ...`);
       const res = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'sosok-fetch-osm' },
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'User-Agent': 'sosok-fetch-osm',
+        },
         body: new URLSearchParams({ data: QUERY }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
