@@ -6,3 +6,8 @@ pnpm-lock.yaml
 apps/web/public/data/poi.geojson
 apps/web/public/map/
 PLAN.md
+
+# Agent configuration, kept as written
+.claude/
+AGENTS.md
+CLAUDE.md
