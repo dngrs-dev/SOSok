@@ -5,7 +5,10 @@
   "common": {
     "back": "Wstecz",
     "close": "Zamknij",
-    "loading": "Ładowanie…"
+    "loading": "Ładowanie…",
+    "showMore": "Pokaż więcej",
+    "showLess": "Pokaż mniej",
+    "saveFailed": "Nie udało się zapisać. Spróbuj jeszcze raz."
   },
   "nav": {
     "label": "Główne menu",
@@ -16,10 +19,14 @@
     "tasks": "Zadania"
   },
   "sync": {
-    "online": "Online",
-    "offline": "Offline",
-    "syncing": "Synchronizacja",
-    "queued": "{{count}} w kolejce"
+    "online": "Jest internet",
+    "offline": "Brak internetu",
+    "syncing": "Wysyłam…",
+    "queued": "{{count}} w kolejce",
+    "offlineInfo": "Brak internetu. Aplikacja działa dalej, zgłoszenia wyślemy później.",
+    "offlineQueued": "Brak internetu. Czeka na wysłanie: {{count}}. Wyślemy samo.",
+    "sending": "Wysyłam zgłoszenia ({{count}})…",
+    "waiting": "Czeka na wysłanie: {{count}}"
   },
   "filter": {
     "water": "Woda",
@@ -45,7 +52,7 @@
     "queue": "Kolejka",
     "empty": "Pusto",
     "closed": "Zamknięte",
-    "unknown": "Brak danych"
+    "unknown": "Nie wiadomo"
   },
   "direction": {
     "n": "na północ",
@@ -61,11 +68,11 @@
     "ariaLabel": "Mapa Warszawy z punktami pomocy",
     "filtersLabel": "Co pokazać na mapie",
     "nearestTitle": "Najbliżej: {{what}}",
-    "locate": "Gdzie jestem",
+    "locate": "Pokaż, gdzie jestem",
     "locating": "Szukam…",
-    "fromCityCenter": "Odległości liczone od centrum. Dotknij „Gdzie jestem”.",
-    "locationDenied": "Brak dostępu do lokalizacji. Odległości liczone od centrum.",
-    "nothingNearby": "Brak działających punktów w pobliżu.",
+    "fromCityCenter": "Nie znamy Twojego położenia, liczymy od centrum miasta.",
+    "locationDenied": "Brak dostępu do lokalizacji, liczymy od centrum miasta.",
+    "nothingNearby": "W pobliżu nie ma działających punktów.",
     "showList": "Pokaż najbliższe",
     "hideList": "Ukryj listę"
   },
@@ -74,20 +81,22 @@
     "confirmed_few": "Potwierdzone {{ago}} przez {{count}} osoby",
     "confirmed_many": "Potwierdzone {{ago}} przez {{count}} osób",
     "confirmed_other": "Potwierdzone {{ago}} przez {{count}} osoby",
-    "neverConfirmed": "Nikt jeszcze nie potwierdził statusu.",
-    "outdated": "Status może być nieaktualny — potwierdź, jeśli jesteś na miejscu.",
+    "neverConfirmed": "Nikt jeszcze nie sprawdził, czy tu działa.",
+    "outdated": "To było dawno, sytuacja mogła się zmienić.",
     "occupancy": "Osób w środku: {{n}}",
     "occupancyOf": "Osób w środku: {{n}} z {{max}}",
     "ask": "Jak jest teraz?",
-    "askOnSite": "Potwierdzam na miejscu:",
+    "askOnSite": "Jestem na miejscu i widzę:",
     "action": {
       "ok": "Działa",
       "queue": "Kolejka",
       "empty": "Pusto"
     },
-    "thanks": "Dziękujemy! Status zapisany.",
+    "thanks": "Dziękujemy! Zapisane.",
     "countPeople": "Licz osoby wchodzące i wychodzące",
-    "changeOccupancy": "Zmień liczbę osób o {{n}}"
+    "changeOccupancy": "Zmień liczbę osób o {{n}}",
+    "reported": "Dziękujemy! Zgłoszenie trafi do sztabu.",
+    "onSite": "Sprawdzone przez wolontariusza"
   },
   "category": {
     "sos_medical": "SOS: pomoc medyczna",
@@ -102,20 +111,20 @@
     "other": "Inne"
   },
   "report": {
-    "sosTitle": "Zagrożenie życia",
-    "sosHoldHint": "Przytrzymaj przycisk 2 sekundy, aby wysłać SOS.",
+    "sosTitle": "Ktoś jest w niebezpieczeństwie?",
+    "sosHoldHint": "Przytrzymaj przycisk 2 sekundy, a wezwiemy pomoc.",
     "sosHolding": "Trzymaj dalej…",
-    "sosSending": "Wysyłam SOS…",
+    "sosSending": "Wzywam pomoc…",
     "whatHappened": "Co się dzieje?",
-    "whereTitle": "Gdzie?",
+    "whereTitle": "Gdzie to jest?",
     "mapAria": "Mapa: dotknij, aby wskazać miejsce zdarzenia",
-    "locationGps": "Twoja lokalizacja (±{{m}} m). Dotknij mapy, aby poprawić.",
-    "locationManual": "Miejsce wskazane na mapie.",
+    "locationGps": "Twoje miejsce (dokładność {{m}} m). Dotknij mapy, aby zmienić.",
+    "locationManual": "Miejsce zaznaczone na mapie.",
     "locationSearching": "Szukam lokalizacji…",
     "locationTapMap": "Dotknij mapy, aby wskazać miejsce.",
     "useGps": "Użyj mojej lokalizacji",
     "lifeThreat": "Zagrożenie życia",
-    "addDetails": "Dodaj opis lub zdjęcie (opcjonalnie)",
+    "addDetails": "+ Dodaj opis lub zdjęcie",
     "textLabel": "Krótki opis",
     "textPlaceholder": "Np. 3 osoby w piwnicy, woda do kolan",
     "photoAdd": "Zrób zdjęcie",
@@ -123,31 +132,42 @@
     "photoAlt": "Podgląd zdjęcia",
     "photoFailed": "Nie udało się dodać zdjęcia.",
     "photoLowData": "Zdjęcia są wyłączone w trybie „Mało danych”.",
-    "send": "Wyślij zgłoszenie",
-    "needLocation": "Wskaż miejsce na mapie"
+    "send": "Wyślij",
+    "needLocation": "Zaznacz miejsce na mapie",
+    "lifeThreatHint": "Zaznacz, jeśli ktoś może zginąć lub zostać ranny."
   },
   "myReports": {
     "title": "Moje zgłoszenia",
-    "empty": "Nie masz jeszcze zgłoszeń.",
+    "empty": "Nie masz jeszcze zgłoszeń",
     "newReport": "Zgłoś problem",
-    "savedQueued": "Zgłoszenie zapisane. Wyślemy je, gdy pojawi się sieć.",
-    "savedSent": "Zgłoszenie wysłane do sztabu."
+    "savedQueued": "Zapisane w telefonie. Wyślemy, gdy będzie internet.",
+    "savedSent": "Wysłane do sztabu.",
+    "emptyHint": "Gdy coś zgłosisz, zobaczysz tu, co się z tym dzieje."
   },
   "progress": {
     "label": "Etapy zgłoszenia",
     "step": "(etap {{n}} z {{total}})",
-    "queued": "W kolejce",
-    "sent": "Wysłane",
-    "verified": "Zweryfikowane",
-    "in_progress": "W realizacji",
-    "resolved": "Rozwiązane"
+    "queued": "Czeka na internet",
+    "sent": "Dotarło do sztabu",
+    "verified": "Sztab potwierdził",
+    "in_progress": "Pomoc w drodze",
+    "resolved": "Sprawa zamknięta",
+    "sentence": {
+      "queued": "Czeka na internet, wyślemy samo",
+      "sent": "Dotarło do sztabu",
+      "verified": "Sztab potwierdził problem",
+      "in_progress": "Pomoc jest w drodze",
+      "resolved": "Sprawa zamknięta"
+    }
   },
   "noNetwork": {
-    "title": "Brak sieci",
-    "body": "Zgłoszenie czeka w kolejce. Możesz wysłać je inną drogą:",
+    "title": "Brak internetu",
+    "body": "Zgłoszenie jest bezpieczne w telefonie. Możesz też wysłać je inaczej.",
     "sms": "Wyślij SMS-em",
-    "qr": "Pokaż kod QR",
-    "wait": "Poczekam na sieć"
+    "qr": "Przekaż przez kogoś obok",
+    "wait": "Poczekam na internet",
+    "smsHint": "Wystarczy zasięg do dzwonienia",
+    "qrHint": "Pokażesz kod QR, a ktoś z internetem wyśle je za Ciebie"
   },
   "channel": {
     "smsTitle": "Wysyłanie SMS-em",
@@ -155,10 +175,10 @@
   },
   "volunteer": {
     "badge": "Wolontariusz",
-    "handOver": "Przekaż dane do sztabu",
-    "confirmResource": "Potwierdź status punktu na miejscu",
+    "handOver": "Przekaż dane kodem QR",
+    "confirmResource": "Sprawdź punkt na miejscu",
     "tasksTitle": "Zadania w pobliżu",
-    "noTasks": "Brak otwartych zadań. Dziękujemy!",
+    "noTasks": "Na razie nie ma zadań. Dziękujemy!",
     "urgent": "Pilne",
     "take": "Biorę to",
     "done": "Zrobione",
@@ -167,7 +187,8 @@
     "doneCount": "Wykonane zadania ({{count}})",
     "takenToast": "Zadanie jest Twoje.",
     "doneToast": "Zadanie oznaczone jako wykonane.",
-    "myId": "Twój identyfikator: {{id}}. Sztab widzi go przy przydzielaniu zadań."
+    "myId": "Twój numer: {{id}}",
+    "handOverHint": "Pokaż kod komuś z internetem albo zeskanuj czyjś"
   },
   "taskState": {
     "open": "Otwarte",
@@ -186,18 +207,21 @@
     "battery": "Bateria: {{level}}%",
     "batteryTip": "Mało baterii — włącz oszczędzanie baterii.",
     "batterySaver": "Oszczędzanie baterii",
-    "batterySaverDesc": "GPS tylko na żądanie, synchronizacja co kilka minut, bez animacji, ciemny motyw.",
+    "batterySaverDesc": "Mniej GPS, rzadsze wysyłanie, ciemny ekran.",
     "lowData": "Mało danych",
-    "lowDataDesc": "Bez zdjęć, wysyłamy tylko zmiany.",
+    "lowDataDesc": "Bez zdjęć, zużywa mniej danych komórkowych.",
     "mode": "Tryb",
     "toVolunteer": "Jestem wolontariuszem",
     "toResident": "Tryb mieszkańca",
     "showIntro": "Pokaż wprowadzenie",
     "about": "O aplikacji",
     "aboutText": "SOSok działa bez internetu. Twoje dane są zapisane w telefonie i wysyłane, gdy pojawi się dowolna łączność.",
-    "deviceId": "ID urządzenia",
+    "deviceId": "Numer tego telefonu",
     "dataCredit": "Dane mapy: © OpenStreetMap (ODbL), Protomaps.",
-    "conflicts": "Konflikty synchronizacji (demo)"
+    "conflicts": "Zmiany z kilku telefonów",
+    "helpOthers": "Pomóż innym",
+    "relay": "Przekaż dane za kogoś",
+    "relayHint": "Ktoś obok nie ma internetu? Zeskanuj jego kod QR, a wyślemy jego zgłoszenia do sztabu."
   },
   "install": {
     "title": "Zainstaluj SOSok",
@@ -222,7 +246,7 @@
     },
     "offline": {
       "title": "Bez sieci też dojdzie",
-      "body": "Zgłoszenie czeka w kolejce i wyjdzie samo, SMS-em albo przez kod QR z telefonu do telefonu."
+      "body": "Zgłoszenie poczeka w telefonie i wyjdzie samo. Możesz też wysłać je SMS-em albo przez kogoś obok."
     }
   },
   "staff": {
@@ -303,7 +327,14 @@
     "anyVolunteer": "Dowolny wolontariusz",
     "volunteer": "Wolontariusz",
     "unauthorized": "Wymagany token sztabu. Wpisz go w formularzu komunikatu.",
-    "localMode": "Brak wyniku z serwera: zdarzenia policzone na tym komputerze."
+    "localMode": "Brak wyniku z serwera: zdarzenia policzone na tym komputerze.",
+    "tabs": {
+      "label": "Widoki sztabu",
+      "queue": "Zdarzenia",
+      "map": "Mapa",
+      "detail": "Szczegóły",
+      "broadcast": "Ogłoszenie"
+    }
   },
   "error": {
     "title": "Coś poszło nie tak",
@@ -312,9 +343,9 @@
     "home": "Wróć do mapy"
   },
   "conflicts": {
-    "title": "Konflikty synchronizacji",
-    "intro": "Gdy dwa telefony bez sieci zmienią to samo, po połączeniu każde urządzenie dochodzi do tego samego wyniku. Tu widać obie wersje i regułę, która zdecydowała.",
-    "empty": "Na razie brak konfliktów. Spróbuj: na dwóch telefonach w trybie samolotowym ustaw inny status tego samego punktu, potem włącz sieć na obu.",
+    "title": "Zmiany z kilku telefonów",
+    "intro": "Gdy dwa telefony bez internetu zmienią to samo, po połączeniu wszystkie pokażą ten sam wynik. Tu widać obie wersje i dlaczego wygrała jedna.",
+    "empty": "Na razie nic tu nie ma.",
     "field": "Pole: {{field}}",
     "fields": {
       "status": "status",
@@ -339,7 +370,7 @@
     "device": "urządzenie {{id}}",
     "why": "Dlaczego?",
     "reason": {
-      "newer_write": "Wygrywa późniejsza zmiana (o {{delta}}). Zegar hybrydowy (HLC) układa zmiany w tej samej kolejności na każdym urządzeniu.",
+      "newer_write": "Wygrywa późniejsza zmiana (o {{delta}}). Każdy telefon układa zmiany w tej samej kolejności.",
       "tie_higher_device": "Obie zmiany z tej samej chwili: wygrywa wyższe ID urządzenia, więc każdy telefon wybiera to samo.",
       "immutable_first_write": "Zgłoszeń się nie edytuje: zostaje pierwsza zapisana wersja."
     },
@@ -353,29 +384,29 @@
       "total": "Razem: {{total}}"
     },
     "rules": {
-      "title": "Reguły scalania",
+      "title": "Jak łączymy zmiany",
       "lww": {
-        "name": "Ostatni zapis wygrywa (LWW)",
+        "name": "Wygrywa nowsza zmiana",
         "desc": "Status, nazwa i inne pola: każde pole osobno, wygrywa późniejsza zmiana. Dwie zmiany różnych pól zostają obie."
       },
       "counter": {
-        "name": "Licznik (PN-counter)",
+        "name": "Liczby się sumują",
         "desc": "Liczba osób w schronie: sumujemy zmiany z każdego urządzenia. +5 i +5 daje +10."
       },
       "gset": {
-        "name": "Zbiór rosnący (G-set)",
+        "name": "Potwierdzenia się nie gubią",
         "desc": "Potwierdzenia statusu nigdy nie znikają, tylko przybywają."
       },
       "state": {
-        "name": "Kolejność stanów zadania",
+        "name": "Zadania idą tylko do przodu",
         "desc": "Otwarte → przyjęte → wykonane. Wykonanego zadania nie cofnie stara zmiana. Anulowanie jest ostateczne."
       },
       "append": {
-        "name": "Tylko dopisywanie",
+        "name": "Zgłoszeń się nie zmienia",
         "desc": "Zgłoszeń się nie zmienia, można dodać kolejne."
       },
       "manual": {
-        "name": "Decyzja sztabu",
+        "name": "Ostatnie słowo ma sztab",
         "desc": "Potwierdzenie albo fałszywy alarm od człowieka ma pierwszeństwo przed automatyczną oceną."
       }
     }
@@ -388,30 +419,53 @@
     "dismiss": "Zamknij komunikat"
   },
   "channels": {
-    "sendQr": "Pokaż kod QR",
-    "receiveQr": "Skanuj kod QR",
+    "sendQr": "Pokaż mój kod",
+    "receiveQr": "Zeskanuj kod",
     "stop": "Zatrzymaj",
-    "sendBack": "Odeślij kod QR",
-    "received": "Odebrane zmiany: {{count}}",
-    "progress": "Klatki QR: {{count}} z {{total}}",
+    "sendBack": "Pokaż mój kod",
+    "received": "Odebrano zmian: {{count}}",
+    "progress": "Wczytano {{count}} z {{total}}",
     "qrError": "Przesyłanie kodem QR nie powiodło się. Spróbuj ponownie.",
     "cameraError": "Nie udało się uruchomić aparatu. Sprawdź uprawnienia i spróbuj ponownie.",
     "sendSms": "Otwórz SMS ze zgłoszeniem",
     "smsError": "Nie udało się przygotować SMS-a. Sprawdź numer odbiorcy, dane zgłoszenia i długość wiadomości.",
-    "qrIntro": "Pokaż kod osobie, która ma zasięg albo idzie do sztabu. Twoje zgłoszenia pojadą dalej jej telefonem. Możesz też zeskanować kod od kogoś innego.",
+    "qrIntro": "Kod QR przenosi zgłoszenia z telefonu do telefonu, bez internetu.",
     "nothingToSend": "Nie masz nic do przekazania: wszystko dotarło już do sztabu.",
     "toSend_one": "{{count}} zmiana do przekazania",
     "toSend_few": "{{count}} zmiany do przekazania",
     "toSend_many": "{{count}} zmian do przekazania",
     "toSend_other": "{{count}} zmiany do przekazania",
-    "scanHint": "Skieruj aparat na kod drugiego telefonu i trzymaj, aż zbierzesz wszystkie klatki.",
+    "scanHint": "Trzymaj aparat na kodzie drugiego telefonu, aż wszystko się wczyta.",
     "smsIntro": "SMS dojdzie do sztabu bez internetu, wystarczy zasięg sieci komórkowej.",
     "smsWeight_one": "Twoje zgłoszenie waży {{count}} bajt",
     "smsWeight_few": "Twoje zgłoszenie waży {{count}} bajty",
     "smsWeight_many": "Twoje zgłoszenie waży {{count}} bajtów",
     "smsWeight_other": "Twoje zgłoszenie waży {{count}} bajta",
-    "smsNumber": "Numer bramki SMS sztabu",
+    "smsNumber": "Numer SMS sztabu",
     "smsMissing": "Nie znaleziono tego zgłoszenia na tym telefonie.",
-    "smsAfter": "Gdy sieć wróci, zgłoszenie zsynchronizuje się samo. Sztab nie policzy go dwa razy."
+    "smsAfter": "Gdy sieć wróci, zgłoszenie zsynchronizuje się samo. Sztab nie policzy go dwa razy.",
+    "sendQrHint": "Ktoś z internetem zeskanuje go i wyśle Twoje zgłoszenia do sztabu.",
+    "receiveQrHint": "Zeskanuj kod kogoś bez internetu, a wyślemy jego dane.",
+    "receivedNothingNew": "Te dane były już w telefonie.",
+    "deliveredToHq": "Dostarczone do sztabu.",
+    "willDeliver": "Wyślemy je do sztabu, gdy będzie internet."
+  },
+  "screen": {
+    "map": "Mapa pomocy",
+    "report": "Zgłoś problem",
+    "reportConfirm": "Nowe zgłoszenie",
+    "myReports": "Moje zgłoszenia",
+    "settings": "Ustawienia",
+    "conflicts": "Zmiany z kilku telefonów",
+    "sms": "Wyślij SMS-em",
+    "qr": "Przekaż dane kodem QR",
+    "tasks": "Zadania"
+  },
+  "statusAged": {
+    "ok": "Chyba działa",
+    "queue": "Chyba kolejka",
+    "empty": "Chyba pusto",
+    "closed": "Chyba zamknięte",
+    "unknown": "Nie wiadomo"
   }
 }
