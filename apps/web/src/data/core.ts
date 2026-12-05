@@ -61,6 +61,8 @@ export interface NewReport {
   resourceId?: string;
   resourceStatus?: ResourceStatus;
   photoThumb?: string;
+  /** A volunteer confirms the resource status on site (not stored in the report). */
+  onSite?: boolean;
 }
 
 export interface NewTask {
@@ -306,8 +308,9 @@ export class DataCore {
   async submitReport(input: NewReport): Promise<Report> {
     await this.init();
     const ctx = this.opContext();
+    const { onSite, ...fields } = input;
     const report: Report = {
-      ...input,
+      ...fields,
       id: ulid(),
       deviceId: this.deviceId,
       createdHlc: ctx.nextHlc(),
@@ -316,16 +319,22 @@ export class DataCore {
     const ops = [reportOp(ctx, report)];
     // A report about a resource also updates the resource's status.
     if (input.resourceId && input.resourceStatus) {
-      ops.push(...resourceStatusOps(ctx, input.resourceId, input.resourceStatus, this.now()));
+      ops.push(
+        ...resourceStatusOps(ctx, input.resourceId, input.resourceStatus, this.now(), { onSite }),
+      );
     }
     await this.local(ops);
     return report;
   }
 
-  /** "Działa / Kolejka / Pusto" on a resource card. */
-  async updateResourceStatus(resourceId: string, status: ResourceStatus): Promise<void> {
+  /** "Działa / Kolejka / Pusto" on a resource card; `onSite` for volunteers at the point. */
+  async updateResourceStatus(
+    resourceId: string,
+    status: ResourceStatus,
+    options: { onSite?: boolean } = {},
+  ): Promise<void> {
     await this.init();
-    await this.local(resourceStatusOps(this.opContext(), resourceId, status, this.now()));
+    await this.local(resourceStatusOps(this.opContext(), resourceId, status, this.now(), options));
   }
 
   /** Shelter occupancy +/- (PN-counter). */
