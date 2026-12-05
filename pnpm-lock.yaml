@@ -28,6 +28,9 @@ importers:
       fastify:
         specifier: ^5.12.8
         version: 5.12.8
+      ulid:
+        specifier: ^3.0.2
+        version: 3.0.2
     devDependencies:
       '@types/better-sqlite3':
         specifier: ^9.6.0

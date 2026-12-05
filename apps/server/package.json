@@ -16,7 +16,8 @@
     "@fastify/static": "^11.0.0",
     "@sosok/shared": "workspace:*",
     "better-sqlite3": "^13.2.0",
-    "fastify": "^5.12.8"
+    "fastify": "^5.12.8",
+    "ulid": "^3.0.2"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
