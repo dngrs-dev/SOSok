@@ -19,6 +19,7 @@ The planned stack is described in [PLAN.md §3](PLAN.md#3-tech-stack). This sect
 | [TypeScript](https://www.typescriptlang.org/) (strict) | everywhere | one language on client and server |
 | [Zod](https://zod.dev/) | `packages/shared` | validation of ops, reports and API requests |
 | [ulid](https://github.com/ulid/javascript) | `packages/shared` | time-sortable ids generated offline |
+| [tweetnacl](https://tweetnacl.js.org/) | `packages/shared` | Ed25519 device keys, signed ops and staff broadcasts |
 | Hybrid Logical Clock (own implementation) | `packages/shared` | causal ordering of ops across devices |
 | CRDT-style merge rules (own implementation) | `packages/shared` | LWW, PN-counter, G-set, task state lattice, append-only |
 | [Vitest](https://vitest.dev/) | `packages/shared`, `apps/server` | unit tests |

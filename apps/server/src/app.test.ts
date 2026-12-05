@@ -87,3 +87,35 @@ describe('server api', () => {
     expect(res.json<SyncResponse>().accepted).toEqual([a.opId]);
   });
 });
+
+describe('signatures', () => {
+  it('requires valid signatures from devices with a known key', async () => {
+    const { deviceIdFromPublicKey, generateDeviceKeys, signOp } = await import('@sosok/shared');
+    app = await buildApp();
+    const keys = generateDeviceKeys();
+    const deviceId = deviceIdFromPublicKey(keys.publicKey);
+    const signed = signOp(reportOp(deviceId, 'r1'), keys);
+    const unsigned = reportOp(deviceId, 'r2');
+    const forged = { ...signOp(reportOp(deviceId, 'r3'), keys), priority: 0 };
+
+    const res = (
+      await sync({ deviceId, cursor: 0, publicKey: keys.publicKey, ops: [signed, unsigned, forged] })
+    ).json<SyncResponse>();
+    expect(res.accepted).toEqual([signed.opId]);
+    expect(res.rejected.map((r) => r.reason)).toEqual(['invalid signature', 'invalid signature']);
+  });
+
+  it('rejects a public key that does not match the deviceId', async () => {
+    const { generateDeviceKeys } = await import('@sosok/shared');
+    app = await buildApp();
+    const res = await sync({ deviceId: 'dev-a', cursor: 0, ops: [], publicKey: generateDeviceKeys().publicKey });
+    expect(res.statusCode).toBe(400);
+  });
+
+  it('accepts unsigned ops relayed for devices it does not know', async () => {
+    app = await buildApp();
+    const relayed = reportOp('dev-unknown', 'r1');
+    const res = (await sync({ deviceId: 'dev-courier', cursor: 0, ops: [relayed] })).json<SyncResponse>();
+    expect(res.accepted).toEqual([relayed.opId]);
+  });
+});
