@@ -334,16 +334,19 @@ export class SyncEngine {
       } catch (err) {
         // A single op the server will never take (too large) must not block the queue.
         if (err instanceof HttpError && err.status === 413 && batch.length === 1) {
-          await db.outbox.bulkDelete(batch.map((op) => op.opId));
+          await this.core.applyOps(
+            [],
+            'net',
+            batch.map((op) => op.opId),
+          );
           await db.setMeta('sync.lastRejected', [{ opId: batch[0]!.opId, reason: 'too large' }]);
           continue;
         }
         throw err;
       }
 
-      await this.core.applyOps(response.ops, 'net');
       const done = [...response.accepted, ...response.rejected.map((r) => r.opId)];
-      await db.outbox.bulkDelete(done);
+      await this.core.applyOps(response.ops, 'net', done);
       if (response.rejected.length > 0) {
         await db.setMeta('sync.lastRejected', response.rejected);
       }

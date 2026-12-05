@@ -8,11 +8,12 @@ import {
 } from '@sosok/shared';
 import { DataCore } from './core.js';
 import { SosokDB } from './db.js';
+import { readMyReports } from './myReports.js';
 
 let n = 0;
 const cores: DataCore[] = [];
-function newCore(): DataCore {
-  const core = new DataCore(new SosokDB(`test-${++n}`));
+function newCore(now?: () => number): DataCore {
+  const core = new DataCore(new SosokDB(`test-${++n}`), now);
   cores.push(core);
   return core;
 }
@@ -59,6 +60,34 @@ describe('DataCore', () => {
     expect(queued).toHaveLength(1);
     expect(queued[0]).toMatchObject({ entity: 'report', priority: 0 });
     expect(queued[0]!.sig).toBeTruthy();
+  });
+
+  it('records progress transitions and hides reports without dropping their outbox ops', async () => {
+    let now = Date.UTC(2026, 11, 5);
+    const core = newCore(() => now);
+    const report = await core.submitReport({
+      category: 'need_water',
+      severity: 1,
+      lat: 52.2,
+      lon: 21,
+    });
+    const [op] = await core.exportOpsSince();
+    await core.hideMyReport(report.id);
+    expect(await core.db.outbox.count()).toBe(1);
+    expect(await readMyReports(core.db, core.deviceId)).toMatchObject([
+      { id: report.id, hidden: true, progress: 'queued', statusAt: now },
+    ]);
+
+    now += 60_000;
+    await core.applyOps([], 'net', [op!.opId]);
+    const sentAt = now;
+    now += 60_000;
+    await core.applyOps([op!], 'net', [op!.opId]);
+    const reopened = new DataCore(core.db);
+    await reopened.init();
+    expect(await readMyReports(reopened.db, reopened.deviceId)).toMatchObject([
+      { id: report.id, hidden: true, progress: 'sent', statusAt: sentAt },
+    ]);
   });
 
   it('a report about a resource also updates its status', async () => {

@@ -50,6 +50,7 @@ import {
   type VoteKind,
 } from '@sosok/shared';
 import { ulid } from 'ulid';
+import { hideReport, readMyReportStates, saveReportTransitions } from './myReports.js';
 import { type OpSource, type RecordRow, SosokDB } from './db.js';
 
 /** Keep this many recent conflicts for the demo screen. */
@@ -195,10 +196,14 @@ export class DataCore {
    * channel can deliver duplicates. Ops from anywhere but the server go to
    * the outbox, so a phone acting as a courier forwards them to HQ.
    */
-  async applyOps(ops: readonly Op[], source: OpSource): Promise<ApplyResult> {
+  async applyOps(
+    ops: readonly Op[],
+    source: OpSource,
+    acknowledged: readonly string[] = [],
+  ): Promise<ApplyResult> {
     await this.init();
     const result: ApplyResult = { added: 0, duplicates: 0, rejected: 0, conflicts: [] };
-    if (ops.length === 0) return result;
+    if (ops.length === 0 && acknowledged.length === 0) return result;
     const db = this.db;
     const now = this.now();
 
@@ -208,7 +213,19 @@ export class DataCore {
       const known = await db.oplog.bulkGet(unique.map((op) => op.opId));
       const fresh = unique.filter((_, i) => !known[i]);
       result.duplicates += unique.length - fresh.length;
-      if (fresh.length === 0) return;
+      const trackProgress =
+        acknowledged.length > 0 ||
+        fresh.some(
+          (op) => op.entity === 'report' || op.entity === 'incident' || op.entity === 'task',
+        );
+      const before = trackProgress ? await readMyReportStates(db, this.deviceId) : [];
+      if (acknowledged.length > 0) await db.outbox.bulkDelete([...acknowledged]);
+      if (fresh.length === 0) {
+        if (trackProgress) {
+          await saveReportTransitions(db, before, await readMyReportStates(db, this.deviceId), now);
+        }
+        return;
+      }
 
       await db.oplog.bulkAdd(fresh.map((op) => ({ ...op, receivedAt: now, source })));
       if (source !== 'net') {
@@ -232,6 +249,9 @@ export class DataCore {
       const rows = [...records.values()].filter((r): r is RecordRow => r !== undefined);
       await db.records.bulkPut(rows);
       await this.projectRecords(rows);
+      if (trackProgress) {
+        await saveReportTransitions(db, before, await readMyReportStates(db, this.deviceId), now);
+      }
 
       if (result.conflicts.length > 0) {
         await db.conflicts.bulkAdd(result.conflicts.map((c) => ({ ...c, at: now })));
@@ -249,6 +269,11 @@ export class DataCore {
     });
     if (result.added > 0) for (const l of this.listeners) l(result, source);
     return result;
+  }
+
+  async hideMyReport(reportId: string): Promise<void> {
+    await this.init();
+    await hideReport(this.db, this.deviceId, reportId);
   }
 
   /** Re-materialise entity tables from records (and resource bases). */

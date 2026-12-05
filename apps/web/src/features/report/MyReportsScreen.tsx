@@ -1,10 +1,11 @@
-import { CircleCheck, Inbox, Plus } from 'lucide-react';
+import { CircleCheck, Inbox, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
-import { useMyReports, useSyncStatus, type MyReport } from '@/api';
+import { hideMyReport, useMyReports, useSyncStatus, type MyReport } from '@/api';
 import { cn } from '@/ui/cn';
 import { CATEGORY_ICONS } from '@/ui/icons';
+import { toast } from '@/ui/toast';
 import { formatAgo, useNow } from '@/ui/time';
 import { NoNetworkPanel } from './NoNetworkPanel';
 import { PROGRESS_STEPS, progressIndex } from './progress';
@@ -24,7 +25,7 @@ const DOT: Record<MyReport['progress'], string> = {
  */
 export function MyReportsScreen({ basePath = '' }: { basePath?: string }) {
   const { t } = useTranslation();
-  const reports = useMyReports();
+  const reports = useMyReports().filter((report) => !report.hidden);
   const { online } = useSyncStatus();
   const [params, setParams] = useSearchParams();
   const [waiting, setWaiting] = useState(false);
@@ -89,12 +90,12 @@ function ReportItem({ item, highlight }: { item: MyReport; highlight: boolean })
   const current = progressIndex(progress);
   const sos = report.severity === 3;
   return (
-    <article className={cn(highlight && 'bg-surface-2')}>
+    <article className={cn('relative', highlight && 'bg-surface-2')}>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex w-full items-start gap-3 px-4 py-3 text-left"
+        className="flex w-full items-start gap-3 py-3 pr-14 pl-4 text-left"
       >
         <span
           className={cn(
@@ -110,7 +111,7 @@ function ReportItem({ item, highlight }: { item: MyReport; highlight: boolean })
               {t(`category.${report.category}`)}
             </span>
             <span className="shrink-0 text-xs text-muted">
-              {formatAgo(item.createdAt, now, i18n.language)}
+              {formatAgo(item.statusAt, now, i18n.language)}
             </span>
           </span>
           <span className="mt-0.5 flex items-center gap-2 text-sm">
@@ -119,6 +120,16 @@ function ReportItem({ item, highlight }: { item: MyReport; highlight: boolean })
           </span>
           {report.text && <span className="mt-1 block text-sm text-muted">{report.text}</span>}
         </span>
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          void hideMyReport(report.id).catch(() => toast('common.saveFailed', 'warning'))
+        }
+        aria-label={t('myReports.hide', { category: t(`category.${report.category}`) })}
+        className="absolute top-2 right-2 flex size-10 items-center justify-center rounded-full text-muted hover:bg-surface-2"
+      >
+        <X aria-hidden size={18} />
       </button>
       {open && (
         <ol aria-label={t('progress.label')} className="flex flex-col gap-1 px-4 pb-3 pl-[4.25rem]">

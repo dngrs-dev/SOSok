@@ -14,6 +14,8 @@ export interface UiMyReport {
   progress: UiReportProgress;
   /** Epoch ms the report was created (from its HLC). */
   createdAt: number;
+  statusAt: number;
+  hidden: boolean;
 }
 
 export interface UiSyncStatus {
@@ -30,16 +32,27 @@ export function toUiProgress(progress: ReportProgress): UiReportProgress {
 }
 
 export function toUiMyReport(
-  item: Report & { progress: ReportProgress; incidentId?: string },
+  item: Report & {
+    progress: ReportProgress;
+    incidentId?: string;
+    statusAt?: number;
+    hidden?: boolean;
+  },
 ): UiMyReport {
-  const { progress, incidentId: _incidentId, ...report } = item;
+  const { progress, incidentId: _incidentId, statusAt, hidden = false, ...report } = item;
   let createdAt = 0;
   try {
     createdAt = parseHlc(report.createdHlc).wall;
   } catch {
     // Malformed HLCs never pass validation; keep 0 just in case.
   }
-  return { report, progress: toUiProgress(progress), createdAt };
+  return {
+    report,
+    progress: toUiProgress(progress),
+    createdAt,
+    statusAt: statusAt ?? createdAt,
+    hidden,
+  };
 }
 
 export function toUiSyncStatus(status: SyncStatus): UiSyncStatus {

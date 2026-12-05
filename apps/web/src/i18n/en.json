@@ -144,7 +144,8 @@
     "newReport": "Report a problem",
     "savedQueued": "Saved on your phone. We will send it when there is internet.",
     "savedSent": "Sent to HQ.",
-    "emptyHint": "When you report something, you will see here what happens with it."
+    "emptyHint": "When you report something, you will see here what happens with it.",
+    "hide": "Hide {{category}} on this device"
   },
   "progress": {
     "label": "Report stages",

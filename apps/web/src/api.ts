@@ -48,6 +48,7 @@ export type {
   Task,
   TaskState,
 } from '@sosok/shared';
+export { hideMyReport } from './data';
 export type { NewReport };
 export type ReportProgress = UiReportProgress;
 export type MyReport = UiMyReport;

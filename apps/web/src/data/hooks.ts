@@ -10,10 +10,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useSyncExternalStore } from 'react';
 import {
   type Incident,
-  isPhotoOp,
   type Report,
-  type ReportProgress,
-  reportProgress,
   type Resource,
   type ResourceType,
   type Task,
@@ -21,6 +18,7 @@ import {
 import { type CounterMerge, counterMerges, counterOpIds } from './counters.js';
 import type { BroadcastRow, ConflictRow } from './db.js';
 import { core, syncEngine } from './instance.js';
+import { readMyReports } from './myReports.js';
 import type { SyncStatus } from './sync.js';
 
 /** Resources, optionally filtered by type (map filters "Woda", "Prąd"…). */
@@ -54,48 +52,13 @@ export function useReports(): Report[] | undefined {
   );
 }
 
-export interface MyReport extends Report {
-  progress: ReportProgress;
-  incidentId?: string;
-}
-
 /** Reports created on this device with their progress, newest first. */
-export function useMyReports(): MyReport[] | undefined {
+export function useMyReports() {
   return useLiveQuery(() =>
     core.liveQuery(async (db) => {
       const me = await core.liveDeviceId();
       if (!me) return [];
-      const mine = await db.reports.where('deviceId').equals(me).toArray();
-      if (mine.length === 0) return [];
-      const reportIds = new Set(mine.map((r) => r.id));
-      const queuedOps = await db.outbox.toCollection().primaryKeys();
-      const queuedOplog = await db.oplog.bulkGet(queuedOps);
-      const queuedReports = new Set(
-        queuedOplog.filter((o) => o?.entity === 'report' && !isPhotoOp(o)).map((o) => o!.entityId),
-      );
-      const incidents = await db.incidents.toArray();
-      const incidentOf = new Map<string, Incident>();
-      for (const inc of incidents) {
-        for (const id of inc.reportIds) if (reportIds.has(id)) incidentOf.set(id, inc);
-      }
-      const incidentIds = [...new Set([...incidentOf.values()].map((i) => i.id))];
-      const tasks = incidentIds.length
-        ? await db.tasks.where('incidentId').anyOf(incidentIds).toArray()
-        : [];
-      return mine
-        .sort((a, b) => (a.createdHlc < b.createdHlc ? 1 : -1))
-        .map((r) => {
-          const incident = incidentOf.get(r.id);
-          return {
-            ...r,
-            incidentId: incident?.id,
-            progress: reportProgress({
-              queued: queuedReports.has(r.id),
-              incident,
-              tasks: incident ? tasks.filter((t) => t.incidentId === incident.id) : [],
-            }),
-          };
-        });
+      return readMyReports(db, me);
     }),
   );
 }

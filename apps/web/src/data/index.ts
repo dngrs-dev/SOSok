@@ -24,6 +24,7 @@ export type { Connection, SyncStatus } from './sync.js';
 import { core } from './instance.js';
 
 // Convenience bindings so components can import actions directly.
+export const hideMyReport = core.hideMyReport.bind(core);
 export const submitReport = core.submitReport.bind(core);
 export const updateResourceStatus = core.updateResourceStatus.bind(core);
 export const changeOccupancy = core.changeOccupancy.bind(core);

@@ -146,7 +146,8 @@
     "newReport": "Zgłoś problem",
     "savedQueued": "Zapisane w telefonie. Wyślemy, gdy będzie internet.",
     "savedSent": "Wysłane do sztabu.",
-    "emptyHint": "Gdy coś zgłosisz, zobaczysz tu, co się z tym dzieje."
+    "emptyHint": "Gdy coś zgłosisz, zobaczysz tu, co się z tym dzieje.",
+    "hide": "Ukryj zgłoszenie {{category}} na tym urządzeniu"
   },
   "progress": {
     "label": "Etapy zgłoszenia",
