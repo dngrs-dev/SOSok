@@ -39,7 +39,7 @@ Signature policy: once a device has sent its `publicKey`, every op it authors mu
 
 ## Extension points for other modules
 
-**Verification worker (M3).** `buildApp` starts it (option `verificationWorker: { debounceMs, intervalMs } | false`). It recomputes incidents 300 ms after ops arrive from any channel and every 60 s for time decay. It ignores the incident ops it wrote itself, so it never loops. `app.verification` is its data source:
+**Verification worker (M3).** `buildApp` starts it (option `verificationWorker: { debounceMs, intervalMs } | false`). It recomputes incidents 300 ms after ops arrive from any channel and every 5 min for time decay. It ignores the incident ops it wrote itself, so it never loops. Credibility and priority are stored to two decimals, so decay does not send every incident to every phone on each run. `app.verification` is its data source:
 
 - `read()` → the `verifyIncidents` input without `now`. Resources are the OSM points from `poi.geojson` (option `poiPath`, default `<STATIC_DIR>/data/poi.geojson`) with all received ops layered on top. Reviews, volunteer confirmations and author reputation come from `verificationSignals` in `@sosok/shared`, the same function the dashboard uses offline.
 - `replaceIncidents(incidents)` writes only the fields that changed, as HQ-signed ops, so incidents sync to every phone. It never overwrites a staff decision.

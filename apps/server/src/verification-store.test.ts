@@ -88,7 +88,11 @@ describe('createVerificationStore', () => {
     vs.replaceIncidents([incident('i1', ['r1'])]); // no change, no op
     expect(app.store.countOps()).toBe(after);
 
-    vs.replaceIncidents([incident('i1', ['r1'], { credibility: 0.8, status: 'confirmed' })]);
+    // Decay below 0.01 is not worth an op to every phone.
+    vs.replaceIncidents([incident('i1', ['r1'], { credibility: 0.6004 })]);
+    expect(app.store.countOps()).toBe(after);
+
+    vs.replaceIncidents([incident('i1', ['r1'], { credibility: 0.8004, status: 'confirmed' })]);
     expect(app.store.countOps()).toBe(after + 1);
     const ops = app.store.opsSince(after, 10).ops;
     expect(ops[0]).toMatchObject({
