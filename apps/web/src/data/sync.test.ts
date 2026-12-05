@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '@sosok/server/app';
 import { projectResource, type Resource } from '@sosok/shared';
 import { DataCore } from './core.js';
@@ -167,5 +167,39 @@ describe('broadcasts', () => {
     const forged = { ...real, id: 'forged', payload: 'Ewakuacja! (fake)' };
     expect(await a.core.importBroadcast(forged, 'sound')).toBe('rejected');
     expect(await a.core.importBroadcast({ junk: true }, 'sound')).toBe('rejected');
+  });
+});
+
+describe('live updates', () => {
+  it('syncs when the server hints at new ops', async () => {
+    app = await buildApp();
+    cleanup.push(() => app.close());
+    const listeners = new Map<string, (e: { data: string }) => void>();
+    let opened = 0;
+    const core = new DataCore(new SosokDB(`sync-${++n}`));
+    const engine = new SyncEngine(core, {
+      fetch: fetchViaApp,
+      intervalMs: 60_000,
+      eventSource: () => {
+        opened += 1;
+        return { addEventListener: (t, l) => listeners.set(t, l), close: () => undefined };
+      },
+    });
+    cleanup.push(async () => {
+      engine.stop();
+      await core.db.delete();
+    });
+    engine.start();
+    await engine.syncNow();
+    expect(opened).toBe(1);
+
+    const other = phone();
+    await other.core.submitReport({ category: 'fire', severity: 2, lat: 52.2, lon: 21 });
+    await other.engine.syncNow();
+
+    expect(await core.db.reports.count()).toBe(0);
+    // No explicit sync: the SSE hint alone must pull the new report.
+    listeners.get('ops')!({ data: JSON.stringify({ cursor: app.store.maxSeq() }) });
+    await vi.waitFor(async () => expect(await core.db.reports.count()).toBe(1));
   });
 });

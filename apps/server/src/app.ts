@@ -22,6 +22,7 @@ import {
   type SyncResponse,
   verifyOp,
 } from '@sosok/shared';
+import { registerEvents } from './events.js';
 import { Hq } from './hq.js';
 import { OpStore } from './store.js';
 
@@ -83,7 +84,12 @@ function checkSignatures(store: OpStore, ops: Op[]) {
 }
 
 export async function buildApp(options: AppOptions = {}): Promise<FastifyInstance> {
-  const app = Fastify({ logger: options.logger ?? false, bodyLimit: BODY_LIMIT });
+  const app = Fastify({
+    logger: options.logger ?? false,
+    bodyLimit: BODY_LIMIT,
+    // SSE streams never end on their own; close them on shutdown.
+    forceCloseConnections: true,
+  });
   const store = new OpStore(options.dbPath ?? ':memory:');
   app.decorate('store', store);
   app.decorate('hq', new Hq(store, options.hqSeed));
@@ -158,6 +164,8 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     request.log.info({ seq: broadcast.seq, kind: broadcast.kind }, 'broadcast created');
     return reply.code(201).send(broadcast);
   });
+
+  registerEvents(app);
 
   const staticDir = options.staticDir && resolve(options.staticDir);
   if (staticDir && existsSync(staticDir)) {

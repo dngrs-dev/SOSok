@@ -79,10 +79,12 @@ export interface OpsPage {
 }
 
 export type OpsAddedListener = (ops: Op[]) => void;
+export type BroadcastListener = (broadcast: Broadcast) => void;
 
 export class OpStore {
   readonly db: Database.Database;
   private readonly listeners = new Set<OpsAddedListener>();
+  private readonly broadcastListeners = new Set<BroadcastListener>();
 
   constructor(path = ':memory:') {
     this.db = new Database(path);
@@ -99,6 +101,11 @@ export class OpStore {
   onOpsAdded(listener: OpsAddedListener): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  onBroadcastAdded(listener: BroadcastListener): () => void {
+    this.broadcastListeners.add(listener);
+    return () => this.broadcastListeners.delete(listener);
   }
 
   /**
@@ -245,7 +252,7 @@ export class OpStore {
    * cover it; both happen in one transaction.
    */
   addBroadcast(build: (seq: number) => Broadcast, now = Date.now()): Broadcast {
-    return this.db.transaction(() => {
+    const broadcast = this.db.transaction(() => {
       const row = this.db.prepare('SELECT MAX(seq) AS seq FROM broadcasts').get() as {
         seq: number | null;
       };
@@ -257,6 +264,8 @@ export class OpStore {
         .run(b.seq, b.id, b.kind, JSON.stringify(b.payload ?? null), b.sig, now);
       return b;
     })();
+    for (const listener of this.broadcastListeners) listener(broadcast);
+    return broadcast;
   }
 
   broadcastsSince(seq: number): Broadcast[] {

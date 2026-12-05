@@ -40,6 +40,19 @@ export interface SyncEngineOptions {
   gzipThreshold?: number;
   /** Max round trips per sync run (guards against endless paging). */
   maxRounds?: number;
+  /**
+   * Listen to `/api/events` (SSE) and sync as soon as the server has news.
+   * Turn off in battery saver mode. Default: on where EventSource exists.
+   */
+  live?: boolean;
+  /** EventSource constructor (injectable for tests). */
+  eventSource?: (url: string) => LiveSource;
+}
+
+/** The subset of `EventSource` the engine uses. */
+export interface LiveSource {
+  addEventListener(type: string, listener: (event: { data: string }) => void): void;
+  close(): void;
 }
 
 type Listener = (status: SyncStatus) => void;
@@ -60,7 +73,11 @@ export class SyncEngine {
   private running?: Promise<void>;
   private failures = 0;
   private started = false;
-  private readonly opts: Required<Omit<SyncEngineOptions, 'fetch'>> & { fetch: typeof fetch };
+  private live?: LiveSource;
+  private readonly opts: Required<Omit<SyncEngineOptions, 'fetch' | 'eventSource'>> & {
+    fetch: typeof fetch;
+    eventSource?: (url: string) => LiveSource;
+  };
 
   constructor(
     private readonly core: DataCore,
@@ -72,6 +89,10 @@ export class SyncEngine {
       fetch: options.fetch ?? ((...args) => globalThis.fetch(...args)),
       gzipThreshold: options.gzipThreshold ?? 1024,
       maxRounds: options.maxRounds ?? 50,
+      live: options.live ?? true,
+      eventSource:
+        options.eventSource ??
+        (typeof EventSource !== 'undefined' ? (url) => new EventSource(url) : undefined),
     };
   }
 
@@ -109,6 +130,7 @@ export class SyncEngine {
   stop(): void {
     this.started = false;
     clearTimeout(this.timer);
+    this.closeLive();
     if (typeof window !== 'undefined') {
       window.removeEventListener('online', this.onOnline);
       window.removeEventListener('offline', this.onOffline);
@@ -121,8 +143,38 @@ export class SyncEngine {
   };
 
   private readonly onOffline = () => {
+    this.closeLive();
     this.setStatus({ connection: 'offline' });
   };
+
+  /** Turn live (SSE) updates on/off, e.g. off in battery saver mode. */
+  setLive(enabled: boolean): void {
+    this.opts.live = enabled;
+    if (!enabled) this.closeLive();
+    else if (this.started && this.status.connection !== 'offline') this.openLive();
+  }
+
+  private openLive(): void {
+    if (this.live || !this.started || !this.opts.live || !this.opts.eventSource) return;
+    const source = this.opts.eventSource(`${this.opts.baseUrl}/api/events`);
+    const onHint = (event: { data: string }) => {
+      void (async () => {
+        const { cursor } = JSON.parse(event.data) as { cursor?: number };
+        const local = (await this.core.db.getMeta<number>(META_CURSOR)) ?? 0;
+        if (cursor === undefined || cursor > local) void this.syncNow();
+      })().catch(() => undefined);
+    };
+    source.addEventListener('ops', onHint);
+    source.addEventListener('broadcast', onHint);
+    // EventSource reconnects by itself; repeated errors just mean offline.
+    source.addEventListener('error', () => undefined);
+    this.live = source;
+  }
+
+  private closeLive(): void {
+    this.live?.close();
+    this.live = undefined;
+  }
 
   private schedule(ms: number): void {
     clearTimeout(this.timer);
@@ -171,6 +223,7 @@ export class SyncEngine {
       const lastSyncAt = Date.now();
       await this.core.db.setMeta(META_LAST_SYNC, lastSyncAt);
       this.setStatus({ connection: 'online', lastSyncAt, lastError: undefined });
+      this.openLive();
       this.schedule(this.opts.intervalMs);
     } catch (err) {
       this.failures += 1;
