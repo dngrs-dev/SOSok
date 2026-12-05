@@ -55,7 +55,7 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 function deviceEvidence(count: number): number {
-  if (count < 4) return [0, 0.35, 0.6, 0.8][count];
+  if (count < 4) return [0, 0.35, 0.6, 0.8][count] ?? 0;
   return 0.8 + 0.1 * (1 - 0.5 ** (count - 3));
 }
 

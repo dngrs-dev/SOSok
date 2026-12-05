@@ -19,7 +19,7 @@ export function limitReports(reports: readonly Report[]): {
     const windows = isUrgent ? urgent : regular;
     const window = windows.get(report.deviceId) ?? [];
     const time = reportTime(report);
-    while (window.length > 0 && window[0] <= time - WINDOW_MS) window.shift();
+    while (window.length > 0 && (window[0] ?? Infinity) <= time - WINDOW_MS) window.shift();
 
     if (window.length >= (isUrgent ? 3 : 8)) {
       limited.push(report);

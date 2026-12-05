@@ -37,7 +37,7 @@ export function createMokotowScenario(now: number, seed = 2026): {
 
   for (let site = 0; site < 30; site += 1) {
     const isSos = site < 3;
-    const category = isSos ? (site === 1 ? "sos_trapped" : "sos_medical") : CATEGORIES[site % CATEGORIES.length];
+    const category = isSos ? (site === 1 ? "sos_trapped" : "sos_medical") : CATEGORIES[site % CATEGORIES.length]!;
     const count = isSos ? 1 : site < 5 ? 8 : 7;
     const center = { lat: 52.184 + Math.floor(site / 6) * 0.006, lon: 20.999 + (site % 6) * 0.009 };
 

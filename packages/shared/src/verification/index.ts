@@ -69,7 +69,7 @@ export function verifyIncidents(input: VerificationInput): VerificationResult {
   const breakdowns = new Map<string, ScoreBreakdown>();
 
   const incidents = clusters.map((cluster, index): Incident => {
-    const id = ids[index];
+    const id = ids[index] ?? cluster.id;
     const { credibility, status, breakdown } = scoreIncident(cluster, {
       now: input.now,
       histories: input.histories,

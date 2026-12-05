@@ -70,7 +70,7 @@ function compatibleText(a: Report, b: Report): boolean {
 }
 
 function centroid(reports: readonly Report[]): GeoPoint {
-  const origin = reports[0].lon;
+  const origin = reports[0]?.lon ?? 0;
   let lat = 0;
   let lonOffset = 0;
   for (const report of reports) {

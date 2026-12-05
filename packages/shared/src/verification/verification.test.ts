@@ -35,7 +35,7 @@ describe("clustering", () => {
       ["a", "b"], ["c"], ["d"], ["e"],
     ]);
     expect(clusterReports([...reports].reverse())).toEqual(clustered);
-    expect(distanceMeters(reports[0], reports[1])).toBeLessThan(150);
+    expect(distanceMeters(reports[0]!, reports[1]!)).toBeLessThan(150);
   });
 
   it("uses a 400 m radius for floods and a 30 minute window outside infrastructure", () => {
@@ -67,14 +67,14 @@ describe("clustering", () => {
     expect(reportTime(first)).toBe(NOW);
     expect(reportTime(invalid)).toBeNaN();
     expect(orderedReports([first, nearby, first, invalid, report("d", { lat: 100 })])).toEqual([first, nearby]);
-    expect(Math.abs(clusterReports([first, nearby])[0].lon)).toBeCloseTo(180, 5);
+    expect(Math.abs(clusterReports([first, nearby])[0]!.lon)).toBeCloseTo(180, 5);
   });
 });
 
 describe("scoring", () => {
   it("treats multiple reports by one device as one source and uses the exact thresholds", () => {
     const repeated = report("b", { deviceId: "device-a" });
-    const [cluster] = clusterReports([report("a"), repeated, report("c")]);
+    const cluster = clusterReports([report("a"), repeated, report("c")])[0]!;
     const result = scoreIncident(cluster, { now: NOW });
     expect(result.credibility).toBe(0.6);
     expect(result.breakdown.independentDevices).toBe(2);
@@ -82,11 +82,11 @@ describe("scoring", () => {
     expect(statusForCredibility(0.3)).toBe("probable");
     expect(statusForCredibility(0.7)).toBe("probable");
     expect(statusForCredibility(0.701)).toBe("confirmed");
-    expect(scoreIncident(clusterReports([report("a"), report("b"), report("c")])[0], { now: NOW }).credibility).toBe(0.8);
+    expect(scoreIncident(clusterReports([report("a"), report("b"), report("c")])[0]!, { now: NOW }).credibility).toBe(0.8);
   });
 
   it("explains location, reputation, photo, votes and time decay", () => {
-    const [cluster] = clusterReports([report("a", { photoThumb: "fixture" })]);
+    const cluster = clusterReports([report("a", { photoThumb: "fixture" })])[0]!;
     const result = scoreIncident(cluster, {
       now: NOW + 360 * MINUTE,
       histories: new Map([["device-a", { confirmed: 5, reviewed: 5 }]]),
@@ -102,7 +102,7 @@ describe("scoring", () => {
   });
 
   it("honours volunteer confirmation and authoritative staff decisions", () => {
-    const [cluster] = clusterReports([report("a")]);
+    const cluster = clusterReports([report("a")])[0]!;
     expect(scoreIncident(cluster, { now: NOW, volunteerConfirmed: true }))
       .toMatchObject({ credibility: 1, status: "confirmed" });
     expect(scoreIncident(cluster, { now: NOW, volunteerConfirmed: true, review: "false_alarm" }))
@@ -111,7 +111,7 @@ describe("scoring", () => {
   });
 
   it("uses severity, credibility and recorded nearby occupancy for priority", () => {
-    const [cluster] = clusterReports([report("a")]);
+    const cluster = clusterReports([report("a")])[0]!;
     const shelter: Resource = {
       id: "shelter", type: "shelter", name: "Shelter", lat: cluster.lat, lon: cluster.lon,
       status: "ok", statusConfirmedAt: NOW, confirmations: [], occupancy: 10, source: "staff",
@@ -124,21 +124,21 @@ describe("scoring", () => {
     const reports = Array.from({ length: 10 }, (_, index) => report("r" + index, { deviceId: "noisy" }));
     const urgent = report("sos", { deviceId: "noisy", category: "sos_medical", severity: 3 });
     const later = report("later", { deviceId: "noisy", createdHlc: [NOW + 10 * MINUTE, 0, "noisy"].join(":") });
-    const limited = limitReports([...reports, urgent, later, reports[0]]);
+    const limited = limitReports([...reports, urgent, later, reports[0]!]);
     expect(limited.limited).toHaveLength(2);
     expect(limited.accepted).toContain(urgent);
     expect(limited.accepted).toContain(later);
     expect(limited.spammedDevices.has("noisy")).toBe(true);
     const result = verifyIncidents({ reports, now: NOW });
-    expect(result.incidents[0].status).toBe("unverified");
-    expect(result.breakdowns.get(result.incidents[0].id)?.spam).toBe(-0.25);
+    expect(result.incidents[0]!.status).toBe("unverified");
+    expect(result.breakdowns.get(result.incidents[0]!.id)?.spam).toBe(-0.25);
   });
 });
 
 describe("verification workflow", () => {
   it("keeps an incident ID and manual review when an earlier report syncs late", () => {
     const first = verifyIncidents({ reports: [report("later")], now: NOW });
-    const id = first.incidents[0].id;
+    const id = first.incidents[0]!.id;
     const earlier = report("earlier", { createdHlc: [NOW - MINUTE, 0, "earlier"].join(":") });
     const after = verifyIncidents({
       reports: [earlier, report("later")],
@@ -160,5 +160,15 @@ describe("verification workflow", () => {
     const fakeCases = result.incidents.filter((incident) => incident.reportIds.some((id) => scenario.fakeReportIds.includes(id)));
     expect(fakeCases).toHaveLength(6);
     expect(fakeCases.every((incident) => incident.status === "unverified")).toBe(true);
+  });
+});
+
+describe("Mokotów scenario", () => {
+  it("produces reports that pass op validation", async () => {
+    const { reportOp, validateOp } = await import("../index.js");
+    const { reports } = createMokotowScenario(NOW);
+    const ctx = (deviceId: string) => ({ deviceId, nextHlc: () => reports.find((r) => r.deviceId === deviceId)!.createdHlc });
+    const invalid = reports.map((r) => validateOp(reportOp(ctx(r.deviceId), r))).filter((reason) => reason !== null);
+    expect(invalid).toEqual([]);
   });
 });
