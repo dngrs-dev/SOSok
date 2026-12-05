@@ -20,9 +20,11 @@ import {
   useResources,
   useTasks,
 } from '@/data';
+import { useEffectiveTheme } from '@/ui/settings';
 import { buildStyle } from '@/features/map/mapStyle';
 import {
   loadStaffToken,
+  StaffAuthError,
   playLatestBroadcast,
   publishStaffBroadcast,
   replayScenario,
@@ -106,6 +108,7 @@ function useStaffKey(token: string): { required: boolean; staff: boolean } | und
 
 export function StaffScreen() {
   const { i18n } = useTranslation();
+  const theme = useEffectiveTheme();
   const language = staffLanguage(i18n.language);
   const t = staffMessages[language];
   const reports = useReports();
@@ -142,7 +145,7 @@ export function StaffScreen() {
     [reports, resources, incidents, tasks, now, serverBreakdowns, demoSignals],
   );
   const volunteers = useMemo(() => knownVolunteers(tasks ?? [], t.volunteer), [tasks, t]);
-  const mapStyle = useMemo(() => buildStyle('dark', language, EMPTY, EMPTY), [language]);
+  const mapStyle = useMemo(() => buildStyle(theme, language, EMPTY, EMPTY), [language, theme]);
   const demo = import.meta.env.DEV || new URLSearchParams(window.location.search).has('demo');
 
   /** A locally computed incident must exist on the server before staff act on it. */
@@ -162,7 +165,9 @@ export function StaffScreen() {
       local={view.local && (reports?.length ?? 0) > 0}
       staffToken={token}
       keyMissing={!!key?.required && !key.staff}
-      onSaveToken={(next) => {
+      onSaveToken={async (next) => {
+        const response = await fetch(apiUrl('/api/staff'), { headers: { 'x-staff-token': next } });
+        if (!response.ok || !(await response.json()).staff) throw new StaffAuthError();
         saveStaffToken(next);
         setToken(next);
       }}

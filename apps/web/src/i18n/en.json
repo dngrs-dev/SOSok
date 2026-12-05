@@ -333,7 +333,7 @@
     "error": "Action failed. Try again.",
     "anyVolunteer": "Any volunteer",
     "volunteer": "Volunteer",
-    "unauthorized": "Staff token required. Enter it in the announcement form.",
+    "unauthorized": "Check the staff key and try again.",
     "localMode": "No server result: incidents computed on this computer.",
     "tabs": {
       "label": "HQ views",
@@ -346,6 +346,16 @@
       "missing": "This computer has no staff key. Decisions and tasks stay here until you enter it.",
       "label": "Staff key",
       "save": "Save key"
+    },
+    "map": {
+      "layers": "Map layers",
+      "status": "Incident status",
+      "all": "All statuses",
+      "inProgress": "Response in progress",
+      "hidden": "Incident hidden by filters",
+      "show": "Show on map",
+      "reviewSaved": "Saved on this device",
+      "openPhoto": "Enlarge photo"
     }
   },
   "error": {

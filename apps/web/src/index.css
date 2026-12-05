@@ -10,7 +10,6 @@
  *   buttons: white on #2563eb (5.2), white on #d70015 (5.4)
  * Status fills always carry black text (>= 7:1) and an icon + label.
  */
-:root,
 [data-theme='dark'] {
   color-scheme: dark;
   --sos-bg: #000000;
@@ -36,7 +35,7 @@
   --sos-scrim: rgb(0 0 0 / 0.55);
 }
 
-[data-theme='light'] {
+:root:not([data-theme='dark']) {
   color-scheme: light;
   --sos-bg: #f2f2f7;
   --sos-surface: #ffffff;

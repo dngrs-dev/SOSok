@@ -335,7 +335,7 @@
     "error": "Operacja się nie powiodła. Spróbuj ponownie.",
     "anyVolunteer": "Dowolny wolontariusz",
     "volunteer": "Wolontariusz",
-    "unauthorized": "Wymagany token sztabu. Wpisz go w formularzu komunikatu.",
+    "unauthorized": "Sprawdź klucz sztabu i spróbuj ponownie.",
     "localMode": "Brak wyniku z serwera: zdarzenia policzone na tym komputerze.",
     "tabs": {
       "label": "Widoki sztabu",
@@ -348,6 +348,16 @@
       "missing": "Ten komputer nie ma klucza sztabu. Decyzje i zadania zostaną tylko tutaj, dopóki go nie wpiszesz.",
       "label": "Klucz sztabu",
       "save": "Zapisz klucz"
+    },
+    "map": {
+      "layers": "Warstwy mapy",
+      "status": "Status zdarzenia",
+      "all": "Wszystkie statusy",
+      "inProgress": "Pomoc w trakcie",
+      "hidden": "Zdarzenie ukryte przez filtr",
+      "show": "Pokaż na mapie",
+      "reviewSaved": "Zapisano na tym urządzeniu",
+      "openPhoto": "Powiększ zdjęcie"
     }
   },
   "error": {
