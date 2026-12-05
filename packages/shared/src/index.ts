@@ -8,3 +8,4 @@ export * from './validate.js';
 export * from './sync.js';
 export * from './crypto.js';
 export * from './progress.js';
+export * from './explain.js';
