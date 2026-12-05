@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { StyleSpecification } from 'maplibre-gl';
 import {
   type Broadcast,
@@ -10,10 +10,17 @@ import {
   type Task,
   type VerificationResult,
   reportTime,
+  reportProgress,
+  INCIDENT_STATUSES,
+  RESOURCE_TYPES,
+  type ResourceType,
+  type IncidentStatus,
 } from '@sosok/shared';
 import { StaffAuthError } from './actions.js';
 import { staffMessages, type StaffLanguage } from './i18n.js';
-import { StaffMap } from './StaffMap.js';
+import { useTranslation } from 'react-i18next';
+import { StaffMap, INCIDENT_COLORS } from './StaffMap.js';
+import { volunteerName } from './model';
 import './staff.css';
 
 export interface StaffDashboardProps {
@@ -28,13 +35,24 @@ export interface StaffDashboardProps {
   local?: boolean;
   /** Remembered staff token for the broadcast form. */
   staffToken?: string;
+  /** The server needs a staff key and this laptop does not have a working one. */
+  keyMissing?: boolean;
+  onSaveToken?(token: string): Promise<void> | void;
   onReview(incident: Incident, status: IncidentReview): void | Promise<void>;
   /** `deviceId` undefined: any volunteer may take the task. */
   onAssign(incident: Incident, deviceId: string | undefined, title: string): void | Promise<void>;
   onBroadcast?(kind: Broadcast['kind'], message: string, token: string): void | Promise<void>;
+  /** "Eter": play the newest announcement as sound. */
+  onPlaySound?(): void | Promise<void>;
   /** Shown only when given (dev builds or `/sztab?demo`). */
   onReplay?(): void | Promise<void>;
 }
+
+type Pane = 'queue' | 'map' | 'detail' | 'broadcast';
+type MapStatus = IncidentStatus | 'in_progress';
+const MAP_STATUSES: readonly MapStatus[] = [...INCIDENT_STATUSES, 'in_progress'];
+
+const PANES = ['queue', 'map', 'broadcast'] as const;
 
 export function StaffDashboard({
   verification,
@@ -46,14 +64,28 @@ export function StaffDashboard({
   mapStyle,
   local = false,
   staffToken = '',
+  keyMissing = false,
+  onSaveToken,
   onReview,
   onAssign,
   onBroadcast,
+  onPlaySound,
   onReplay,
 }: StaffDashboardProps) {
   const t = staffMessages[language];
+  const { t: translate } = useTranslation();
+  const [showIncidents, setShowIncidents] = useState(true);
+  const [resourceTypes, setResourceTypes] = useState<readonly ResourceType[]>(RESOURCE_TYPES);
+  const [mapStatus, setMapStatus] = useState<MapStatus | 'all'>('all');
+  const [focus, setFocus] = useState<{ lat: number; lon: number }>();
+  const [reviewed, setReviewed] = useState<string>();
+  const [photo, setPhoto] = useState<string>();
+  const photoDialog = useRef<HTMLDialogElement>(null);
+
   const [selectedId, setSelectedId] = useState<string>();
   const [heatmap, setHeatmap] = useState(false);
+  /** Phones show one pane at a time; laptops and projectors show all of them. */
+  const [pane, setPane] = useState<Pane>('queue');
   const [feedback, setFeedback] = useState<'saved' | 'error' | 'unauthorized'>();
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(Date.now);
@@ -85,6 +117,49 @@ export function StaffDashboard({
   ).length;
   const selected = incidents.find((incident) => incident.id === selectedId) ?? incidents[0];
   const incidentReports = new Map(reports.map((report) => [report.id, report]));
+  const tasksByIncident = new Map<string, Task[]>();
+  for (const task of tasks) {
+    if (!task.incidentId) continue;
+    const linked = tasksByIncident.get(task.incidentId) ?? [];
+    linked.push(task);
+    tasksByIncident.set(task.incidentId, linked);
+  }
+  function statusOf(incident: Incident): MapStatus {
+    if (incident.status === 'false_alarm') return incident.status;
+    const progress = reportProgress({
+      queued: false,
+      incident,
+      tasks: tasksByIncident.get(incident.id),
+    });
+    return progress === 'in_progress' || progress === 'resolved' ? progress : incident.status;
+  }
+  function statusLabel(status: MapStatus) {
+    return status === 'in_progress' ? t.map.inProgress : t.status[status];
+  }
+  const visibleIncidents = showIncidents
+    ? incidents.filter((incident) => mapStatus === 'all' || statusOf(incident) === mapStatus)
+    : [];
+  const visibleReportIds = new Set(visibleIncidents.flatMap((incident) => incident.reportIds));
+  const mapReports = !showIncidents
+    ? []
+    : mapStatus === 'all'
+      ? reports
+      : reports.filter((report) => visibleReportIds.has(report.id));
+  const selectedHidden = selected && !visibleIncidents.includes(selected);
+
+  function pickIncident(incident: Incident, nextPane: Pane) {
+    setSelectedId(incident.id);
+    setFocus({ lat: incident.lat, lon: incident.lon });
+    setPane(nextPane);
+  }
+
+  function review(incident: Incident, status: IncidentReview) {
+    setReviewed(undefined);
+    void act(async () => {
+      await onReview(incident, status);
+      setReviewed(incident.id);
+    });
+  }
 
   async function act(action: () => void | Promise<void>) {
     setBusy(true);
@@ -100,7 +175,7 @@ export function StaffDashboard({
   }
 
   return (
-    <main className="staff-dashboard" lang={language}>
+    <main className="staff-dashboard" lang={language} data-pane={pane}>
       <header className="staff-header">
         <h1>{t.title}</h1>
         {onReplay && (
@@ -109,6 +184,28 @@ export function StaffDashboard({
           </button>
         )}
       </header>
+      {keyMissing && onSaveToken && (
+        <form
+          className="staff-note staff-key"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const token = String(new FormData(event.currentTarget).get('token') ?? '');
+            if (token.trim()) void act(() => onSaveToken(token.trim()));
+          }}
+        >
+          <p role="alert">{t.key.missing}</p>
+          <label className="staff-key__field">
+            {t.key.label}
+            <input name="token" type="password" autoComplete="off" required />
+          </label>
+          <button className="staff-primary" disabled={busy} type="submit">
+            {t.key.save}
+          </button>
+          <p className="staff-key__feedback" role="status">
+            {feedback && t[feedback]}
+          </p>
+        </form>
+      )}
       {local && (
         <p className="staff-note" role="status">
           {t.localMode}
@@ -135,7 +232,7 @@ export function StaffDashboard({
       </dl>
 
       <div className="staff-layout">
-        <section className="staff-panel">
+        <section className="staff-panel" data-pane-section="queue">
           <h2>{t.queue}</h2>
           {incidents.length === 0 && <p>{t.emptyQueue}</p>}
           <ul className="staff-queue">
@@ -144,15 +241,15 @@ export function StaffDashboard({
                 <button
                   type="button"
                   aria-pressed={selected?.id === incident.id}
-                  onClick={() => setSelectedId(incident.id)}
+                  onClick={() => pickIncident(incident, 'map')}
                 >
                   <span className="staff-queue__top">
                     <strong>{t.category[incident.category]}</strong>
                     <span>{percent.format(incident.credibility)}</span>
                   </span>
                   <span className="staff-queue__meta">
-                    <span className="staff-status" data-status={incident.status}>
-                      {t.status[incident.status]}
+                    <span className="staff-status" data-status={statusOf(incident)}>
+                      {statusLabel(statusOf(incident))}
                     </span>
                     <span>
                       {t.reports} {number.format(incident.reportIds.length)}
@@ -171,36 +268,129 @@ export function StaffDashboard({
         </section>
 
         <div className="staff-workspace">
-          <section className="staff-panel">
+          <section className="staff-panel" data-pane-section="map">
             <div className="staff-section-header">
               <h2>{t.incidentMap}</h2>
               <button type="button" aria-pressed={heatmap} onClick={() => setHeatmap(!heatmap)}>
                 {t.heatmap}
               </button>
             </div>
+            <div className="staff-map-filters">
+              <fieldset>
+                <legend>{t.map.layers}</legend>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={showIncidents}
+                    onChange={(event) => setShowIncidents(event.target.checked)}
+                  />{' '}
+                  {t.queue}
+                </label>
+                {RESOURCE_TYPES.map((type) => (
+                  <label key={type}>
+                    <input
+                      type="checkbox"
+                      checked={resourceTypes.includes(type)}
+                      onChange={(event) => {
+                        setResourceTypes(
+                          event.target.checked
+                            ? [...resourceTypes, type]
+                            : resourceTypes.filter((value) => value !== type),
+                        );
+                      }}
+                    />{' '}
+                    {translate('resourceType.' + type)}
+                  </label>
+                ))}
+              </fieldset>
+              <label className="staff-map-status">
+                {t.map.status}
+                <select
+                  value={mapStatus}
+                  onChange={(event) => {
+                    setMapStatus(event.target.value as MapStatus | 'all');
+                    setShowIncidents(true);
+                  }}
+                >
+                  <option value="all">{t.map.all}</option>
+                  {MAP_STATUSES.map((status) => (
+                    <option key={status} value={status}>
+                      {statusLabel(status)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            {selected && (
+              <div className="staff-map-selection">
+                <span>
+                  {t.category[selected.category]} · {statusLabel(statusOf(selected))}
+                </span>
+                {selectedHidden && <span>{t.map.hidden}</span>}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (selectedHidden) {
+                      setShowIncidents(true);
+                      setMapStatus(statusOf(selected));
+                    }
+                    pickIncident(selected, 'map');
+                  }}
+                >
+                  {t.map.show}
+                </button>
+                <button type="button" className="staff-back" onClick={() => setPane('detail')}>
+                  {t.details}
+                </button>
+              </div>
+            )}
             <StaffMap
-              incidents={incidents}
-              reports={reports}
-              resources={resources}
+              incidents={visibleIncidents.map((incident) => ({
+                ...incident,
+                mapStatus: statusOf(incident),
+              }))}
+              reports={mapReports}
+              resources={resources.filter((resource) => resourceTypes.includes(resource.type))}
+              selectedId={selected?.id}
+              focus={focus}
+              visible={pane === 'map'}
               heatmap={heatmap}
-              onSelect={setSelectedId}
+              onSelect={(id) => {
+                setSelectedId(id);
+                setPane('detail');
+              }}
               label={t.incidentMap}
               unavailableLabel={t.mapUnavailable}
               style={mapStyle}
             />
+            {showIncidents && (
+              <ul className="staff-map-legend" aria-label={t.map.status}>
+                {MAP_STATUSES.filter((status) => mapStatus === 'all' || status === mapStatus).map(
+                  (status) => (
+                    <li key={status}>
+                      <span aria-hidden style={{ background: INCIDENT_COLORS[status] }} />
+                      {statusLabel(status)}
+                    </li>
+                  ),
+                )}
+              </ul>
+            )}
           </section>
 
-          <section className="staff-panel">
+          <section className="staff-panel" data-pane-section="detail">
+            <button type="button" className="staff-back" onClick={() => setPane('queue')}>
+              ‹ {t.tabs.queue}
+            </button>
             <h2>{t.details}</h2>
             {selected ? (
               <>
                 <div className="staff-section-header">
                   <h3>{t.category[selected.category]}</h3>
-                  <span className="staff-status" data-status={selected.status}>
-                    {t.status[selected.status]}
+                  <span className="staff-status" data-status={statusOf(selected)}>
+                    {statusLabel(statusOf(selected))}
                   </span>
                 </div>
-                <dl className="staff-facts">
+                <dl className="staff-facts staff-facts--summary">
                   <div>
                     <dt>{t.credibility}</dt>
                     <dd>{percent.format(selected.credibility)}</dd>
@@ -218,25 +408,33 @@ export function StaffDashboard({
                   <button
                     type="button"
                     disabled={busy || selected.status === 'resolved'}
-                    onClick={() => void act(() => onReview(selected, 'confirmed'))}
+                    className="staff-action-confirm"
+                    onClick={() => review(selected, 'confirmed')}
                   >
                     {t.confirm}
                   </button>
                   <button
                     type="button"
                     disabled={busy || selected.status === 'resolved'}
-                    onClick={() => void act(() => onReview(selected, 'false_alarm'))}
+                    className="staff-action-false"
+                    onClick={() => review(selected, 'false_alarm')}
                   >
                     {t.falseAlarm}
                   </button>
                   <button
                     type="button"
                     disabled={busy || selected.status === 'resolved'}
-                    onClick={() => void act(() => onReview(selected, 'resolved'))}
+                    className="staff-action-resolve"
+                    onClick={() => review(selected, 'resolved')}
                   >
                     {t.resolve}
                   </button>
                 </div>
+
+                <p className="staff-review-feedback" role="status">
+                  {reviewed === selected.id &&
+                    t.map.reviewSaved + ' · ' + statusLabel(statusOf(selected))}
+                </p>
 
                 {selected.status !== 'false_alarm' && selected.status !== 'resolved' && (
                   <form
@@ -291,7 +489,22 @@ export function StaffDashboard({
                           {report.deviceId}
                         </span>
                         {report.text && <p>{report.text}</p>}
-                        {report.photoThumb && <span>{t.photo}</span>}
+                        {report.photoThumb &&
+                          /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(
+                            report.photoThumb,
+                          ) && (
+                            <button
+                              type="button"
+                              className="staff-photo-thumb"
+                              aria-label={t.map.openPhoto}
+                              onClick={() => {
+                                setPhoto(report.photoThumb);
+                                photoDialog.current?.showModal();
+                              }}
+                            >
+                              <img src={report.photoThumb} alt={t.photo} loading="lazy" />
+                            </button>
+                          )}
                       </li>
                     );
                   })}
@@ -310,7 +523,10 @@ export function StaffDashboard({
                               {t.taskState[task.state]} ·{' '}
                               {volunteers.find(
                                 (volunteer) => volunteer.deviceId === task.assigneeDeviceId,
-                              )?.name ?? t.anyVolunteer}
+                              )?.name ??
+                                (task.assigneeDeviceId
+                                  ? volunteerName(task.assigneeDeviceId, t.volunteer)
+                                  : t.anyVolunteer)}
                             </span>
                           </li>
                         ))}
@@ -324,10 +540,10 @@ export function StaffDashboard({
           </section>
 
           {onBroadcast && (
-            <section className="staff-panel">
+            <section className="staff-panel" data-pane-section="broadcast">
               <h2>{t.broadcast.title}</h2>
               <form
-                className="staff-form"
+                className="staff-form staff-broadcast-form"
                 onSubmit={(event: FormEvent<HTMLFormElement>) => {
                   event.preventDefault();
                   const fields = new FormData(event.currentTarget);
@@ -346,10 +562,6 @@ export function StaffDashboard({
                   </select>
                 </label>
                 <label>
-                  {t.broadcast.text}
-                  <textarea name="message" rows={2} required />
-                </label>
-                <label>
                   {t.broadcast.token}
                   <input
                     name="token"
@@ -358,10 +570,19 @@ export function StaffDashboard({
                     defaultValue={staffToken}
                   />
                 </label>
+                <label className="staff-broadcast-message">
+                  {t.broadcast.text}
+                  <textarea name="message" rows={3} required />
+                </label>
                 <button className="staff-primary" type="submit" disabled={busy}>
                   {t.broadcast.send}
                 </button>
               </form>
+              {onPlaySound && (
+                <button type="button" disabled={busy} onClick={() => void act(onPlaySound)}>
+                  {busy ? t.broadcast.playing : t.broadcast.playSound}
+                </button>
+              )}
             </section>
           )}
           <p className="staff-feedback" aria-live="polite">
@@ -369,6 +590,30 @@ export function StaffDashboard({
           </p>
         </div>
       </div>
+
+      <dialog
+        ref={photoDialog}
+        className="staff-photo-dialog"
+        aria-label={t.photo}
+        onClose={() => setPhoto(undefined)}
+      >
+        {photo && <img src={photo} alt={t.photo} />}
+        <form method="dialog">
+          <button type="submit">{translate('common.close')}</button>
+        </form>
+      </dialog>
+      <nav className="staff-tabs" aria-label={t.tabs.label}>
+        {(onBroadcast ? PANES : PANES.filter((p) => p !== 'broadcast')).map((p) => (
+          <button
+            key={p}
+            type="button"
+            aria-pressed={pane === p || (p === 'queue' && pane === 'detail')}
+            onClick={() => setPane(p)}
+          >
+            {t.tabs[p]}
+          </button>
+        ))}
+      </nav>
     </main>
   );
 }

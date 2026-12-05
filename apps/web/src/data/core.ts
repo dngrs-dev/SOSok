@@ -17,6 +17,8 @@ import {
   type Incident,
   type IncidentStatus,
   incidentDecisionOp,
+  incidentVoteOp,
+  isStaffOnlyOp,
   mergeOp,
   type MergeConflict,
   occupancyOp,
@@ -24,6 +26,7 @@ import {
   type OpContext,
   opsMissingFor,
   type PeerVector,
+  partitionAuthorizedOps,
   partitionValidOps,
   peerVectorOf,
   projectEntity,
@@ -32,20 +35,42 @@ import {
   type Report,
   type ReportCategory,
   reportOp,
+  reportPhotoOp,
   type Resource,
   type ResourceStatus,
   resourceStatusOps,
   type Severity,
+  decodeEter,
+  type EterMessage,
   signOp,
+  signVolunteerPresence,
+  type VolunteerPresence,
   type Task,
   taskStateOps,
   verifyBroadcast,
+  verifyOp,
+  type VoteKind,
 } from '@sosok/shared';
 import { ulid } from 'ulid';
+import { hideReport, readMyReportStates, saveReportTransitions } from './myReports.js';
 import { type OpSource, type RecordRow, SosokDB } from './db.js';
 
 /** Keep this many recent conflicts for the demo screen. */
 const MAX_CONFLICTS = 100;
+const META_SEED = 'seed.fingerprint';
+export const META_VOLUNTEER_PRESENCE = 'volunteer.presence';
+export const META_VOLUNTEER_ACK = 'volunteer.ack';
+
+/** Cheap FNV-1a hash of the seeded base resources (changes when poi.geojson does). */
+export function seedFingerprint(resources: readonly Resource[]): string {
+  let h = 2166136261;
+  const text = JSON.stringify(resources);
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return `${resources.length}:${(h >>> 0).toString(36)}`;
+}
 
 export interface Identity extends DeviceKeys {
   deviceId: string;
@@ -61,6 +86,11 @@ export interface NewReport {
   resourceId?: string;
   resourceStatus?: ResourceStatus;
   photoThumb?: string;
+  /** Where the author stood, when the event was marked elsewhere on the map. */
+  authorLat?: number;
+  authorLon?: number;
+  /** A volunteer confirms the resource status on site (not stored in the report). */
+  onSite?: boolean;
 }
 
 export interface NewTask {
@@ -129,7 +159,9 @@ export class DataCore {
 
   /** This device's id inside a live query (tracked, so it updates once init stored it). */
   async liveDeviceId(): Promise<string | undefined> {
-    if (this.identity) return this.identity.deviceId;
+    // Always read through Dexie: awaiting a plain (non-Dexie) promise inside a
+    // live query drops its dependency tracking, so later reads in the same
+    // querier would stop triggering re-renders.
     const row = await this.db.meta.get('identity');
     return (row?.value as Identity | undefined)?.deviceId;
   }
@@ -168,10 +200,14 @@ export class DataCore {
    * channel can deliver duplicates. Ops from anywhere but the server go to
    * the outbox, so a phone acting as a courier forwards them to HQ.
    */
-  async applyOps(ops: readonly Op[], source: OpSource): Promise<ApplyResult> {
+  async applyOps(
+    ops: readonly Op[],
+    source: OpSource,
+    acknowledged: readonly string[] = [],
+  ): Promise<ApplyResult> {
     await this.init();
     const result: ApplyResult = { added: 0, duplicates: 0, rejected: 0, conflicts: [] };
-    if (ops.length === 0) return result;
+    if (ops.length === 0 && acknowledged.length === 0) return result;
     const db = this.db;
     const now = this.now();
 
@@ -181,7 +217,19 @@ export class DataCore {
       const known = await db.oplog.bulkGet(unique.map((op) => op.opId));
       const fresh = unique.filter((_, i) => !known[i]);
       result.duplicates += unique.length - fresh.length;
-      if (fresh.length === 0) return;
+      const trackProgress =
+        acknowledged.length > 0 ||
+        fresh.some(
+          (op) => op.entity === 'report' || op.entity === 'incident' || op.entity === 'task',
+        );
+      const before = trackProgress ? await readMyReportStates(db, this.deviceId) : [];
+      if (acknowledged.length > 0) await db.outbox.bulkDelete([...acknowledged]);
+      if (fresh.length === 0) {
+        if (trackProgress) {
+          await saveReportTransitions(db, before, await readMyReportStates(db, this.deviceId), now);
+        }
+        return;
+      }
 
       await db.oplog.bulkAdd(fresh.map((op) => ({ ...op, receivedAt: now, source })));
       if (source !== 'net') {
@@ -205,6 +253,9 @@ export class DataCore {
       const rows = [...records.values()].filter((r): r is RecordRow => r !== undefined);
       await db.records.bulkPut(rows);
       await this.projectRecords(rows);
+      if (trackProgress) {
+        await saveReportTransitions(db, before, await readMyReportStates(db, this.deviceId), now);
+      }
 
       if (result.conflicts.length > 0) {
         await db.conflicts.bulkAdd(result.conflicts.map((c) => ({ ...c, at: now })));
@@ -222,6 +273,23 @@ export class DataCore {
     });
     if (result.added > 0) for (const l of this.listeners) l(result, source);
     return result;
+  }
+
+  async setVolunteerAvailable(available: boolean): Promise<void> {
+    await this.init();
+    await this.db.transaction('rw', this.db.meta, async () => {
+      const previous = await this.db.getMeta<VolunteerPresence>(META_VOLUNTEER_PRESENCE);
+      if ((previous?.available ?? false) === available) return;
+      const hlc = this.opContext().nextHlc();
+      const presence = signVolunteerPresence({ hlc, available }, this.requireIdentity());
+      await this.db.setMeta(META_VOLUNTEER_PRESENCE, presence);
+      await this.db.setMeta('hlc', hlc);
+    });
+  }
+
+  async hideMyReport(reportId: string): Promise<void> {
+    await this.init();
+    await hideReport(this.db, this.deviceId, reportId);
   }
 
   /** Re-materialise entity tables from records (and resource bases). */
@@ -283,7 +351,10 @@ export class DataCore {
   async seedResources(resources: readonly Resource[]): Promise<void> {
     await this.init();
     const db = this.db;
-    await db.transaction('rw', [db.resourceBases, db.resources, db.records], async () => {
+    // The same poi.geojson is seeded on every start; skip it when unchanged.
+    const fingerprint = seedFingerprint(resources);
+    if ((await db.getMeta<string>(META_SEED)) === fingerprint) return;
+    await db.transaction('rw', [db.resourceBases, db.resources, db.records, db.meta], async () => {
       await db.resourceBases.bulkPut([...resources]);
       const keys = resources.map((r) => recordKey('resource', r.id));
       const records = await db.records.bulkGet(keys);
@@ -293,6 +364,7 @@ export class DataCore {
         out.push((record && projectEntity({ ...record, entity: 'resource' }, base)) || base);
       });
       await db.resources.bulkPut(out);
+      await db.setMeta(META_SEED, fingerprint);
     });
   }
 
@@ -304,26 +376,36 @@ export class DataCore {
   async submitReport(input: NewReport): Promise<Report> {
     await this.init();
     const ctx = this.opContext();
+    const { onSite, photoThumb, ...fields } = input;
     const report: Report = {
-      ...input,
+      ...fields,
       id: ulid(),
       deviceId: this.deviceId,
       createdHlc: ctx.nextHlc(),
       channel: 'net',
     };
     const ops = [reportOp(ctx, report)];
+    // The photo is a separate priority-3 op: the report leaves first, the
+    // photo follows on a good connection (PLAN.md F4).
+    if (photoThumb) ops.push(reportPhotoOp(ctx, report.id, photoThumb));
     // A report about a resource also updates the resource's status.
     if (input.resourceId && input.resourceStatus) {
-      ops.push(...resourceStatusOps(ctx, input.resourceId, input.resourceStatus, this.now()));
+      ops.push(
+        ...resourceStatusOps(ctx, input.resourceId, input.resourceStatus, this.now(), { onSite }),
+      );
     }
     await this.local(ops);
     return report;
   }
 
-  /** "Działa / Kolejka / Pusto" on a resource card. */
-  async updateResourceStatus(resourceId: string, status: ResourceStatus): Promise<void> {
+  /** "Działa / Kolejka / Pusto" on a resource card; `onSite` for volunteers at the point. */
+  async updateResourceStatus(
+    resourceId: string,
+    status: ResourceStatus,
+    options: { onSite?: boolean } = {},
+  ): Promise<void> {
     await this.init();
-    await this.local(resourceStatusOps(this.opContext(), resourceId, status, this.now()));
+    await this.local(resourceStatusOps(this.opContext(), resourceId, status, this.now(), options));
   }
 
   /** Shelter occupancy +/- (PN-counter). */
@@ -372,6 +454,12 @@ export class DataCore {
     await this.local([incidentDecisionOp(this.opContext(), incidentId, status)]);
   }
 
+  /** "Outdated" / "false alarm" from someone on site (PLAN.md F6). Anyone may vote. */
+  async voteIncident(incidentId: string, kind: VoteKind): Promise<void> {
+    await this.init();
+    await this.local([incidentVoteOp(this.opContext(), incidentId, kind)]);
+  }
+
   /** Verification (M3): write an incident computed locally (LWW per field). */
   async putIncident(incident: Incident): Promise<void> {
     await this.init();
@@ -388,9 +476,21 @@ export class DataCore {
     input: readonly unknown[],
     channel: Exclude<OpSource, 'local'>,
   ): Promise<ApplyResult> {
-    const { valid, rejected } = partitionValidOps(input);
-    const result = await this.applyOps(valid, channel);
-    result.rejected += rejected.length;
+    const checked = partitionValidOps(input, { now: this.now() });
+    // Staff decisions arriving from another phone (QR, sound) are trusted only
+    // when HQ signed them; anything else comes through the server, which
+    // checks who is staff (PLAN.md §5.2).
+    const hq = await this.getHq();
+    const { allowed, rejected } = partitionAuthorizedOps(
+      checked.valid,
+      (deviceId) => !!hq && deviceId === hq.deviceId,
+    );
+    const signedByHq = allowed.filter(
+      (op) => !isStaffOnlyOp(op) || (hq !== undefined && verifyOp(op, hq.publicKey)),
+    );
+    const result = await this.applyOps(signedByHq, channel);
+    result.rejected +=
+      checked.rejected.length + rejected.length + allowed.length - signedByHq.length;
     return result;
   }
 
@@ -422,14 +522,55 @@ export class DataCore {
     const broadcast = parsed.data as Broadcast;
     if (!verifyBroadcast(broadcast, hq.publicKey)) return 'rejected';
     if (await this.db.broadcasts.get(broadcast.id)) return 'duplicate';
+    // The full announcement replaces a copy heard earlier over sound.
+    await this.db.broadcasts
+      .where('seq')
+      .equals(broadcast.seq)
+      .filter((b) => b.channel === 'sound')
+      .delete();
     await this.db.broadcasts.put({ ...broadcast, receivedAt: this.now(), channel });
     return 'added';
+  }
+
+  /**
+   * "Eter" (PLAN.md F5): an announcement heard through the microphone. Only a
+   * packet signed with the pinned HQ key is stored; forged ones are rejected.
+   * `no-hq`: this phone has never synced, so it cannot check the signature.
+   */
+  async importEterPacket(
+    packet: Uint8Array,
+  ): Promise<{ result: 'added' | 'duplicate' | 'rejected' | 'no-hq'; message?: EterMessage }> {
+    const hq = await this.getHq();
+    if (!hq) return { result: 'no-hq' };
+    const message = decodeEter(packet, hq.publicKey);
+    if (!message) return { result: 'rejected' };
+    if ((await this.db.broadcasts.where('seq').equals(message.seq).count()) > 0) {
+      return { result: 'duplicate', message };
+    }
+    await this.db.broadcasts.put({
+      id: `eter:${message.seq}`,
+      seq: message.seq,
+      kind: message.kind,
+      payload: { message: message.text },
+      // The sound packet has its own signature, checked above.
+      sig: 'eter',
+      receivedAt: this.now(),
+      channel: 'sound',
+    });
+    return { result: 'added', message };
   }
 
   /** Highest broadcast seq received (for `GET /api/broadcasts?since=`). */
   async lastBroadcastSeq(): Promise<number> {
     await this.init();
-    return (await this.db.broadcasts.orderBy('seq').last())?.seq ?? 0;
+    // A copy heard over sound does not count: the server still has to send
+    // the full announcement and every earlier one this phone missed.
+    const last = await this.db.broadcasts
+      .orderBy('seq')
+      .reverse()
+      .filter((b) => b.channel !== 'sound')
+      .first();
+    return last?.seq ?? 0;
   }
 
   /** What this device has: highest HLC per author device. */

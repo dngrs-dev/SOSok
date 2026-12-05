@@ -35,36 +35,46 @@ export function Onboarding() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="onb-title"
-      className="safe-top safe-bottom fixed inset-0 z-50 flex flex-col bg-bg p-6 text-fg"
+      className="safe-top safe-bottom app-frame fixed inset-0 z-50 flex flex-col bg-bg px-6 pt-4 pb-6 text-fg"
     >
       <div className="flex justify-end">
         <button
           type="button"
           onClick={finish}
-          className="min-h-touch rounded-2xl px-4 text-lg font-bold underline underline-offset-4"
+          className="min-h-touch rounded-full px-4 text-base font-medium text-accent-fg"
         >
           {t('onboarding.skip')}
         </button>
       </div>
       <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
-        <slide.icon aria-hidden size={96} strokeWidth={1.75} className="text-accent" />
-        <h1 id="onb-title" ref={heading} tabIndex={-1} className="text-3xl font-black outline-none">
+        <span className="flex size-28 items-center justify-center rounded-full bg-surface">
+          <slide.icon aria-hidden size={56} strokeWidth={1.75} className="text-accent-fg" />
+        </span>
+        <h1
+          id="onb-title"
+          ref={heading}
+          tabIndex={-1}
+          className="text-[26px] leading-tight font-bold outline-none"
+        >
           {t(`onboarding.${slide.key}.title`)}
         </h1>
-        <p className="max-w-sm text-xl">{t(`onboarding.${slide.key}.body`)}</p>
+        <p className="max-w-xs text-[17px] text-muted">{t(`onboarding.${slide.key}.body`)}</p>
       </div>
       <div className="mb-4 flex justify-center gap-2" aria-hidden>
         {SLIDES.map((s, n) => (
           <span
             key={s.key}
-            className={cn('size-3 rounded-full', n === i ? 'bg-accent' : 'bg-surface-2')}
+            className={cn(
+              'h-2 rounded-full transition-all',
+              n === i ? 'w-6 bg-accent' : 'w-2 bg-line',
+            )}
           />
         ))}
       </div>
       <button
         type="button"
         onClick={() => (last ? finish() : setI(i + 1))}
-        className="min-h-touch w-full rounded-2xl bg-accent py-4 text-xl font-bold text-on-accent"
+        className="min-h-touch-lg w-full rounded-xl bg-accent text-[17px] font-semibold text-on-accent"
       >
         {last ? t('onboarding.start') : t('onboarding.next')}
       </button>

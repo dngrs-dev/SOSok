@@ -35,7 +35,7 @@ export function Toaster() {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 top-16 z-50 flex flex-col items-center gap-2 px-3"
+      className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+3.5rem)] z-50 flex flex-col items-center gap-2 px-4"
     >
       {list.map((x) => {
         const Icon = ICONS[x.kind];
@@ -44,13 +44,18 @@ export function Toaster() {
             key={x.id}
             role="status"
             className={cn(
-              'flex max-w-md items-center gap-2 rounded-2xl border-2 px-4 py-3 font-bold shadow-xl',
-              x.kind === 'success' && 'border-ok bg-surface text-fg',
-              x.kind === 'info' && 'border-info bg-surface text-fg',
-              x.kind === 'warning' && 'border-queue bg-surface text-fg',
+              'flex max-w-sm items-center gap-2 rounded-full bg-fg px-4 py-2.5 text-sm font-medium text-bg shadow-lg',
             )}
           >
-            <Icon aria-hidden size={22} className="shrink-0" />
+            <Icon
+              aria-hidden
+              size={18}
+              className={cn(
+                'shrink-0',
+                x.kind === 'success' && 'text-ok',
+                x.kind === 'warning' && 'text-queue',
+              )}
+            />
             {t(x.message, x.values ?? {})}
           </div>
         );

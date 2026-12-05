@@ -3,6 +3,13 @@ import { orderedReports, reportTime } from './cluster.js';
 
 const WINDOW_MS = 10 * 60_000;
 
+/**
+ * Anti-spam (PLAN.md F6): more than 8 regular reports per 10 minutes from one
+ * device are dropped and the device is marked as spam. SOS reports are never
+ * dropped (a real emergency may be reported again and again); a device that
+ * sends more than 3 SOS in 10 minutes is only marked as spam, which lowers
+ * the credibility of its incidents.
+ */
 export function limitReports(reports: readonly Report[]): {
   accepted: Report[];
   limited: Report[];
@@ -22,9 +29,11 @@ export function limitReports(reports: readonly Report[]): {
     while (window.length > 0 && (window[0] ?? Infinity) <= time - WINDOW_MS) window.shift();
 
     if (window.length >= (isUrgent ? 3 : 8)) {
-      limited.push(report);
-      if (!isUrgent) spammedDevices.add(report.deviceId);
-      continue;
+      spammedDevices.add(report.deviceId);
+      if (!isUrgent) {
+        limited.push(report);
+        continue;
+      }
     }
 
     window.push(time);

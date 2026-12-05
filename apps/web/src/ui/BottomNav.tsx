@@ -7,40 +7,39 @@ export interface NavItem {
   label: string;
   icon: LucideIcon;
   end?: boolean;
-  emphasis?: boolean;
+  /** Small red dot (e.g. reports waiting to be sent). */
+  badge?: number;
 }
 
-/** Bottom tab bar: icon + label, 64 px high, current tab clearly marked. */
+/** Native tab bar: icon + short label, the current tab in the accent colour. */
 export function BottomNav({ items, label }: { items: NavItem[]; label: string }) {
   return (
-    <nav aria-label={label} className="safe-bottom border-t-2 border-line bg-surface">
+    <nav
+      aria-label={label}
+      className="safe-bottom border-t border-line bg-surface/95 backdrop-blur"
+    >
       <ul className="flex">
-        {items.map(({ to, label: text, icon: Icon, end, emphasis }) => (
+        {items.map(({ to, label: text, icon: Icon, end, badge }) => (
           <li key={to} className="flex-1">
             <NavLink
               to={to}
               end={end}
               className={({ isActive }) =>
                 cn(
-                  'flex min-h-16 flex-col items-center justify-center gap-0.5 px-1 text-sm font-bold',
-                  emphasis ? 'm-1 rounded-2xl bg-danger-strong text-on-danger' : 'text-fg',
-                  emphasis && isActive && 'ring-4 ring-accent',
+                  'relative flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium',
+                  isActive ? 'text-accent-fg' : 'text-muted',
                 )
               }
             >
               {({ isActive }) => (
                 <>
-                  <span
-                    className={cn(
-                      'flex h-8 w-14 items-center justify-center rounded-full',
-                      isActive && !emphasis && 'bg-accent text-on-accent',
-                    )}
-                  >
-                    <Icon aria-hidden size={26} strokeWidth={isActive ? 2.75 : 2} />
-                  </span>
-                  <span className={cn(isActive && !emphasis && 'underline underline-offset-4')}>
-                    {text}
-                  </span>
+                  <Icon aria-hidden size={24} strokeWidth={isActive ? 2.4 : 1.9} />
+                  <span>{text}</span>
+                  {badge ? (
+                    <span className="absolute top-1.5 left-1/2 ml-2 min-w-[18px] rounded-full bg-danger-strong px-1 text-center text-[11px] leading-[18px] font-semibold text-on-danger">
+                      {badge}
+                    </span>
+                  ) : null}
                 </>
               )}
             </NavLink>

@@ -21,9 +21,15 @@ export type { BroadcastRow, ConflictRow, OpSource } from './db.js';
 export type { CounterMerge } from './counters.js';
 export type { Connection, SyncStatus } from './sync.js';
 
-import { core } from './instance.js';
+import { core, syncEngine } from './instance.js';
 
 // Convenience bindings so components can import actions directly.
+export async function setVolunteerAvailable(available: boolean): Promise<void> {
+  await core.setVolunteerAvailable(available);
+  void syncEngine.syncNow();
+}
+
+export const hideMyReport = core.hideMyReport.bind(core);
 export const submitReport = core.submitReport.bind(core);
 export const updateResourceStatus = core.updateResourceStatus.bind(core);
 export const changeOccupancy = core.changeOccupancy.bind(core);
@@ -33,9 +39,11 @@ export const assignTask = core.assignTask.bind(core);
 export const completeTask = core.completeTask.bind(core);
 export const cancelTask = core.cancelTask.bind(core);
 export const decideIncident = core.decideIncident.bind(core);
+export const voteIncident = core.voteIncident.bind(core);
 export const putIncident = core.putIncident.bind(core);
 export const seedResources = core.seedResources.bind(core);
 export const importOps = core.importOps.bind(core);
 export const exportOpsSince = core.exportOpsSince.bind(core);
 export const getPeerVector = core.getPeerVector.bind(core);
 export const importBroadcast = core.importBroadcast.bind(core);
+export const importEterPacket = core.importEterPacket.bind(core);

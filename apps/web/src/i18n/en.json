@@ -5,7 +5,10 @@
   "common": {
     "back": "Back",
     "close": "Close",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "showMore": "Show more",
+    "showLess": "Show less",
+    "saveFailed": "Could not save. Please try again."
   },
   "nav": {
     "label": "Main menu",
@@ -16,10 +19,14 @@
     "tasks": "Tasks"
   },
   "sync": {
-    "online": "Online",
-    "offline": "Offline",
-    "syncing": "Syncing",
-    "queued": "{{count}} queued"
+    "online": "Internet is on",
+    "offline": "No internet",
+    "syncing": "Sending…",
+    "queued": "{{count}} queued",
+    "offlineInfo": "No internet. The app keeps working; reports will be sent later.",
+    "offlineQueued": "No internet. Waiting to be sent: {{count}}. It will go by itself.",
+    "sending": "Sending reports ({{count}})…",
+    "waiting": "Waiting to be sent: {{count}}"
   },
   "filter": {
     "water": "Water",
@@ -29,7 +36,8 @@
     "waterNearest": "water",
     "powerNearest": "power",
     "medsNearest": "meds",
-    "shelterNearest": "shelter"
+    "shelterNearest": "shelter",
+    "problems": "Problems"
   },
   "resourceType": {
     "water": "Drinking water",
@@ -45,7 +53,7 @@
     "queue": "Queue",
     "empty": "Empty",
     "closed": "Closed",
-    "unknown": "No data"
+    "unknown": "Not known"
   },
   "direction": {
     "n": "north",
@@ -61,10 +69,10 @@
     "ariaLabel": "Map of Warsaw with help points",
     "filtersLabel": "What to show on the map",
     "nearestTitle": "Nearest: {{what}}",
-    "locate": "Where am I",
+    "locate": "Show where I am",
     "locating": "Locating…",
-    "fromCityCenter": "Distances from the city centre. Tap “Where am I”.",
-    "locationDenied": "No location access. Distances from the city centre.",
+    "fromCityCenter": "We do not know where you are, so distances are from the city centre.",
+    "locationDenied": "No location access, so distances are from the city centre.",
     "nothingNearby": "No working points nearby.",
     "showList": "Show nearest",
     "hideList": "Hide list"
@@ -72,20 +80,22 @@
   "resource": {
     "confirmed_one": "Confirmed {{ago}} by {{count}} person",
     "confirmed_other": "Confirmed {{ago}} by {{count}} people",
-    "neverConfirmed": "Nobody has confirmed the status yet.",
-    "outdated": "The status may be out of date — confirm it if you are there.",
+    "neverConfirmed": "Nobody has checked yet whether it works.",
+    "outdated": "That was a while ago; things may have changed.",
     "occupancy": "People inside: {{n}}",
     "occupancyOf": "People inside: {{n}} of {{max}}",
     "ask": "How is it now?",
-    "askOnSite": "I confirm on site:",
+    "askOnSite": "I'm here and I see:",
     "action": {
       "ok": "Working",
       "queue": "Queue",
       "empty": "Empty"
     },
-    "thanks": "Thank you! Status saved.",
+    "thanks": "Thank you! Saved.",
     "countPeople": "Count people coming in and out",
-    "changeOccupancy": "Change the number of people by {{n}}"
+    "changeOccupancy": "Change the number of people by {{n}}",
+    "reported": "Thank you! Your report will reach HQ.",
+    "onSite": "Checked by a volunteer"
   },
   "category": {
     "sos_medical": "SOS: medical help",
@@ -97,23 +107,25 @@
     "no_power": "No power",
     "building_damage": "Damaged building",
     "resource_status": "Point status",
-    "other": "Other"
+    "other": "Other",
+    "need_water": "I need water",
+    "need_meds": "I need medication"
   },
   "report": {
-    "sosTitle": "Threat to life",
-    "sosHoldHint": "Hold the button for 2 seconds to send an SOS.",
+    "sosTitle": "Is someone in danger?",
+    "sosHoldHint": "Hold the button for 2 seconds and we will call for help.",
     "sosHolding": "Keep holding…",
-    "sosSending": "Sending SOS…",
+    "sosSending": "Calling for help…",
     "whatHappened": "What is happening?",
-    "whereTitle": "Where?",
+    "whereTitle": "Where is it?",
     "mapAria": "Map: tap to mark the place of the event",
-    "locationGps": "Your location (±{{m}} m). Tap the map to adjust.",
+    "locationGps": "Your place (accurate to {{m}} m). Tap the map to change it.",
     "locationManual": "Place marked on the map.",
     "locationSearching": "Finding your location…",
     "locationTapMap": "Tap the map to mark the place.",
     "useGps": "Use my location",
     "lifeThreat": "Threat to life",
-    "addDetails": "Add a description or photo (optional)",
+    "addDetails": "+ Add a description or photo",
     "textLabel": "Short description",
     "textPlaceholder": "E.g. 3 people in the basement, knee-deep water",
     "photoAdd": "Take a photo",
@@ -121,31 +133,44 @@
     "photoAlt": "Photo preview",
     "photoFailed": "Could not add the photo.",
     "photoLowData": "Photos are off in “Low data” mode.",
-    "send": "Send report",
-    "needLocation": "Mark the place on the map"
+    "send": "Send",
+    "needLocation": "Mark the place on the map",
+    "lifeThreatHint": "Tick this if someone could die or get hurt.",
+    "needsTitle": "What do you need?"
   },
   "myReports": {
     "title": "My reports",
-    "empty": "You have no reports yet.",
+    "empty": "No reports yet",
     "newReport": "Report a problem",
-    "savedQueued": "Report saved. It will be sent when a network appears.",
-    "savedSent": "Report sent to HQ."
+    "savedQueued": "Saved on your phone. We will send it when there is internet.",
+    "savedSent": "Sent to HQ.",
+    "emptyHint": "When you report something, you will see here what happens with it.",
+    "hide": "Hide {{category}} on this device"
   },
   "progress": {
     "label": "Report stages",
     "step": "(stage {{n}} of {{total}})",
-    "queued": "Queued",
-    "sent": "Sent",
-    "verified": "Verified",
-    "in_progress": "In progress",
-    "resolved": "Resolved"
+    "queued": "Waiting for internet",
+    "sent": "Reached HQ",
+    "verified": "Confirmed",
+    "in_progress": "Help on the way",
+    "resolved": "Closed",
+    "sentence": {
+      "queued": "Waiting for internet; it will go by itself",
+      "sent": "Reached HQ",
+      "verified": "The problem is confirmed",
+      "in_progress": "Help is on the way",
+      "resolved": "Closed"
+    }
   },
   "noNetwork": {
-    "title": "No network",
-    "body": "Your report is waiting in the queue. You can send it another way:",
+    "title": "No internet",
+    "body": "Your report is safe on the phone. You can also send it another way.",
     "sms": "Send by SMS",
-    "qr": "Show QR code",
-    "wait": "I'll wait for the network"
+    "qr": "Pass it through someone nearby",
+    "wait": "I'll wait for internet",
+    "smsHint": "Only needs phone signal",
+    "qrHint": "Show a QR code and someone with internet sends it for you"
   },
   "channel": {
     "smsTitle": "Sending by SMS",
@@ -153,19 +178,28 @@
   },
   "volunteer": {
     "badge": "Volunteer",
-    "handOver": "Hand data over to HQ",
-    "confirmResource": "Confirm a point's status on site",
+    "handOver": "Pass data by QR code",
+    "confirmResource": "Check a point on site",
     "tasksTitle": "Tasks nearby",
-    "noTasks": "No open tasks. Thank you!",
+    "noTasks": "No tasks right now. Thank you!",
     "urgent": "Urgent",
     "take": "I'll take it",
-    "done": "Done",
+    "done": "Mark as completed",
     "takenByOther": "Another volunteer took this task.",
     "completed": "Completed — thank you!",
     "doneCount": "Completed tasks ({{count}})",
     "takenToast": "The task is yours.",
     "doneToast": "Task marked as done.",
-    "myId": "Your ID: {{id}}. HQ sees it when assigning tasks."
+    "myId": "Your number: {{id}}",
+    "handOverHint": "Show your code to someone with internet, or scan theirs",
+    "voteHint": "Different on site?",
+    "voteOutdated": "No longer true",
+    "voteFalse": "False alarm",
+    "voteToast": "Thank you, HQ will see your view.",
+    "availability": {
+      "pending": "Availability is waiting to sync with HQ.",
+      "registered": "HQ can assign tasks to you."
+    }
   },
   "taskState": {
     "open": "Open",
@@ -184,18 +218,23 @@
     "battery": "Battery: {{level}}%",
     "batteryTip": "Battery is low — turn on battery saver.",
     "batterySaver": "Battery saver",
-    "batterySaverDesc": "GPS on demand only, sync every few minutes, no animations, dark theme.",
+    "batterySaverDesc": "Less GPS, sending less often, dark screen.",
     "lowData": "Low data",
-    "lowDataDesc": "No photos, only changes are sent.",
+    "lowDataDesc": "No photos; uses less mobile data.",
     "mode": "Mode",
     "toVolunteer": "I'm a volunteer",
     "toResident": "Resident mode",
     "showIntro": "Show the introduction",
     "about": "About",
     "aboutText": "SOSok works without internet. Your data is stored on the phone and sent whenever any connection appears.",
-    "deviceId": "Device ID",
+    "deviceId": "This phone’s number",
     "dataCredit": "Map data: © OpenStreetMap (ODbL), Protomaps.",
-    "conflicts": "Sync conflicts (demo)"
+    "conflicts": "Changes from several phones",
+    "helpOthers": "Help others",
+    "relay": "Pass on someone else's data",
+    "relayHint": "Someone nearby has no internet? Scan their QR code and we send their reports to HQ.",
+    "eter": "Listen to HQ announcements",
+    "eterHint": "No internet: from a loudspeaker or radio"
   },
   "install": {
     "title": "Install SOSok",
@@ -220,7 +259,7 @@
     },
     "offline": {
       "title": "Gets through without network",
-      "body": "Your report waits in the queue and goes out by itself, by SMS or by phone-to-phone QR code."
+      "body": "Your report waits on the phone and goes out by itself. You can also send it by SMS or through someone nearby."
     }
   },
   "staff": {
@@ -272,7 +311,9 @@
       "no_power": "Power outage",
       "building_damage": "Building damage",
       "resource_status": "Resource status",
-      "other": "Other report"
+      "other": "Other report",
+      "need_water": "I need water",
+      "need_meds": "I need medication"
     },
     "score": {
       "title": "Score breakdown",
@@ -294,14 +335,38 @@
       "alert": "Alert",
       "resource_update": "Resource update",
       "info": "Information",
-      "token": "Staff token (if set on the server)"
+      "token": "Staff token (if set on the server)",
+      "playSound": "Play the latest announcement as sound",
+      "playing": "Playing…"
     },
     "saved": "Saved",
     "error": "Action failed. Try again.",
     "anyVolunteer": "Any volunteer",
     "volunteer": "Volunteer",
-    "unauthorized": "Staff token required. Enter it in the announcement form.",
-    "localMode": "No server result: incidents computed on this computer."
+    "unauthorized": "Check the staff key and try again.",
+    "localMode": "No server result: incidents computed on this computer.",
+    "tabs": {
+      "label": "HQ views",
+      "queue": "Incidents",
+      "map": "Map",
+      "detail": "Details",
+      "broadcast": "Announcement"
+    },
+    "key": {
+      "missing": "This computer has no staff key. Decisions and tasks stay here until you enter it.",
+      "label": "Staff key",
+      "save": "Save key"
+    },
+    "map": {
+      "layers": "Map layers",
+      "status": "Incident status",
+      "all": "All statuses",
+      "inProgress": "Response in progress",
+      "hidden": "Incident hidden by filters",
+      "show": "Show on map",
+      "reviewSaved": "Saved on this device",
+      "openPhoto": "Enlarge photo"
+    }
   },
   "error": {
     "title": "Something went wrong",
@@ -310,9 +375,9 @@
     "home": "Back to the map"
   },
   "conflicts": {
-    "title": "Sync conflicts",
-    "intro": "When two offline phones change the same thing, every device reaches the same result once they reconnect. Here you can see both versions and the rule that decided.",
-    "empty": "No conflicts yet. Try it: on two phones in airplane mode, set a different status for the same point, then turn the network back on on both.",
+    "title": "Changes from several phones",
+    "intro": "When two phones without internet change the same thing, they all show the same result once connected. Here you see both versions and why one won.",
+    "empty": "Nothing here yet.",
     "field": "Field: {{field}}",
     "fields": {
       "status": "status",
@@ -337,7 +402,7 @@
     "device": "device {{id}}",
     "why": "Why?",
     "reason": {
-      "newer_write": "The later change wins (by {{delta}}). The hybrid logical clock (HLC) orders changes the same way on every device.",
+      "newer_write": "The later change wins (by {{delta}}). Every phone puts changes in the same order.",
       "tie_higher_device": "Both changes are from the same moment: the higher device id wins, so every phone picks the same one.",
       "immutable_first_write": "Reports are never edited: the first stored version stays."
     },
@@ -351,29 +416,29 @@
       "total": "Total: {{total}}"
     },
     "rules": {
-      "title": "Merge rules",
+      "title": "How changes are combined",
       "lww": {
-        "name": "Last writer wins (LWW)",
+        "name": "The newer change wins",
         "desc": "Status, name and other fields: each field separately, the later change wins. Two changes to different fields are both kept."
       },
       "counter": {
-        "name": "Counter (PN-counter)",
+        "name": "Numbers add up",
         "desc": "People in a shelter: changes from every device are added up. +5 and +5 gives +10."
       },
       "gset": {
-        "name": "Grow-only set (G-set)",
+        "name": "Confirmations are never lost",
         "desc": "Status confirmations never disappear, they only grow."
       },
       "state": {
-        "name": "Task state order",
+        "name": "Tasks only move forward",
         "desc": "Open → taken → done. A stale change cannot undo a finished task. Cancelling is final."
       },
       "append": {
-        "name": "Append-only",
+        "name": "Reports are never edited",
         "desc": "Reports are never changed; new ones can be added."
       },
       "manual": {
-        "name": "HQ decision",
+        "name": "HQ has the last word",
         "desc": "A confirmation or false alarm from a human overrides the automatic score."
       }
     }
@@ -386,26 +451,78 @@
     "dismiss": "Close announcement"
   },
   "channels": {
-    "sendQr": "Show QR",
-    "receiveQr": "Scan QR",
+    "sendQr": "Show my code",
+    "receiveQr": "Scan a code",
     "stop": "Stop",
-    "sendBack": "Send QR in return",
-    "received": "Changes received: {{count}}",
-    "progress": "QR frames: {{count}} of {{total}}",
+    "sendBack": "Show my code",
+    "progress": "Read {{count}} of {{total}}",
     "qrError": "QR transfer failed. Try again.",
     "cameraError": "The camera could not start. Check camera access and try again.",
     "sendSms": "Open SMS with report",
     "smsError": "This report could not be prepared for SMS. Check the recipient, report details and message length.",
-    "qrIntro": "Show the code to someone who has a signal or is going to HQ. Your reports travel on with their phone. You can also scan someone else’s code.",
+    "qrIntro": "A QR code carries reports from phone to phone, without internet.",
     "nothingToSend": "Nothing to hand over: everything has already reached HQ.",
     "toSend_one": "{{count}} change to hand over",
     "toSend_other": "{{count}} changes to hand over",
-    "scanHint": "Point the camera at the other phone’s code and hold it until all frames are collected.",
+    "scanHint": "Keep the camera on the other phone's code until everything is read.",
     "smsIntro": "An SMS reaches HQ without internet; cellular signal is enough.",
     "smsWeight_one": "Your report weighs {{count}} byte",
     "smsWeight_other": "Your report weighs {{count}} bytes",
-    "smsNumber": "HQ SMS gateway number",
+    "smsNumber": "HQ SMS number",
     "smsMissing": "This report was not found on this phone.",
-    "smsAfter": "When the network is back, the report syncs on its own. HQ will not count it twice."
+    "smsAfter": "When the network is back, the report syncs on its own. HQ will not count it twice.",
+    "received_one": "Received {{count}} change",
+    "received_other": "Received {{count}} changes",
+    "sendQrHint": "Someone with internet scans it and sends your reports to HQ.",
+    "receiveQrHint": "Scan the code of someone without internet and we send their data.",
+    "receivedNothingNew": "This data was already on the phone.",
+    "deliveredToHq": "Delivered to HQ.",
+    "willDeliver": "We will send it to HQ when there is internet."
+  },
+  "screen": {
+    "map": "Help map",
+    "report": "Report a problem",
+    "reportConfirm": "New report",
+    "myReports": "My reports",
+    "settings": "Settings",
+    "conflicts": "Changes from several phones",
+    "sms": "Send by SMS",
+    "qr": "Pass data by QR code",
+    "tasks": "Tasks",
+    "eter": "Announcements by sound"
+  },
+  "statusAged": {
+    "ok": "Probably works",
+    "queue": "Probably a queue",
+    "empty": "Probably empty",
+    "closed": "Probably closed",
+    "unknown": "Not known"
+  },
+  "problems": {
+    "nearestTitle": "Problems nearby",
+    "none": "Nobody has reported anything nearby.",
+    "sosLabel": "Someone needs help",
+    "state": {
+      "unverified": "Not confirmed",
+      "probable": "Probable",
+      "confirmed": "Confirmed by HQ",
+      "resolved": "Resolved"
+    },
+    "reports_one": "Reported by {{count}} person",
+    "reports_other": "Reported by {{count}} people",
+    "last": "Last report {{ago}}",
+    "helpOnTheWay": "Help is on the way",
+    "meToo": "I see it too",
+    "meTooDone": "Thank you! Your confirmation will reach HQ."
+  },
+  "eter": {
+    "intro": "HQ can broadcast an announcement as sound, e.g. through a loudspeaker or a radio. Your phone hears it with no internet. Only announcements signed by HQ are shown.",
+    "idle": "Microphone off",
+    "listening": "Listening… Keep the phone close to the speaker.",
+    "start": "Start listening",
+    "stop": "Stop listening",
+    "rejected": "Rejected: this sound did not come from HQ.",
+    "noHq": "Connect to the internet once so the phone learns the HQ signature.",
+    "micError": "Could not turn on the microphone. Check the permissions."
   }
 }

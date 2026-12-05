@@ -1,4 +1,4 @@
-import type { Resource, ResourceType } from '@/mocks/types';
+import type { Resource, ResourceType } from '@sosok/shared';
 
 export const POI_URL = `${import.meta.env.BASE_URL}data/poi.geojson`;
 

@@ -1,13 +1,20 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { Resource } from '@sosok/shared';
+import {
+  deviceIdFromPublicKey,
+  encodeEter,
+  generateDeviceKeys,
+  type Resource,
+  signBroadcast,
+} from '@sosok/shared';
 import { DataCore } from './core.js';
 import { SosokDB } from './db.js';
+import { readMyReports } from './myReports.js';
 
 let n = 0;
 const cores: DataCore[] = [];
-function newCore(): DataCore {
-  const core = new DataCore(new SosokDB(`test-${++n}`));
+function newCore(now?: () => number): DataCore {
+  const core = new DataCore(new SosokDB(`test-${++n}`), now);
   cores.push(core);
   return core;
 }
@@ -54,6 +61,34 @@ describe('DataCore', () => {
     expect(queued).toHaveLength(1);
     expect(queued[0]).toMatchObject({ entity: 'report', priority: 0 });
     expect(queued[0]!.sig).toBeTruthy();
+  });
+
+  it('records progress transitions and hides reports without dropping their outbox ops', async () => {
+    let now = Date.UTC(2026, 11, 5);
+    const core = newCore(() => now);
+    const report = await core.submitReport({
+      category: 'need_water',
+      severity: 1,
+      lat: 52.2,
+      lon: 21,
+    });
+    const [op] = await core.exportOpsSince();
+    await core.hideMyReport(report.id);
+    expect(await core.db.outbox.count()).toBe(1);
+    expect(await readMyReports(core.db, core.deviceId)).toMatchObject([
+      { id: report.id, hidden: true, progress: 'queued', statusAt: now },
+    ]);
+
+    now += 60_000;
+    await core.applyOps([], 'net', [op!.opId]);
+    const sentAt = now;
+    now += 60_000;
+    await core.applyOps([op!], 'net', [op!.opId]);
+    const reopened = new DataCore(core.db);
+    await reopened.init();
+    expect(await readMyReports(reopened.db, reopened.deviceId)).toMatchObject([
+      { id: report.id, hidden: true, progress: 'sent', statusAt: sentAt },
+    ]);
   });
 
   it('a report about a resource also updates its status', async () => {
@@ -165,5 +200,85 @@ describe('DataCore', () => {
     });
     await core.decideIncident('inc-1', 'confirmed');
     expect((await core.db.incidents.get('inc-1'))!.status).toBe('confirmed');
+  });
+});
+
+describe('seedResources fingerprint', () => {
+  it('skips an unchanged seed and re-seeds when the base data changes', async () => {
+    const core = new DataCore(new SosokDB('seed-fingerprint'));
+    const point = {
+      id: 'osm:node/9',
+      type: 'water' as const,
+      name: 'Studnia',
+      lat: 52.2,
+      lon: 21,
+      status: 'unknown' as const,
+      statusConfirmedAt: 0,
+      confirmations: [],
+      source: 'osm' as const,
+    };
+    await core.seedResources([point]);
+    await core.db.resources.clear();
+    await core.seedResources([point]); // same data: skipped
+    expect(await core.db.resources.count()).toBe(0);
+    await core.seedResources([{ ...point, name: 'Studnia oligoceńska' }]);
+    expect((await core.db.resources.get(point.id))?.name).toBe('Studnia oligoceńska');
+    await core.db.delete();
+  });
+});
+
+describe('staff-only ops over QR', () => {
+  it('drops a staff decision relayed from a phone that is not HQ', async () => {
+    const fake = new DataCore(new SosokDB('qr-staff-fake'));
+    const phone = new DataCore(new SosokDB('qr-staff-phone'));
+    await fake.decideIncident('inc-1', 'false_alarm');
+    await fake.submitReport({ category: 'no_water', severity: 1, lat: 52.2, lon: 21 });
+    const res = await phone.importOps(await fake.exportOpsSince({}), 'qr');
+    expect(res.added).toBe(1); // the report, not the decision
+    expect(res.rejected).toBe(1);
+    expect(await phone.db.incidents.count()).toBe(0);
+    await fake.db.delete();
+    await phone.db.delete();
+  });
+});
+
+describe('Eter packets (PLAN.md F5)', () => {
+  it('stores only announcements signed by the pinned HQ key', async () => {
+    const core = new DataCore(new SosokDB('eter-import'));
+    const hq = generateDeviceKeys();
+    const packet = encodeEter({ seq: 5, kind: 'info', text: 'Punkt wody czynny' }, hq.secretKey);
+    expect((await core.importEterPacket(packet)).result).toBe('no-hq');
+    await core.pinHq({ deviceId: deviceIdFromPublicKey(hq.publicKey), publicKey: hq.publicKey });
+    const forged = encodeEter(
+      { seq: 6, kind: 'alert', text: 'Fałsz' },
+      generateDeviceKeys().secretKey,
+    );
+    expect((await core.importEterPacket(forged)).result).toBe('rejected');
+    expect(await core.importEterPacket(packet)).toMatchObject({
+      result: 'added',
+      message: { seq: 5, text: 'Punkt wody czynny' },
+    });
+    expect((await core.importEterPacket(packet)).result).toBe('duplicate');
+    const row = await core.db.broadcasts.get('eter:5');
+    expect(row).toMatchObject({ channel: 'sound', payload: { message: 'Punkt wody czynny' } });
+    await core.db.delete();
+  });
+
+  it('still fetches the full announcement and the ones missed before a heard one', async () => {
+    const core = new DataCore(new SosokDB('eter-seq'));
+    const hq = generateDeviceKeys();
+    await core.pinHq({ deviceId: deviceIdFromPublicKey(hq.publicKey), publicKey: hq.publicKey });
+    const announce = (seq: number, message: string) =>
+      core.importBroadcast(
+        signBroadcast({ id: `b${seq}`, seq, kind: 'info', payload: { message } }, hq),
+        'net',
+      );
+    expect(await announce(2, 'Woda na Puławskiej')).toBe('added');
+    await core.importEterPacket(encodeEter({ seq: 5, kind: 'info', text: 'Prąd' }, hq.secretKey));
+    expect(await core.lastBroadcastSeq()).toBe(2);
+    expect(await announce(5, 'Prąd wraca o 18:00')).toBe('added');
+    expect(await core.db.broadcasts.get('eter:5')).toBeUndefined();
+    expect(await core.lastBroadcastSeq()).toBe(5);
+    await core.db.delete();
   });
 });

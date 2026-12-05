@@ -58,6 +58,8 @@ export const reportSchema = z.object({
   lat: latSchema,
   lon: lonSchema,
   accuracyM: z.number().nonnegative().optional(),
+  authorLat: latSchema.optional(),
+  authorLon: lonSchema.optional(),
   createdHlc: hlcSchema,
   text: z.string().max(REPORT_TEXT_MAX).optional(),
   resourceId: idSchema.optional(),
@@ -76,6 +78,7 @@ export const incidentSchema = z.object({
   credibility: z.number().min(0).max(1),
   status: incidentStatusSchema,
   manualStatus: incidentStatusSchema.optional(),
+  votes: z.array(z.string().max(200)).optional(),
   priority: z.number(),
   firstSeen: z.number().int().nonnegative(),
   lastSeen: z.number().int().nonnegative(),
@@ -117,6 +120,14 @@ export const syncRequestSchema = z.object({
   cursor: z.number().int().nonnegative(),
   ops: z.array(opSchema),
   publicKey: z.string().optional(),
+  lowData: z.boolean().optional(),
+  volunteerPresence: z
+    .object({
+      hlc: hlcSchema,
+      available: z.boolean(),
+      sig: z.string().length(88),
+    })
+    .optional(),
 });
 
 export const syncResponseSchema = z.object({
@@ -125,6 +136,7 @@ export const syncResponseSchema = z.object({
   more: z.boolean(),
   accepted: z.array(z.string()),
   rejected: z.array(z.object({ opId: z.string(), reason: z.string() })),
+  volunteerPresenceHlc: hlcSchema.optional(),
 });
 
 export const smsInboundSchema = z.object({

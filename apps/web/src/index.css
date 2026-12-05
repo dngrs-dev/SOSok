@@ -2,22 +2,25 @@
 @import 'maplibre-gl/dist/maplibre-gl.css';
 
 /*
- * Design tokens. All text/background pairs meet WCAG AA, body text AAA:
- *   dark:  #ffffff on #000/#141414 (21:1 / 18.6:1), muted #d6d6d6 on #141414 (13.6:1)
- *   light: #000000 on #ffffff/#f1f1f1 (21:1 / 18.8:1), muted #2b2b2b on #f1f1f1 (12.5:1)
+ * Design tokens: native phone look (iOS/Android grouped lists), one blue
+ * accent for actions, red only for SOS and danger. Every text pair meets
+ * WCAG AA (checked):
+ *   dark:  text #fff on #000/#1c1c1e, muted #a1a1a6 (8.2 / 6.6), accent text #60a5fa (8.3 / 6.7)
+ *   light: text #000 on #f2f2f7/#fff, muted #636366 (5.4 / 6.0), accent text #1d4ed8 (6.0 / 6.7)
+ *   buttons: white on #2563eb (5.2), white on #d70015 (5.4)
  * Status fills always carry black text (>= 7:1) and an icon + label.
  */
-:root,
 [data-theme='dark'] {
   color-scheme: dark;
   --sos-bg: #000000;
-  --sos-surface: #141414;
-  --sos-surface-2: #242424;
-  --sos-border: #5c5c5c;
+  --sos-surface: #1c1c1e;
+  --sos-surface-2: #2c2c2e;
+  --sos-border: #3a3a3c;
   --sos-text: #ffffff;
-  --sos-muted: #d6d6d6;
-  --sos-accent: #ffd60a;
-  --sos-on-accent: #000000;
+  --sos-muted: #a1a1a6;
+  --sos-accent: #2563eb;
+  --sos-accent-fg: #60a5fa;
+  --sos-on-accent: #ffffff;
   --sos-danger: #ff453a;
   --sos-danger-strong: #d70015;
   --sos-on-danger: #ffffff;
@@ -25,33 +28,36 @@
   --sos-queue: #ffd60a;
   --sos-empty: #ff6961;
   --sos-unknown: #a1a1a6;
-  --sos-info: #64d2ff;
+  --sos-info: #60a5fa;
   --sos-ok-fg: #30d158;
   --sos-warn-fg: #ffd60a;
-  --sos-focus: #64d2ff;
+  --sos-focus: #60a5fa;
+  --sos-scrim: rgb(0 0 0 / 0.55);
 }
 
-[data-theme='light'] {
+:root:not([data-theme='dark']) {
   color-scheme: light;
-  --sos-bg: #ffffff;
-  --sos-surface: #f1f1f1;
-  --sos-surface-2: #e2e2e2;
-  --sos-border: #6b6b6b;
+  --sos-bg: #f2f2f7;
+  --sos-surface: #ffffff;
+  --sos-surface-2: #e5e5ea;
+  --sos-border: #d1d1d6;
   --sos-text: #000000;
-  --sos-muted: #2b2b2b;
-  --sos-accent: #ffd60a;
-  --sos-on-accent: #000000;
+  --sos-muted: #636366;
+  --sos-accent: #2563eb;
+  --sos-accent-fg: #1d4ed8;
+  --sos-on-accent: #ffffff;
   --sos-danger: #c40012;
-  --sos-danger-strong: #c40012;
+  --sos-danger-strong: #d70015;
   --sos-on-danger: #ffffff;
   --sos-ok: #30d158;
   --sos-queue: #ffd60a;
   --sos-empty: #ff6961;
   --sos-unknown: #a1a1a6;
-  --sos-info: #0a66c2;
+  --sos-info: #1d4ed8;
   --sos-ok-fg: #0a7d32;
   --sos-warn-fg: #8a5a00;
-  --sos-focus: #0a66c2;
+  --sos-focus: #1d4ed8;
+  --sos-scrim: rgb(0 0 0 / 0.3);
 }
 
 @theme inline {
@@ -62,7 +68,9 @@
   --color-fg: var(--sos-text);
   --color-muted: var(--sos-muted);
   --color-accent: var(--sos-accent);
+  --color-accent-fg: var(--sos-accent-fg);
   --color-on-accent: var(--sos-on-accent);
+  --color-scrim: var(--sos-scrim);
   --color-danger: var(--sos-danger);
   --color-danger-strong: var(--sos-danger-strong);
   --color-on-danger: var(--sos-on-danger);
@@ -73,7 +81,9 @@
   --color-info: var(--sos-info);
   --color-ok-fg: var(--sos-ok-fg);
   --color-warn-fg: var(--sos-warn-fg);
-  --spacing-touch: 3.5rem; /* 56 px minimum touch target */
+  --spacing-touch: 3rem; /* 48 px minimum touch target */
+  --spacing-touch-lg: 3.5rem; /* 56 px for primary and SOS actions */
+  --spacing-app: 26.875rem; /* 430 px: phone-width column on larger screens */
 }
 
 @layer base {
@@ -99,14 +109,26 @@
       Roboto,
       'Noto Sans',
       sans-serif;
-    font-size: 1.125rem;
-    line-height: 1.5;
+    font-size: 1rem;
+    line-height: 1.4;
     overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
   }
 
   :focus-visible {
     outline: 3px solid var(--sos-focus);
     outline-offset: 2px;
+  }
+
+  /* Native feel: controls are not selectable and show no long-press callout. */
+  button,
+  a,
+  [role='tab'],
+  [role='switch'],
+  label {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
 
   button {
@@ -117,6 +139,44 @@
   button:disabled {
     cursor: not-allowed;
   }
+
+  /* iOS zooms into inputs below 16 px. */
+  input,
+  textarea,
+  select {
+    font-size: 1rem;
+  }
+
+  main {
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Phone-width column on tablets and desktops (resident and volunteer apps). */
+.app-frame {
+  width: 100%;
+  max-width: var(--spacing-app);
+  margin-inline: auto;
+}
+
+@media (min-width: 30rem) {
+  .app-frame {
+    border-inline: 1px solid var(--sos-border);
+  }
+}
+
+/* Bottom sheet slide-in. */
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.sheet-in {
+  animation: sheet-in 220ms ease-out;
 }
 
 /* Battery saver and reduced motion: no animations or transitions. */
@@ -144,7 +204,11 @@
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* Readable MapLibre controls in both themes. */
+/* Readable MapLibre controls in both themes; top controls sit below overlays. */
+.maplibregl-ctrl-top-right {
+  top: var(--map-top, 0px);
+}
+
 .maplibregl-ctrl-attrib {
   font-size: 0.75rem;
 }

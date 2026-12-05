@@ -102,6 +102,21 @@ describe('createVerificationStore', () => {
     expect(ops[0]!.sig).toBeTruthy();
   });
 
+  it('empties incidents whose reports moved to another incident', async () => {
+    app = await buildApp();
+    app.importOps([reportOp('dev-a', 'r1'), reportOp('dev-b', 'r2')]);
+    const vs = createVerificationStore(app);
+    vs.replaceIncidents([incident('i1', ['r1']), incident('i2', ['r2'])]);
+    // Re-clustering merged both reports into i1; i2 must not stay in the HQ queue.
+    vs.replaceIncidents([incident('i1', ['r1', 'r2'])]);
+    const byId = new Map(vs.read().previousIncidents!.map((i) => [i.id, i]));
+    expect(byId.get('i1')!.reportIds).toEqual(['r1', 'r2']);
+    expect(byId.get('i2')).toMatchObject({ reportIds: [], priority: 0, credibility: 0 });
+    const after = app.store.countOps();
+    vs.replaceIncidents([incident('i1', ['r1', 'r2'])]); // already empty: no new op
+    expect(app.store.countOps()).toBe(after);
+  });
+
   it('turns staff decisions and finished tasks into verification signals', async () => {
     app = await buildApp();
     app.importOps([reportOp('dev-good', 'r1'), reportOp('dev-bad', 'r2')]);

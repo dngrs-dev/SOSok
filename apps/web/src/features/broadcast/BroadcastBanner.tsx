@@ -43,18 +43,18 @@ export function BroadcastBanner() {
       role={alert ? 'alert' : 'status'}
       aria-label={t(`broadcast.${current.kind}`)}
       className={cn(
-        'flex items-start gap-3 border-b-2 px-3 py-2',
-        alert ? 'border-danger-strong bg-danger-strong text-on-danger' : 'border-info bg-surface-2',
+        'mx-3 mt-2 flex items-start gap-3 rounded-2xl px-3 py-2.5 shadow-sm',
+        alert ? 'bg-danger-strong text-on-danger' : 'bg-surface text-fg',
       )}
     >
-      <Icon aria-hidden size={28} className="mt-1 shrink-0" />
+      <Icon aria-hidden size={22} className={cn('mt-0.5 shrink-0', !alert && 'text-accent-fg')} />
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold">
+        <p className="text-xs font-semibold opacity-90">
           {t(`broadcast.${current.kind}`)} · {formatAgo(current.receivedAt, now, i18n.language)}
         </p>
-        <p className="text-lg font-bold break-words">{broadcastMessage(current.payload)}</p>
-        <p className="flex items-center gap-1 text-sm">
-          <ShieldCheck aria-hidden size={16} />
+        <p className="text-[15px] font-semibold break-words">{broadcastMessage(current.payload)}</p>
+        <p className="mt-0.5 flex items-center gap-1 text-xs opacity-90">
+          <ShieldCheck aria-hidden size={14} />
           {t('broadcast.verified')}
         </p>
       </div>
@@ -62,9 +62,9 @@ export function BroadcastBanner() {
         type="button"
         onClick={() => dismiss(current.id)}
         aria-label={t('broadcast.dismiss')}
-        className="flex min-h-touch min-w-touch shrink-0 items-center justify-center rounded-full"
+        className="-mr-1 flex size-9 shrink-0 items-center justify-center rounded-full"
       >
-        <X aria-hidden size={24} />
+        <X aria-hidden size={18} />
       </button>
     </section>
   );

@@ -1,26 +1,29 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { cn } from './cn';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ok' | 'queue' | 'empty' | 'ghost';
+export type ButtonVariant =
+  'primary' | 'secondary' | 'danger' | 'ok' | 'queue' | 'empty' | 'ghost' | 'tinted';
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-on-accent border-accent',
-  secondary: 'bg-surface-2 text-fg border-line',
-  danger: 'bg-danger-strong text-on-danger border-danger-strong',
-  ok: 'bg-ok text-black border-ok',
-  queue: 'bg-queue text-black border-queue',
-  empty: 'bg-empty text-black border-empty',
-  ghost: 'bg-transparent text-fg border-transparent',
+  primary: 'bg-accent text-on-accent',
+  secondary: 'bg-surface-2 text-fg',
+  danger: 'bg-danger-strong text-on-danger',
+  ok: 'bg-ok text-black',
+  queue: 'bg-queue text-black',
+  empty: 'bg-empty text-black',
+  ghost: 'bg-transparent text-accent-fg',
+  tinted: 'bg-surface text-accent-fg',
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   icon?: ReactNode;
   block?: boolean;
+  /** `md` 48 px, `lg` 56 px (primary and SOS actions). */
   size?: 'md' | 'lg';
 }
 
-/** Large touch target (>= 56 px), always icon + label. */
+/** Native-style button: rounded, no borders, icon + label, 48 px minimum. */
 export function Button({
   variant = 'secondary',
   icon,
@@ -35,9 +38,9 @@ export function Button({
     <button
       type={type}
       className={cn(
-        'inline-flex min-h-touch items-center justify-center gap-2 rounded-2xl border-2 px-4 font-bold',
-        'transition-transform active:scale-[0.97] disabled:opacity-50',
-        size === 'lg' ? 'py-4 text-xl' : 'py-2 text-lg',
+        'inline-flex items-center justify-center gap-2 rounded-xl px-4 font-semibold',
+        'transition active:scale-[0.98] active:opacity-80 disabled:opacity-40',
+        size === 'lg' ? 'min-h-touch-lg text-[17px]' : 'min-h-touch text-base',
         block && 'w-full',
         VARIANTS[variant],
         className,

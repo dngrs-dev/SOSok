@@ -4,7 +4,12 @@
  * OSM resources are not created by ops: their base data ships in
  * `poi.geojson`. Pass it as `base` and the ops are layered on top.
  */
-import { counterValue, CONFIRMATIONS_PREFIX, type EntityRecord } from './merge.js';
+import {
+  counterValue,
+  CONFIRMATIONS_PREFIX,
+  type EntityRecord,
+  REPORT_PHOTO_FIELD,
+} from './merge.js';
 import { incidentSchema, reportSchema, resourceSchema, taskSchema } from './schemas.js';
 import type { EntityKind, EntityMap, Incident, Report, Resource, Task } from './types.js';
 
@@ -69,7 +74,17 @@ export function projectIncident(record: EntityRecord, base?: Incident): Incident
 export function projectReport(record: EntityRecord): Report | undefined {
   if (!record.appended) return undefined;
   const parsed = reportSchema.safeParse(record.appended.v);
-  return parsed.success && parsed.data.id === record.id ? parsed.data : undefined;
+  if (!parsed.success || parsed.data.id !== record.id) return undefined;
+  // The photo arrives as its own op; only the report's author may attach one.
+  const photo = record.fields[REPORT_PHOTO_FIELD];
+  if (
+    photo?.k === 'lww' &&
+    photo.deviceId === parsed.data.deviceId &&
+    typeof photo.v === 'string'
+  ) {
+    return { ...parsed.data, photoThumb: photo.v };
+  }
+  return parsed.data;
 }
 
 /** Project any record by its entity kind. Returns undefined if incomplete. */

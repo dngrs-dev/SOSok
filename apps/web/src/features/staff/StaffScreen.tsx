@@ -20,30 +20,62 @@ import {
   useResources,
   useTasks,
 } from '@/data';
+import { useEffectiveTheme } from '@/ui/settings';
 import { buildStyle } from '@/features/map/mapStyle';
-import { loadStaffToken, publishStaffBroadcast, replayScenario, saveStaffToken } from './actions';
+import {
+  loadStaffToken,
+  StaffAuthError,
+  playLatestBroadcast,
+  publishStaffBroadcast,
+  replayScenario,
+  saveStaffToken,
+} from './actions';
 import { staffLanguage, staffMessages } from './i18n';
-import { knownVolunteers, staffView } from './model';
+import { knownVolunteers, staffView, type DemoSignals } from './model';
 import { StaffDashboard } from './StaffDashboard';
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
 
-/** Score breakdowns of the server's last run; refreshed when incidents change. */
-function useServerBreakdowns(version: string): Map<string, ScoreBreakdown> | undefined {
+const DEMO_SIGNALS_KEY = 'sosok.demoSignals';
+
+function loadDemoSignals(): DemoSignals | undefined {
+  try {
+    const raw = localStorage.getItem(DEMO_SIGNALS_KEY);
+    return raw ? (JSON.parse(raw) as DemoSignals) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Score breakdowns of the server's last run, refreshed when incidents change.
+ * The demo signals that come with them are kept on this computer, so the
+ * offline fallback scores the replayed scenario like the server does.
+ */
+function useServerVerification(version: string): {
+  breakdowns?: Map<string, ScoreBreakdown>;
+  demoSignals?: DemoSignals;
+} {
   const [breakdowns, setBreakdowns] = useState<Map<string, ScoreBreakdown>>();
+  const [demoSignals, setDemoSignals] = useState(loadDemoSignals);
   useEffect(() => {
     let cancelled = false;
     fetch(apiUrl('/api/verification'))
       .then((res) => (res.ok ? res.json() : undefined))
-      .then((body?: { breakdowns: Record<string, ScoreBreakdown> }) => {
-        if (!cancelled && body) setBreakdowns(new Map(Object.entries(body.breakdowns)));
+      .then((body?: { breakdowns: Record<string, ScoreBreakdown>; demoSignals?: DemoSignals }) => {
+        if (cancelled || !body) return;
+        setBreakdowns(new Map(Object.entries(body.breakdowns)));
+        if (body.demoSignals) {
+          setDemoSignals(body.demoSignals);
+          localStorage.setItem(DEMO_SIGNALS_KEY, JSON.stringify(body.demoSignals));
+        }
       })
-      .catch(() => undefined); // Offline: local breakdowns are used.
+      .catch(() => undefined); // Offline: local verification is used.
     return () => {
       cancelled = true;
     };
   }, [version]);
-  return breakdowns;
+  return { breakdowns, demoSignals };
 }
 
 function useMinuteClock(): number {
@@ -55,8 +87,58 @@ function useMinuteClock(): number {
   return now;
 }
 
+/**
+ * Whether this laptop's staff key is accepted (GET /api/staff). Without a
+ * working key, decisions stay on this computer: the server rejects them.
+ */
+function useStaffKey(token: string): { required: boolean; staff: boolean } | undefined {
+  const [state, setState] = useState<{ required: boolean; staff: boolean }>();
+  useEffect(() => {
+    let cancelled = false;
+    fetch(apiUrl('/api/staff'), { headers: token ? { 'x-staff-token': token } : {} })
+      .then((res) => (res.ok ? res.json() : undefined))
+      .then((body?: { required: boolean; staff: boolean }) => !cancelled && setState(body))
+      .catch(() => undefined); // Offline: unknown.
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+  return state;
+}
+
+const NO_VOLUNTEERS: string[] = [];
+
+function useVolunteerRoster(token: string): string[] {
+  const [roster, setRoster] = useState<{ token: string; ids: string[] }>();
+  useEffect(() => {
+    const controller = new AbortController();
+    async function refresh() {
+      if (document.hidden || !navigator.onLine) return;
+      try {
+        const response = await fetch(apiUrl('/api/volunteers'), {
+          signal: controller.signal,
+          headers: token ? { 'x-staff-token': token } : {},
+        });
+        if (!response.ok) return;
+        const { deviceIds } = (await response.json()) as { deviceIds: string[] };
+        if (!controller.signal.aborted) setRoster({ token, ids: deviceIds });
+      } catch {
+        // Keep the last roster when the connection drops.
+      }
+    }
+    void refresh();
+    const poll = setInterval(() => void refresh(), 5_000);
+    return () => {
+      clearInterval(poll);
+      controller.abort();
+    };
+  }, [token]);
+  return roster?.token === token ? roster.ids : NO_VOLUNTEERS;
+}
+
 export function StaffScreen() {
   const { i18n } = useTranslation();
+  const theme = useEffectiveTheme();
   const language = staffLanguage(i18n.language);
   const t = staffMessages[language];
   const reports = useReports();
@@ -65,12 +147,19 @@ export function StaffScreen() {
   const tasks = useTasks();
   const now = useMinuteClock();
   const [token, setToken] = useState(loadStaffToken);
+  const key = useStaffKey(token);
+
+  // Every sync from this dashboard carries the staff key (PLAN.md §5.2).
+  useEffect(() => {
+    syncEngine.setStaffToken(token);
+    void syncEngine.syncNow();
+  }, [token]);
 
   const version = useMemo(
     () => (incidents ?? []).map((i) => `${i.id}:${i.credibility}:${i.status}`).join(','),
     [incidents],
   );
-  const serverBreakdowns = useServerBreakdowns(version);
+  const { breakdowns: serverBreakdowns, demoSignals } = useServerVerification(version);
 
   const view = useMemo(
     () =>
@@ -81,11 +170,16 @@ export function StaffScreen() {
         tasks: tasks ?? [],
         now,
         serverBreakdowns,
+        demoSignals,
       }),
-    [reports, resources, incidents, tasks, now, serverBreakdowns],
+    [reports, resources, incidents, tasks, now, serverBreakdowns, demoSignals],
   );
-  const volunteers = useMemo(() => knownVolunteers(tasks ?? [], t.volunteer), [tasks, t]);
-  const mapStyle = useMemo(() => buildStyle('dark', language, EMPTY, EMPTY), [language]);
+  const volunteerIds = useVolunteerRoster(token);
+  const volunteers = useMemo(
+    () => knownVolunteers(volunteerIds, t.volunteer),
+    [volunteerIds, t.volunteer],
+  );
+  const mapStyle = useMemo(() => buildStyle(theme, language, EMPTY, EMPTY), [language, theme]);
   const demo = import.meta.env.DEV || new URLSearchParams(window.location.search).has('demo');
 
   /** A locally computed incident must exist on the server before staff act on it. */
@@ -104,6 +198,13 @@ export function StaffScreen() {
       mapStyle={mapStyle}
       local={view.local && (reports?.length ?? 0) > 0}
       staffToken={token}
+      keyMissing={!!key?.required && !key.staff}
+      onSaveToken={async (next) => {
+        const response = await fetch(apiUrl('/api/staff'), { headers: { 'x-staff-token': next } });
+        if (!response.ok || !(await response.json()).staff) throw new StaffAuthError();
+        saveStaffToken(next);
+        setToken(next);
+      }}
       onReview={async (incident, status: IncidentReview) => {
         await ensureSynced(incident);
         await decideIncident(incident.id, status);
@@ -121,6 +222,9 @@ export function StaffScreen() {
         await publishStaffBroadcast(kind, message, nextToken);
         saveStaffToken(nextToken);
         setToken(nextToken);
+      }}
+      onPlaySound={async () => {
+        await playLatestBroadcast();
       }}
       onReplay={
         demo

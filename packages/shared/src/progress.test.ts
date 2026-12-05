@@ -6,7 +6,9 @@ describe('reportProgress', () => {
     expect(reportProgress({ queued: true, incident: { status: 'confirmed' } })).toBe('queued');
     expect(reportProgress({ queued: false })).toBe('sent');
     expect(reportProgress({ queued: false, incident: { status: 'unverified' } })).toBe('sent');
-    expect(reportProgress({ queued: false, incident: { status: 'probable' } })).toBe('verified');
+    // "Probable" is only the automatic score: not yet a confirmation.
+    expect(reportProgress({ queued: false, incident: { status: 'probable' } })).toBe('sent');
+    expect(reportProgress({ queued: false, incident: { status: 'confirmed' } })).toBe('verified');
     expect(
       reportProgress({
         queued: false,

@@ -19,6 +19,8 @@ describe('compat', () => {
       report,
       progress: 'verified',
       createdAt: 1_764_940_800_000,
+      statusAt: 1_764_940_800_000,
+      hidden: false,
     });
   });
 

@@ -1,4 +1,4 @@
-import type { Resource, ResourceType } from '@/mocks/types';
+import { isVolunteerConfirmation, type Resource, type ResourceType } from '@sosok/shared';
 
 const HOUR = 3_600_000;
 
@@ -29,18 +29,20 @@ export interface StatusConfidence {
 /**
  * Status "ageing" (PLAN.md F2): confidence in a resource status decays
  * exponentially since it was last confirmed. Several independent
- * confirmations slow the decay down a little (up to 2x the half-life).
+ * confirmations slow the decay down a little (up to 2x the half-life); a
+ * volunteer confirming on site (PLAN.md F8) doubles it again.
  */
 export function statusConfidence(
   resource: Pick<Resource, 'type' | 'status' | 'statusConfirmedAt' | 'confirmations'>,
   now: number,
-): StatusConfidence {
+): StatusConfidence & { onSite: boolean } {
+  const onSite = resource.confirmations.some(isVolunteerConfirmation);
   if (resource.status === 'unknown' || resource.statusConfirmedAt <= 0) {
-    return { confidence: 0, uncertain: true, ageMs: Number.POSITIVE_INFINITY };
+    return { confidence: 0, uncertain: true, ageMs: Number.POSITIVE_INFINITY, onSite: false };
   }
   const ageMs = Math.max(0, now - resource.statusConfirmedAt);
   const extra = Math.min(Math.max(resource.confirmations.length - 1, 0), 4) * 0.25;
-  const halfLife = STATUS_HALF_LIFE_MS[resource.type] * (1 + extra);
+  const halfLife = STATUS_HALF_LIFE_MS[resource.type] * (1 + extra) * (onSite ? 2 : 1);
   const confidence = Math.pow(0.5, ageMs / halfLife);
-  return { confidence, uncertain: confidence < UNCERTAIN_BELOW, ageMs };
+  return { confidence, uncertain: confidence < UNCERTAIN_BELOW, ageMs, onSite };
 }

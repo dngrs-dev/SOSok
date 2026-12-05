@@ -1,33 +1,53 @@
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronRight, LocateFixed, Loader, TriangleAlert } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useResources } from '@/api';
+import { useAllReports, useIncidents, useResources, useTasks, type ResourceType } from '@/api';
+import { cn } from '@/ui/cn';
 import { hasLocationPermission, locate, useGeo, WARSAW_CENTER } from '@/ui/geolocation';
+import { CATEGORY_ICONS } from '@/ui/icons';
 import { useSettings } from '@/ui/settings';
-import { useNow } from '@/ui/time';
+import { SnapSheet } from '@/ui/Sheet';
+import { formatAgo, useNow } from '@/ui/time';
 import { useHeight } from '@/ui/useHeight';
 import { FilterBar } from './FilterBar';
 import { FILTERS, type FilterKey } from './filters';
+import { IncidentSheet } from './IncidentSheet';
 import { MapView, type MapFocus } from './MapView';
-import { distanceMeters, nearestResources } from './nearest';
+import { distanceMeters, formatDistance, nearestResources, type LatLon } from './nearest';
 import { NearestList } from './NearestList';
+import { problemPoints, type ProblemPoint } from './problems';
 import { ResourceCard } from './ResourceCard';
+
+type Filter = FilterKey | 'problems';
+
+const PROBLEM_DOT: Record<ProblemPoint['state'], string> = {
+  unverified: 'bg-unknown',
+  probable: 'bg-queue',
+  confirmed: 'bg-empty',
+  resolved: 'bg-ok',
+};
 
 /**
  * Resident map (PLAN.md F2): water is selected by default and the view fits
- * "me + 3 nearest working points", so water is found within seconds.
+ * "me + nearest working points", so water is found within seconds. Problems
+ * reported by residents are on the map for everyone; the "Problems" chip
+ * lists the nearest ones.
  */
 export function MapScreen({ onSite = false }: { onSite?: boolean }) {
   const { t } = useTranslation();
   const resources = useResources();
+  const incidents = useIncidents();
+  const reports = useAllReports();
+  const tasks = useTasks();
   const saver = useSettings((s) => s.batterySaver);
   const geoStatus = useGeo((s) => s.status);
   const position = useGeo((s) => s.position);
   const now = useNow();
-  const [filter, setFilter] = useState<FilterKey>('water');
+  const [filter, setFilter] = useState<Filter>('water');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [problemId, setProblemId] = useState<string | null>(null);
   const [focus, setFocus] = useState<MapFocus | null>(null);
-  const [collapsed, setCollapsed] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [topRef, topHeight] = useHeight<HTMLDivElement>();
   const [bottomRef, bottomHeight] = useHeight<HTMLDivElement>();
 
@@ -41,7 +61,8 @@ export function MapScreen({ onSite = false }: { onSite?: boolean }) {
   }, [saver]);
 
   const origin = position ?? WARSAW_CENTER;
-  const types = FILTERS[filter];
+  const showProblems = filter === 'problems';
+  const types = showProblems ? NO_TYPES : FILTERS[filter];
   const visible = useMemo(
     () => (resources ?? []).filter((r) => types.includes(r.type)),
     [resources, types],
@@ -50,27 +71,49 @@ export function MapScreen({ onSite = false }: { onSite?: boolean }) {
     () => nearestResources(visible, origin, types, 3),
     [visible, origin, types],
   );
+  const problems = useMemo(
+    () => problemPoints(incidents, reports, tasks),
+    [incidents, reports, tasks],
+  );
+  const nearbyProblems = useMemo(
+    () =>
+      problems
+        .filter((p) => p.state !== 'resolved')
+        .map((p) => ({ point: p, distanceM: distanceMeters(origin, p) }))
+        .sort((a, b) => Number(b.point.sos) - Number(a.point.sos) || a.distanceM - b.distanceM)
+        .slice(0, 5),
+    [problems, origin],
+  );
   const selected = selectedId ? (resources ?? []).find((r) => r.id === selectedId) : undefined;
+  const selectedProblem = problemId ? problems.find((p) => p.id === problemId) : undefined;
 
   // Refit only when the filter, the position fix or the data set changes,
   // not when someone updates a status.
-  const fitKey = `${filter}|${position?.at ?? 'none'}|${resources ? 'ready' : 'loading'}`;
-  const fit = useMemo(
-    () =>
-      resources
-        ? {
-            key: fitKey,
-            points: [...(position ? [position] : []), ...nearest.map((n) => n.resource)],
-          }
-        : null,
+  const ready = resources !== null && resources.length > 0;
+  const fitKey = `${filter}|${position?.at ?? 'none'}|${ready ? 'ready' : 'loading'}`;
+  const fit = useMemo(() => {
+    if (!ready) return null;
+    const targets: LatLon[] = showProblems
+      ? nearbyProblems.slice(0, 3).map((n) => n.point)
+      : nearest.map((n) => n.resource);
+    return { key: fitKey, points: [...(position ? [position] : []), ...targets] };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [fitKey],
-  );
+  }, [fitKey]);
 
   function pick(id: string) {
     const r = resources?.find((x) => x.id === id);
+    setProblemId(null);
     setSelectedId(id);
+    setExpanded(false);
     if (r) setFocus({ lat: r.lat, lon: r.lon, zoom: 16, key: Date.now() });
+  }
+
+  function pickProblem(id: string) {
+    const p = problems.find((x) => x.id === id);
+    setSelectedId(null);
+    setProblemId(id);
+    setExpanded(false);
+    if (p) setFocus({ lat: p.lat, lon: p.lon, zoom: 16, key: Date.now() });
   }
 
   async function onLocate() {
@@ -78,39 +121,76 @@ export function MapScreen({ onSite = false }: { onSite?: boolean }) {
     if (loc) setFocus({ lat: loc.lat, lon: loc.lon, zoom: 15, key: Date.now() });
   }
 
+  const title = showProblems
+    ? t('problems.nearestTitle')
+    : t('map.nearestTitle', { what: t(`filter.${filter}Nearest`) });
+  const denied = geoStatus === 'denied';
+
   return (
     <div className="absolute inset-0 overflow-hidden">
       <MapView
         resources={visible}
         selectedId={selectedId}
-        onSelect={setSelectedId}
+        onSelect={(id) => {
+          setProblemId(null);
+          setSelectedId(id);
+        }}
+        problems={problems}
+        onSelectProblem={pickProblem}
         userLocation={position}
         focus={focus}
         fit={fit}
-        insets={{ top: topHeight, bottom: bottomHeight }}
+        insets={{ top: topHeight, bottom: bottomHeight + 8 }}
         ariaLabel={t('map.ariaLabel')}
       />
-      <div ref={topRef} className="pointer-events-none absolute inset-x-0 top-0 p-3">
+      <div ref={topRef} className="pointer-events-none absolute inset-x-0 top-0">
         <div className="pointer-events-auto">
-          <FilterBar
+          <FilterBar<'problems'>
             value={filter}
             onChange={(f) => {
               setFilter(f);
               setSelectedId(null);
+              setProblemId(null);
+              setFocus(null);
+              setExpanded(true);
             }}
+            extra={[{ key: 'problems', label: t('filter.problems'), icon: TriangleAlert }]}
           />
         </div>
       </div>
 
       {resources === null && (
-        <p className="absolute inset-x-0 top-24 mx-auto w-fit rounded-2xl bg-surface px-4 py-2 font-bold">
+        <p className="absolute inset-x-0 top-16 mx-auto w-fit rounded-full bg-surface px-4 py-2 text-sm shadow">
           {t('common.loading')}
         </p>
       )}
 
-      <div ref={bottomRef} className="absolute inset-x-0 bottom-0">
-        {selected ? (
+      <div ref={bottomRef} className="absolute inset-x-0 bottom-2">
+        <button
+          type="button"
+          onClick={() => void onLocate()}
+          disabled={geoStatus === 'locating'}
+          aria-label={t('map.locate')}
+          className="absolute -top-14 right-3 flex size-11 items-center justify-center rounded-full bg-surface text-accent-fg shadow-lg"
+        >
+          {geoStatus === 'locating' ? (
+            <Loader aria-hidden size={20} className="animate-spin" />
+          ) : (
+            <LocateFixed aria-hidden size={20} />
+          )}
+        </button>
+        {selectedProblem ? (
+          <IncidentSheet
+            key={selectedProblem.id}
+            point={selectedProblem}
+            now={now}
+            onSite={onSite}
+            distanceM={position ? distanceMeters(position, selectedProblem) : undefined}
+            onClose={() => setProblemId(null)}
+          />
+        ) : selected ? (
           <ResourceCard
+            key={selected.id}
             resource={selected}
             now={now}
             onSite={onSite}
@@ -118,34 +198,119 @@ export function MapScreen({ onSite = false }: { onSite?: boolean }) {
             onClose={() => setSelectedId(null)}
           />
         ) : (
-          <div className="p-3">
-            <button
-              type="button"
-              onClick={() => setCollapsed((c) => !c)}
-              aria-expanded={!collapsed}
-              className="mx-auto mb-1 flex min-h-11 items-center gap-1 rounded-full border-2 border-line bg-surface px-4 font-bold shadow-lg"
-            >
-              {collapsed ? (
-                <ChevronUp aria-hidden size={20} />
+          <SnapSheet
+            label={title}
+            expanded={expanded}
+            onExpandedChange={setExpanded}
+            className="!static"
+            peek={
+              showProblems ? (
+                <ProblemList
+                  items={nearbyProblems}
+                  limit={1}
+                  title={title}
+                  now={now}
+                  onPick={pickProblem}
+                />
               ) : (
-                <ChevronDown aria-hidden size={20} />
-              )}
-              {collapsed ? t('map.showList') : t('map.hideList')}
-            </button>
-            {!collapsed && (
+                <NearestList
+                  items={nearest}
+                  now={now}
+                  hasFix={!!position}
+                  denied={denied}
+                  onPick={pick}
+                  title={title}
+                  limit={1}
+                />
+              )
+            }
+          >
+            {showProblems ? (
+              <ProblemList
+                items={nearbyProblems}
+                limit={5}
+                title={title}
+                now={now}
+                onPick={pickProblem}
+              />
+            ) : (
               <NearestList
                 items={nearest}
                 now={now}
-                geoStatus={geoStatus}
                 hasFix={!!position}
-                onLocate={() => void onLocate()}
+                denied={denied}
                 onPick={pick}
-                filterLabel={t(`filter.${filter}Nearest`)}
+                title={title}
               />
             )}
-          </div>
+          </SnapSheet>
         )}
       </div>
+    </div>
+  );
+}
+
+const NO_TYPES: readonly ResourceType[] = [];
+
+/** Nearest reported problems, SOS first (problems chip). */
+function ProblemList({
+  items,
+  limit,
+  title,
+  now,
+  onPick,
+}: {
+  items: { point: ProblemPoint; distanceM: number }[];
+  limit: number;
+  title: string;
+  now: number;
+  onPick: (id: string) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  return (
+    <div>
+      <h2 className="text-[17px] font-semibold">{title}</h2>
+      {items.length === 0 ? (
+        <p className="py-3 text-[15px] text-muted">{t('problems.none')}</p>
+      ) : (
+        <ol className="divide-y divide-line">
+          {items.slice(0, limit).map(({ point, distanceM }) => {
+            const Icon = CATEGORY_ICONS[point.category];
+            return (
+              <li key={point.id}>
+                <button
+                  type="button"
+                  onClick={() => onPick(point.id)}
+                  className="flex min-h-touch w-full items-center gap-3 py-2 text-left"
+                >
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-2">
+                    <Icon aria-hidden size={20} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-semibold">
+                      {point.sos ? t('problems.sosLabel') : t(`category.${point.category}`)}
+                    </span>
+                    <span className="flex items-center gap-1.5 text-sm text-muted">
+                      <span
+                        aria-hidden
+                        className={cn('size-2 shrink-0 rounded-full', PROBLEM_DOT[point.state])}
+                      />
+                      <span className="truncate">
+                        {t(`problems.state.${point.state}`)} ·{' '}
+                        {formatAgo(point.lastSeen, now, i18n.language)}
+                      </span>
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-sm text-muted">
+                    {formatDistance(distanceM, i18n.language)}
+                  </span>
+                  <ChevronRight aria-hidden size={18} className="shrink-0 text-muted" />
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
     </div>
   );
 }

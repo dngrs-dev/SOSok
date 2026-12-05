@@ -27,7 +27,7 @@ export const useSettings = create<SettingsState>()(
   persist(
     (): SettingsState => ({
       language: 'pl',
-      theme: 'dark',
+      theme: 'light',
       batterySaver: false,
       lowData: false,
       onboardingDone: false,

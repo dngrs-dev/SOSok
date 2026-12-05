@@ -3,7 +3,8 @@
  * field names and priorities stay consistent across client and server.
  */
 import { ulid } from 'ulid';
-import { CONFIRMATIONS_PREFIX } from './merge.js';
+import { CONFIRMATIONS_PREFIX, REPORT_PHOTO_FIELD } from './merge.js';
+import { formatVote, VOTES_FIELD, type VoteKind } from './votes.js';
 import type {
   EntityKind,
   EntityMap,
@@ -59,6 +60,24 @@ export function reportOp(ctx: OpContext, report: Report): Op {
   };
 }
 
+/**
+ * Attach a photo to a report as its own op at priority 3 (PLAN.md §5.2, F4):
+ * the report goes first, the photo only when the connection allows it.
+ */
+export function reportPhotoOp(ctx: OpContext, reportId: string, photoThumb: string): Op {
+  return {
+    ...base(ctx, 'report', reportId, 3),
+    field: REPORT_PHOTO_FIELD,
+    kind: 'lww',
+    value: photoThumb,
+  };
+}
+
+/** True for the separate photo op of a report. */
+export function isPhotoOp(op: Pick<Op, 'entity' | 'field'>): boolean {
+  return op.entity === 'report' && op.field === REPORT_PHOTO_FIELD;
+}
+
 /** Create or overwrite several fields of an entity at once (LWW per field). */
 export function putOp<K extends Exclude<EntityKind, 'report'>>(
   ctx: OpContext,
@@ -71,17 +90,30 @@ export function putOp<K extends Exclude<EntityKind, 'report'>>(
   return { ...base(ctx, entity, entityId, priority), kind: 'lww', value: fields };
 }
 
+/** Marks a confirmation made on site by a volunteer: `volunteer:<deviceId>`. */
+export const VOLUNTEER_CONFIRMATION_PREFIX = 'volunteer:';
+
+/** True for a confirmation a volunteer made while standing at the point. */
+export function isVolunteerConfirmation(confirmation: string): boolean {
+  return confirmation.startsWith(VOLUNTEER_CONFIRMATION_PREFIX);
+}
+
 /**
  * Report the status of a resource ("works / queue / empty"): sets the status
  * (LWW), refreshes `statusConfirmedAt` and adds this device to the
- * confirmations of that status (G-set).
+ * confirmations of that status (G-set). A volunteer on site is recorded as
+ * `volunteer:<deviceId>`, a stronger signal for status ageing (PLAN.md F8).
  */
 export function resourceStatusOps(
   ctx: OpContext,
   resourceId: string,
   status: ResourceStatus,
   now: number,
+  options: { onSite?: boolean } = {},
 ): Op[] {
+  const confirmer = options.onSite
+    ? `${VOLUNTEER_CONFIRMATION_PREFIX}${ctx.deviceId}`
+    : ctx.deviceId;
   return [
     { ...base(ctx, 'resource', resourceId, 1), field: 'status', kind: 'lww', value: status },
     {
@@ -94,9 +126,19 @@ export function resourceStatusOps(
       ...base(ctx, 'resource', resourceId, 1),
       field: `${CONFIRMATIONS_PREFIX}${status}`,
       kind: 'gset',
-      value: ctx.deviceId,
+      value: confirmer,
     },
   ];
+}
+
+/** "Outdated" / "false alarm" vote on an incident by someone on site (G-set). */
+export function incidentVoteOp(ctx: OpContext, incidentId: string, kind: VoteKind): Op {
+  return {
+    ...base(ctx, 'incident', incidentId, 1),
+    field: VOTES_FIELD,
+    kind: 'gset',
+    value: formatVote(ctx.deviceId, kind),
+  };
 }
 
 /** Change shelter occupancy by `delta` people (PN-counter). */

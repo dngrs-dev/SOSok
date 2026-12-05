@@ -8,7 +8,7 @@ import {
   encodeCompact,
 } from './codec.js';
 import { formatHlc } from './hlc.js';
-import { REPORT_CATEGORIES, type Report } from './types.js';
+import { type DecodeCompact, type EncodeCompact, REPORT_CATEGORIES, type Report } from './types.js';
 import { reportSchema } from './schemas.js';
 
 const wall = Date.UTC(2026, 0, 1, 0, 7);
@@ -110,4 +110,11 @@ describe('dropSmsCopies', () => {
     };
     expect(dropSmsCopies([smsCopy, later]).map((r) => r.id)).toEqual(['sms1', 'r2']);
   });
+});
+
+it('matches the EncodeCompact / DecodeCompact contract types', () => {
+  const encode: EncodeCompact = encodeCompact;
+  const decode: DecodeCompact = decodeCompact;
+  expect(typeof encode).toBe('function');
+  expect(typeof decode).toBe('function');
 });

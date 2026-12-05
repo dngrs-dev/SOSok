@@ -1,19 +1,36 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Map as LibreMap, type GeoJSONSource, type StyleSpecification } from 'maplibre-gl';
 import { type Incident, orderedReports, type Report, type Resource } from '@sosok/shared';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { ensureProtocol } from '@/features/map/MapView';
+import { useSettings } from '@/ui/settings';
 
 const emptyStyle: StyleSpecification = {
   version: 8,
   sources: {},
   layers: [
-    { id: 'staff-background', type: 'background', paint: { 'background-color': '#15232c' } },
+    { id: 'staff-background', type: 'background', paint: { 'background-color': '#f4f6f7' } },
   ],
 };
 
-type MapPoint = { id: string; lat: number; lon: number; status?: string; count?: number };
+export const INCIDENT_COLORS = {
+  unverified: '#e991a0',
+  probable: '#e35b76',
+  confirmed: '#bf123a',
+  in_progress: '#800e36',
+  resolved: '#ad7a87',
+  false_alarm: '#856370',
+} as const;
 
+type MapIncident = Incident & { mapStatus: keyof typeof INCIDENT_COLORS };
+type MapPoint = {
+  id: string;
+  lat: number;
+  lon: number;
+  status?: string;
+  count?: number;
+  selected?: boolean;
+};
 function features(points: readonly MapPoint[]) {
   return {
     type: 'FeatureCollection' as const,
@@ -21,13 +38,18 @@ function features(points: readonly MapPoint[]) {
       type: 'Feature' as const,
       id: point.id,
       geometry: { type: 'Point' as const, coordinates: [point.lon, point.lat] },
-      properties: { id: point.id, status: point.status ?? '', count: point.count ?? 1 },
+      properties: {
+        id: point.id,
+        status: point.status ?? '',
+        count: point.count ?? 1,
+        selected: !!point.selected,
+      },
     })),
   };
 }
 
 interface StaffMapProps {
-  incidents: readonly Incident[];
+  incidents: readonly MapIncident[];
   reports: readonly Report[];
   resources: readonly Resource[];
   heatmap: boolean;
@@ -35,54 +57,71 @@ interface StaffMapProps {
   label: string;
   unavailableLabel: string;
   style?: StyleSpecification;
+  selectedId?: string;
+  focus?: { lat: number; lon: number };
+  visible: boolean;
+}
+
+function incidentFeatures(props: StaffMapProps) {
+  return features(
+    props.incidents.map((incident) => ({
+      ...incident,
+      status: incident.mapStatus,
+      count: incident.reportIds.length,
+      selected: incident.id === props.selectedId,
+    })),
+  );
 }
 
 export function StaffMap(props: StaffMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LibreMap | null>(null);
   const current = useRef(props);
+  const appliedStyle = useRef<StyleSpecification | undefined>(undefined);
   const [unavailable, setUnavailable] = useState(false);
+  const saver = useSettings((s) => s.batterySaver);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     current.current = props;
-    const map = mapRef.current;
-    if (!map?.getLayer('staff-heatmap')) return;
-    (map.getSource('staff-incidents') as GeoJSONSource).setData(incidentFeatures(props.incidents));
-    (map.getSource('staff-reports') as GeoJSONSource).setData(
-      features(orderedReports(props.reports)),
-    );
-    (map.getSource('staff-resources') as GeoJSONSource).setData(features(props.resources));
-    map.setLayoutProperty('staff-heatmap', 'visibility', props.heatmap ? 'visible' : 'none');
-  }, [props]);
+  });
 
   useEffect(() => {
-    if (!containerRef.current) return;
+    const container = containerRef.current;
+    if (!container) return;
     let map: LibreMap;
     try {
       ensureProtocol();
+      appliedStyle.current = current.current.style ?? emptyStyle;
       map = new LibreMap({
-        container: containerRef.current,
-        style: props.style ?? emptyStyle,
+        container,
+        style: appliedStyle.current,
         center: [21.022, 52.202],
         zoom: 12.1,
+        minZoom: 9,
+        renderWorldCopies: false,
       });
     } catch {
-      // The constructor throws without WebGL; the queue still works then.
+      // The queue is still usable on devices without WebGL.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setUnavailable(true);
       return;
     }
 
     mapRef.current = map;
-    map.on('load', () => {
+    const resize = new ResizeObserver(() => {
+      if (container.clientWidth > 0) map.resize();
+    });
+    resize.observe(container);
+
+    map.on('style.load', () => {
+      if (map.getSource('staff-incidents')) return;
       const data = current.current;
       map.addSource('staff-reports', {
         type: 'geojson',
         data: features(orderedReports(data.reports)),
       });
       map.addSource('staff-resources', { type: 'geojson', data: features(data.resources) });
-      map.addSource('staff-incidents', { type: 'geojson', data: incidentFeatures(data.incidents) });
-
+      map.addSource('staff-incidents', { type: 'geojson', data: incidentFeatures(data) });
       map.addLayer({
         id: 'staff-heatmap',
         type: 'heatmap',
@@ -95,21 +134,21 @@ export function StaffMap(props: StaffMapProps) {
         type: 'circle',
         source: 'staff-resources',
         paint: {
-          'circle-radius': 6,
+          'circle-radius': 5,
           'circle-stroke-width': 2,
-          'circle-stroke-color': '#15232c',
+          'circle-stroke-color': '#fff',
           'circle-color': [
             'match',
             ['get', 'status'],
             'ok',
-            '#7ee7ab',
+            '#15856b',
             'queue',
-            '#ffc470',
+            '#c18712',
             'empty',
-            '#f6968a',
+            '#777285',
             'closed',
-            '#f6968a',
-            '#c5d1d8',
+            '#777285',
+            '#5b7d9c',
           ],
         },
       });
@@ -117,36 +156,77 @@ export function StaffMap(props: StaffMapProps) {
         id: 'staff-incidents',
         type: 'circle',
         source: 'staff-incidents',
+        layout: { 'circle-sort-key': ['case', ['boolean', ['get', 'selected'], false], 1, 0] },
         paint: {
-          'circle-radius': ['interpolate', ['linear'], ['get', 'count'], 1, 8, 10, 19, 40, 28],
-          'circle-stroke-color': '#15232c',
-          'circle-stroke-width': 2,
+          'circle-radius': [
+            'case',
+            ['boolean', ['get', 'selected'], false],
+            16,
+            ['interpolate', ['linear'], ['get', 'count'], 1, 7, 10, 15, 40, 24],
+          ],
+          'circle-stroke-color': [
+            'case',
+            ['boolean', ['get', 'selected'], false],
+            '#1764d8',
+            '#43212d',
+          ],
+          'circle-stroke-width': ['case', ['boolean', ['get', 'selected'], false], 4, 1],
           'circle-color': [
             'match',
             ['get', 'status'],
-            'confirmed',
-            '#79e5dd',
             'probable',
-            '#ffc470',
+            INCIDENT_COLORS.probable,
+            'confirmed',
+            INCIDENT_COLORS.confirmed,
+            'in_progress',
+            INCIDENT_COLORS.in_progress,
             'resolved',
-            '#7ee7ab',
+            INCIDENT_COLORS.resolved,
             'false_alarm',
-            '#f6968a',
-            '#c5d1d8',
+            INCIDENT_COLORS.false_alarm,
+            INCIDENT_COLORS.unverified,
           ],
         },
       });
-      map.on('click', 'staff-incidents', (event) => {
-        const id = event.features?.[0]?.properties?.id;
-        if (typeof id === 'string') current.current.onSelect(id);
-      });
     });
-
+    map.on('click', 'staff-incidents', (event) => {
+      const id = event.features?.[0]?.properties?.id;
+      if (typeof id === 'string') current.current.onSelect(id);
+    });
     return () => {
+      resize.disconnect();
       mapRef.current = null;
       map.remove();
     };
-  }, [props.style]);
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const style = props.style ?? emptyStyle;
+    if (appliedStyle.current !== style) {
+      appliedStyle.current = style;
+      map.setStyle(style, { diff: false });
+    }
+    const source = map.getSource<GeoJSONSource>('staff-incidents');
+    if (!source) return;
+    source.setData(incidentFeatures(props));
+    map.getSource<GeoJSONSource>('staff-reports')?.setData(features(orderedReports(props.reports)));
+    map.getSource<GeoJSONSource>('staff-resources')?.setData(features(props.resources));
+    map.setLayoutProperty('staff-heatmap', 'visibility', props.heatmap ? 'visible' : 'none');
+  }, [props]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !props.focus) return;
+    if (map.getContainer().clientWidth > 0) map.resize();
+    const camera = {
+      center: [props.focus.lon, props.focus.lat] as [number, number],
+      zoom: Math.max(map.getZoom(), 15),
+    };
+    if (saver || matchMedia('(prefers-reduced-motion: reduce)').matches) map.jumpTo(camera);
+    else map.easeTo({ ...camera, duration: 500 });
+  }, [props.focus, props.visible, saver]);
 
   return (
     <div className="staff-map">
@@ -154,8 +234,4 @@ export function StaffMap(props: StaffMapProps) {
       {unavailable && <p role="status">{props.unavailableLabel}</p>}
     </div>
   );
-}
-
-function incidentFeatures(incidents: readonly Incident[]) {
-  return features(incidents.map((incident) => ({ ...incident, count: incident.reportIds.length })));
 }

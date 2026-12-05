@@ -51,6 +51,8 @@ export const REPORT_CATEGORIES = [
   'flood',
   'blocked_road',
   'no_water',
+  'need_water',
+  'need_meds',
   'no_power',
   'building_damage',
   'resource_status',
@@ -79,6 +81,12 @@ export interface Report {
   lat: number;
   lon: number;
   accuracyM?: number;
+  /**
+   * Where the author stood, only when they marked the event elsewhere on the
+   * map (rounded to ~10 m). Far from the event → less trust (PLAN.md F6).
+   */
+  authorLat?: number;
+  authorLon?: number;
   createdHlc: string;
   /** ≤ 140 chars. */
   text?: string;
@@ -116,6 +124,11 @@ export interface Incident {
   status: IncidentStatus;
   /** Manual staff decision; overrides automatic scoring (PLAN.md §5.2). */
   manualStatus?: IncidentStatus;
+  /**
+   * "Outdated" / "false alarm" votes from people on site, as a G-set of
+   * `<deviceId>:<outdated|false_alarm>` (PLAN.md F6).
+   */
+  votes?: string[];
   /** Sort order for HQ (higher = more urgent). */
   priority: number;
   firstSeen: number;
@@ -203,6 +216,13 @@ export const SYNC_MAX_BATCH_BYTES = 32 * 1024;
 /** Default number of ops the server returns per page. */
 export const SYNC_PAGE_SIZE = 500;
 
+/** A signed opt-in to the HQ assignment roster, independent of report ops. */
+export interface VolunteerPresence {
+  hlc: string;
+  available: boolean;
+  sig: string;
+}
+
 /** `POST /api/sync` request. */
 export interface SyncRequest {
   deviceId: string;
@@ -212,6 +232,9 @@ export interface SyncRequest {
   ops: Op[];
   /** Device public key (base64), sent so the server can verify signatures. */
   publicKey?: string;
+  /** "Low data" mode: the server leaves other people's photos out (PLAN.md F9). */
+  lowData?: boolean;
+  volunteerPresence?: VolunteerPresence;
 }
 
 /** `POST /api/sync` response. */
@@ -226,6 +249,7 @@ export interface SyncResponse {
   accepted: string[];
   /** opIds the server rejected, with a reason. */
   rejected: { opId: string; reason: string }[];
+  volunteerPresenceHlc?: string;
 }
 
 /** `POST /api/sms/inbound` body from SMS Gateway for Android. */
@@ -277,10 +301,21 @@ export interface ImportResult {
 // Contracts implemented by other modules (signatures only)
 // ---------------------------------------------------------------------------
 
-/** M4, `codec.ts`: report → `SOS1:` base64url string (≤ 160 chars for SMS). */
-export type EncodeCompact = (report: Report) => string;
-/** M4, `codec.ts`: `SOS1:` string → report (channel set by the caller). */
-export type DecodeCompact = (compact: string) => Report;
+/**
+ * M4, `codec.ts`: report → `SOS1:` base64url string (≤ 160 chars for SMS).
+ * `resources` is the shared list of resource ids, so a resource travels as a
+ * 12-bit index instead of its full id.
+ */
+export type EncodeCompact = (
+  report: Pick<Report, 'deviceId' | 'category' | 'severity' | 'lat' | 'lon' | 'createdHlc'> &
+    Partial<Pick<Report, 'text' | 'resourceId' | 'resourceStatus'>>,
+  resources?: readonly string[],
+) => string;
+/**
+ * M4, `codec.ts`: `SOS1:` string → report without an id; the receiver assigns
+ * a stable id (the server derives it from the sender and the message).
+ */
+export type DecodeCompact = (compact: string, resources?: readonly string[]) => Omit<Report, 'id'>;
 
 /** M3, `verification/`: group reports into incidents. */
 export type ClusterReports = (reports: Report[], now: number) => Incident[];

@@ -1,7 +1,17 @@
 import { gzipSync } from 'node:zlib';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { SyncResponse } from '@sosok/shared';
+import {
+  decodeEter,
+  deviceIdFromPublicKey,
+  generateDeviceKeys,
+  signVolunteerPresence,
+  fromBase64,
+  HlcClock,
+  incidentDecisionOp,
+  type Op,
+  type SyncResponse,
+} from '@sosok/shared';
 import { buildApp } from './app.js';
 import { reportOp } from './testing.js';
 
@@ -13,6 +23,27 @@ async function sync(body: unknown, headers: Record<string, string> = {}) {
 }
 
 describe('server api', () => {
+  it('lists signed opt-ins for staff and ignores stale registration replays', async () => {
+    app = await buildApp({ staffToken: 'secret' });
+    const keys = generateDeviceKeys();
+    const deviceId = deviceIdFromPublicKey(keys.publicKey);
+    const clock = new HlcClock(deviceId);
+    const active = signVolunteerPresence({ hlc: clock.next(), available: true }, keys);
+    const inactive = signVolunteerPresence({ hlc: clock.next(), available: false }, keys);
+    const register = (volunteerPresence: typeof active) =>
+      sync({ deviceId, publicKey: keys.publicKey, cursor: 0, ops: [], volunteerPresence });
+    const roster = () =>
+      app.inject({ url: '/api/volunteers', headers: { 'x-staff-token': 'secret' } });
+    expect((await register({ ...active, available: false })).statusCode).toBe(400);
+    expect((await register(active)).json()).toMatchObject({ volunteerPresenceHlc: active.hlc });
+    expect((await app.inject({ url: '/api/volunteers' })).statusCode).toBe(401);
+    expect((await roster()).json()).toEqual({ deviceIds: [deviceId] });
+
+    expect((await register(inactive)).statusCode).toBe(200);
+    expect((await register(active)).statusCode).toBe(200);
+    expect((await roster()).json()).toEqual({ deviceIds: [] });
+  });
+
   it('GET /api/health', async () => {
     app = await buildApp();
     const res = await app.inject({ method: 'GET', url: '/api/health' });
@@ -133,5 +164,79 @@ describe('signatures', () => {
       await sync({ deviceId: 'dev-courier', cursor: 0, ops: [relayed] })
     ).json<SyncResponse>();
     expect(res.accepted).toEqual([relayed.opId]);
+  });
+});
+
+describe('staff-only ops (PLAN.md §5.2)', () => {
+  function decision(deviceId: string, opId: string): Op {
+    const clock = new HlcClock(deviceId, undefined, () => 1_764_940_800_000);
+    return {
+      ...incidentDecisionOp(
+        { deviceId, nextHlc: () => clock.next(), newId: () => opId },
+        'inc-1',
+        'false_alarm',
+      ),
+    };
+  }
+
+  it('rejects a decision from a resident and accepts it from a staff device', async () => {
+    app = await buildApp({ staffToken: 'secret' });
+    const fake = decision('resident', 'fake');
+    const res = (await sync({ deviceId: 'resident', cursor: 0, ops: [fake] })).json<SyncResponse>();
+    expect(res.rejected).toEqual([{ opId: 'fake', reason: 'staff only' }]);
+
+    const real = decision('laptop', 'real');
+    const ok = (
+      await sync({ deviceId: 'laptop', cursor: 0, ops: [real] }, { 'x-staff-token': 'secret' })
+    ).json<SyncResponse>();
+    expect(ok.accepted).toEqual(['real']);
+
+    // Once registered, the laptop's later decisions also pass when a phone relays them.
+    const relayed = decision('laptop', 'relayed');
+    const viaPhone = (
+      await sync({ deviceId: 'resident', cursor: 0, ops: [relayed] })
+    ).json<SyncResponse>();
+    expect(viaPhone.accepted).toEqual(['relayed']);
+  });
+
+  it('tells the dashboard whether its staff key works', async () => {
+    app = await buildApp({ staffToken: 'secret' });
+    expect((await app.inject({ url: '/api/staff' })).json()).toEqual({
+      required: true,
+      staff: false,
+    });
+    expect(
+      (await app.inject({ url: '/api/staff', headers: { 'x-staff-token': 'secret' } })).json(),
+    ).toEqual({ required: true, staff: true });
+  });
+
+  it('allows everything without a staff token (development)', async () => {
+    app = await buildApp();
+    const res = (
+      await sync({ deviceId: 'resident', cursor: 0, ops: [decision('resident', 'dev')] })
+    ).json<SyncResponse>();
+    expect(res.accepted).toEqual(['dev']);
+  });
+});
+
+describe('Eter sound packets (PLAN.md F5)', () => {
+  it('serves a signed packet that only the HQ key verifies', async () => {
+    app = await buildApp();
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/broadcast',
+      payload: { kind: 'alert', payload: { message: 'Woda wróciła: Puławska 120' } },
+    });
+    const { seq } = created.json<{ seq: number }>();
+    const res = await app.inject({ url: `/api/broadcasts/${seq}/eter` });
+    expect(res.statusCode).toBe(200);
+    const packet = fromBase64(res.json<{ packet: string }>().packet);
+    expect(packet.length).toBeLessThanOrEqual(140);
+    expect(decodeEter(packet, app.hq.publicKey)).toEqual({
+      seq,
+      kind: 'alert',
+      text: 'Woda wróciła: Puławska 120',
+    });
+    expect((await app.inject({ url: '/api/broadcasts/999/eter' })).statusCode).toBe(404);
   });
 });

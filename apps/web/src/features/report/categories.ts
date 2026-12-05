@@ -13,6 +13,12 @@ export const GRID_CATEGORIES: ReadonlyArray<{ category: ReportCategory; severity
   { category: 'other', severity: 1 },
 ];
 
+export const NEED_CATEGORIES = ['need_water', 'need_meds'] as const;
+
+export function isNeedCategory(value: string | undefined) {
+  return value === 'need_water' || value === 'need_meds';
+}
+
 export const SOS_CATEGORIES = ['sos_medical', 'sos_trapped'] as const;
 export type SosCategory = (typeof SOS_CATEGORIES)[number];
 

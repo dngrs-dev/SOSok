@@ -53,3 +53,18 @@ describe('statusConfidence', () => {
     );
   });
 });
+
+describe('on-site volunteer confirmation', () => {
+  it('keeps a status trustworthy twice as long', () => {
+    const base = {
+      type: 'water' as const,
+      status: 'ok' as const,
+      statusConfirmedAt: now - 3 * 3_600_000,
+    };
+    const resident = statusConfidence({ ...base, confirmations: ['dev-a'] }, now);
+    const volunteer = statusConfidence({ ...base, confirmations: ['volunteer:vol-1'] }, now);
+    expect(resident.uncertain).toBe(true);
+    expect(volunteer.onSite).toBe(true);
+    expect(volunteer.uncertain).toBe(false);
+  });
+});

@@ -1,21 +1,29 @@
-import { CircleCheck, Hand, MapPin, QrCode, Send } from 'lucide-react';
+import { Check, CircleCheck, Hand, Inbox, MapPin, QrCode } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
-import { setTaskState, useDeviceId, useIncidents, useResources, useTasks } from '@/api';
+import {
+  setTaskState,
+  useDeviceId,
+  useIncidents,
+  useResources,
+  useTasks,
+  voteIncident,
+} from '@/api';
+import { useVolunteerAvailability } from '@/data';
 import { formatDistance } from '@/features/map/nearest';
+import { shortDeviceId } from '@/features/staff/model';
 import { Button } from '@/ui/Button';
 import { cn } from '@/ui/cn';
 import { useGeo } from '@/ui/geolocation';
+import { LinkRow, ListGroup } from '@/ui/List';
 import { toast } from '@/ui/toast';
-import { shortDeviceId } from '@/features/staff/model';
 import { sortTasks, tasksFor, type TaskView } from './sortTasks';
 
 /** Volunteer mode `/wolontariusz` (PLAN.md F8): nearby tasks, take → done. */
 export function VolunteerScreen() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const allTasks = useTasks();
+  const availability = useVolunteerAvailability();
   const deviceId = useDeviceId();
   const tasks = useMemo(() => tasksFor(allTasks, deviceId), [allTasks, deviceId]);
   const incidents = useIncidents();
@@ -31,54 +39,68 @@ export function VolunteerScreen() {
   const finished = list.filter((v) => v.task.state === 'done');
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-4 p-4">
-      <Button
-        variant="primary"
-        size="lg"
-        block
-        icon={<QrCode aria-hidden size={28} />}
-        onClick={() => navigate('/kanaly/qr')}
-      >
-        {t('volunteer.handOver')}
-      </Button>
-      <Button
-        block
-        icon={<MapPin aria-hidden size={24} />}
-        onClick={() => navigate('/wolontariusz/mapa')}
-      >
-        {t('volunteer.confirmResource')}
-      </Button>
+    <div className="flex flex-col gap-6 p-4">
+      <ListGroup>
+        <LinkRow
+          to="/wolontariusz/moje"
+          icon={<Inbox aria-hidden size={18} />}
+          title={t('nav.myReports')}
+        />
+        <LinkRow
+          to="/wolontariusz/kanaly/qr"
+          icon={<QrCode aria-hidden size={18} />}
+          title={t('volunteer.handOver')}
+          subtitle={t('volunteer.handOverHint')}
+        />
+        <LinkRow
+          to="/wolontariusz/mapa"
+          icon={<MapPin aria-hidden size={18} />}
+          title={t('volunteer.confirmResource')}
+        />
+      </ListGroup>
 
-      <h1 className="text-2xl font-black">{t('volunteer.tasksTitle')}</h1>
-      {deviceId && (
-        <p className="text-base text-muted">
-          {t('volunteer.myId', { id: shortDeviceId(deviceId) })}
+      {availability && (
+        <p role="status" className="text-sm text-muted">
+          {t(`volunteer.availability.${availability}`)}
         </p>
       )}
-      {active.length === 0 ? (
-        <p className="rounded-3xl bg-surface p-4 text-lg">{t('volunteer.noTasks')}</p>
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {active.map((v) => (
-            <li key={v.task.id}>
-              <TaskCard view={v} />
-            </li>
-          ))}
-        </ul>
-      )}
+
+      <section className="flex flex-col gap-2">
+        <div className="flex items-baseline justify-between px-1">
+          <h2 className="text-[17px] font-semibold">{t('volunteer.tasksTitle')}</h2>
+          {deviceId && (
+            <span className="text-xs text-muted">
+              {t('volunteer.myId', { id: shortDeviceId(deviceId) })}
+            </span>
+          )}
+        </div>
+        {active.length === 0 ? (
+          <p className="rounded-2xl bg-surface p-4 text-[15px] text-muted">
+            {t('volunteer.noTasks')}
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {active.map((v) => (
+              <li key={v.task.id}>
+                <TaskCard view={v} onDone={() => setShowDone(true)} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       {finished.length > 0 && (
-        <section>
+        <section className="flex flex-col gap-2">
           <button
             type="button"
             onClick={() => setShowDone((s) => !s)}
             aria-expanded={showDone}
-            className="min-h-touch w-full rounded-2xl bg-surface-2 px-4 text-left text-lg font-bold"
+            className="min-h-touch rounded-xl px-1 text-left text-[15px] font-medium text-accent-fg"
           >
             {t('volunteer.doneCount', { count: finished.length })}
           </button>
           {showDone && (
-            <ul className="mt-3 flex flex-col gap-3">
+            <ul className="flex flex-col gap-3">
               {finished.map((v) => (
                 <li key={v.task.id}>
                   <TaskCard view={v} />
@@ -92,47 +114,72 @@ export function VolunteerScreen() {
   );
 }
 
-function TaskCard({ view }: { view: TaskView }) {
+function TaskCard({ view, onDone }: { view: TaskView; onDone?: () => void }) {
   const { t, i18n } = useTranslation();
   const deviceId = useDeviceId();
   const { task, distanceM } = view;
   const mine = task.assigneeDeviceId === deviceId;
   const urgent = task.priority >= 8;
+  const [busy, setBusy] = useState(false);
+
+  async function vote(kind: 'outdated' | 'false_alarm') {
+    if (!task.incidentId) return;
+    setBusy(true);
+    try {
+      await voteIncident(task.incidentId, kind);
+      toast('volunteer.voteToast');
+    } catch (err) {
+      console.error(err);
+      toast('common.saveFailed', 'warning');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function change(state: 'taken' | 'done') {
-    await setTaskState(task.id, state);
-    toast(state === 'taken' ? 'volunteer.takenToast' : 'volunteer.doneToast');
+    setBusy(true);
+    try {
+      await setTaskState(task.id, state);
+      if (state === 'done') onDone?.();
+      toast(state === 'taken' ? 'volunteer.takenToast' : 'volunteer.doneToast');
+    } catch (err) {
+      console.error(err);
+      toast('common.saveFailed', 'warning');
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <article
       className={cn(
-        'flex flex-col gap-3 rounded-3xl border-2 bg-surface p-4',
-        urgent && task.state !== 'done' ? 'border-danger' : 'border-line',
+        'flex flex-col gap-3 rounded-2xl bg-surface p-4',
+        urgent && task.state !== 'done' && 'ring-2 ring-danger',
       )}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        {urgent && (
-          <span className="rounded-full bg-danger-strong px-3 py-0.5 font-black text-on-danger">
+      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+        {urgent && task.state !== 'done' && (
+          <span className="rounded-full bg-danger-strong px-2 py-0.5 text-on-danger">
             {t('volunteer.urgent')}
           </span>
         )}
-        <span className="rounded-full bg-surface-2 px-3 py-0.5 font-bold">
+        <span className="rounded-full bg-surface-2 px-2 py-0.5">
           {t(`taskState.${task.state}`)}
         </span>
         {distanceM !== null && (
-          <span className="ml-auto flex items-center gap-1 font-bold">
-            <MapPin aria-hidden size={18} />
+          <span className="ml-auto flex items-center gap-1 text-sm font-medium text-muted">
+            <MapPin aria-hidden size={14} />
             {formatDistance(distanceM, i18n.language)}
           </span>
         )}
       </div>
-      <h2 className="text-lg font-bold leading-snug">{task.title}</h2>
+      <h3 className="text-[15px] leading-snug font-semibold">{task.title}</h3>
       {task.state === 'open' && (
         <Button
           variant="primary"
           block
-          icon={<Hand aria-hidden size={24} />}
+          disabled={busy}
+          icon={<Hand aria-hidden size={18} />}
           onClick={() => void change('taken')}
         >
           {t('volunteer.take')}
@@ -141,19 +188,33 @@ function TaskCard({ view }: { view: TaskView }) {
       {task.state === 'taken' &&
         (mine ? (
           <Button
-            variant="ok"
+            variant="primary"
             block
-            icon={<CircleCheck aria-hidden size={24} />}
+            disabled={busy}
+            icon={<Check aria-hidden size={18} />}
             onClick={() => void change('done')}
           >
             {t('volunteer.done')}
           </Button>
         ) : (
-          <p className="font-bold text-muted">{t('volunteer.takenByOther')}</p>
+          <p className="text-sm text-muted">{t('volunteer.takenByOther')}</p>
         ))}
+      {task.state === 'taken' && mine && task.incidentId && (
+        <div className="flex flex-col gap-1">
+          <p className="text-xs text-muted">{t('volunteer.voteHint')}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button disabled={busy} onClick={() => void vote('outdated')} className="text-sm">
+              {t('volunteer.voteOutdated')}
+            </Button>
+            <Button disabled={busy} onClick={() => void vote('false_alarm')} className="text-sm">
+              {t('volunteer.voteFalse')}
+            </Button>
+          </div>
+        </div>
+      )}
       {task.state === 'done' && (
-        <p className="flex items-center gap-2 font-bold text-ok-fg">
-          <Send aria-hidden size={20} />
+        <p className="flex items-center gap-2 text-sm font-medium text-ok-fg">
+          <CircleCheck aria-hidden size={16} />
           {t('volunteer.completed')}
         </p>
       )}

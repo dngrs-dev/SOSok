@@ -2,9 +2,8 @@
  * The single entry point the UI uses for data.
  *
  * Backed by the real local-first engine (`src/data/`, M2): IndexedDB as the
- * source of truth, outbox + HTTP sync with HQ, QR/SMS channels on top. The
- * shapes match the mocks the screens were built with (`src/mocks/`), so no
- * screen had to change.
+ * source of truth, outbox + HTTP sync with HQ, QR/SMS channels on top.
+ * `data/compat.ts` adapts the engine to the shapes the screens use.
  */
 import { useMemo, useSyncExternalStore } from 'react';
 import { loadPoiResources } from '@/features/map/poi';
@@ -17,10 +16,12 @@ import {
   submitReport as submitReportCore,
   syncEngine,
   takeTask,
+  voteIncident as voteIncidentCore,
   updateResourceStatus as updateResourceStatusCore,
   useDeviceId as useDeviceIdCore,
   useIncidents as useIncidentsCore,
   useMyReports as useMyReportsCore,
+  useReports as useReportsCore,
   useResources as useResourcesCore,
   useSyncStatus as useSyncStatusCore,
   useTasks as useTasksCore,
@@ -47,6 +48,7 @@ export type {
   Task,
   TaskState,
 } from '@sosok/shared';
+export { hideMyReport } from './data';
 export type { NewReport };
 export type ReportProgress = UiReportProgress;
 export type MyReport = UiMyReport;
@@ -68,6 +70,20 @@ function applySyncProfile(batterySaver: boolean): void {
   const { intervalMs, live } = syncProfile(batterySaver);
   syncEngine.setInterval(intervalMs);
   syncEngine.setLive(live);
+  syncEngine.setBatchUploads(batterySaver);
+}
+
+/** A connection good enough for photos: not 2G and no "save data" (PLAN.md F4). */
+function goodConnection(): boolean {
+  const connection = (
+    navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
+  ).connection;
+  if (!connection) return true;
+  return !connection.saveData && !['slow-2g', '2g'].includes(connection.effectiveType ?? '');
+}
+
+function applyPhotoPolicy(lowData: boolean): void {
+  syncEngine.setPhotoPolicy(() => !useSettings.getState().lowData && goodConnection(), lowData);
 }
 
 function boot(): void {
@@ -80,8 +96,14 @@ function boot(): void {
     .finally(markSeeded);
 
   applySyncProfile(useSettings.getState().batterySaver);
+  applyPhotoPolicy(useSettings.getState().lowData);
   useSettings.subscribe((state, prev) => {
     if (state.batterySaver !== prev.batterySaver) applySyncProfile(state.batterySaver);
+    if (state.lowData !== prev.lowData) {
+      applyPhotoPolicy(state.lowData);
+      // Held photos can leave now.
+      if (!state.lowData) void syncEngine.syncNow();
+    }
   });
   syncEngine.start();
 }
@@ -114,15 +136,45 @@ export function useResources(): Resource[] | null {
 }
 
 /**
- * "Działa / Kolejka / Pusto". `onSite` (a volunteer standing at the point) is
- * accepted for the UI; every confirmation is stored the same way.
+ * Status confirmation without a report. `onSite` (a volunteer standing at the
+ * point) is stored as a stronger confirmation (`volunteer:<deviceId>`).
  */
 export async function updateResourceStatus(
   resourceId: string,
   status: ResourceStatus,
-  _opts: { onSite?: boolean } = {},
+  opts: { onSite?: boolean } = {},
 ): Promise<void> {
-  await updateResourceStatusCore(resourceId, status);
+  await updateResourceStatusCore(resourceId, status, opts);
+}
+
+/** Statuses that are a problem for HQ, so they also become a report. */
+const PROBLEM_STATUSES = new Set<ResourceStatus>(['empty', 'closed']);
+
+/**
+ * "Działa / Kolejka / Pusto" on a resource card (PLAN.md F2, demo step 2).
+ * "Empty"/"closed" is a problem: it is sent as a `resource_status` report, so
+ * it shows in "My reports" and reaches HQ verification; the report also sets
+ * the resource status. "Works"/"queue" only confirm the status.
+ * Returns the report when one was created.
+ */
+export async function reportResourceStatus(
+  resource: Pick<Resource, 'id' | 'lat' | 'lon'>,
+  status: ResourceStatus,
+  opts: { onSite?: boolean } = {},
+): Promise<Report | null> {
+  if (!PROBLEM_STATUSES.has(status)) {
+    await updateResourceStatus(resource.id, status, opts);
+    return null;
+  }
+  return submitReportCore({
+    category: 'resource_status',
+    severity: 1,
+    lat: resource.lat,
+    lon: resource.lon,
+    resourceId: resource.id,
+    resourceStatus: status,
+    onSite: opts.onSite,
+  });
 }
 
 /**
@@ -142,6 +194,13 @@ export function useMyReports(): MyReport[] {
   return useMemo(() => (mine ?? []).map(toUiMyReport), [mine]);
 }
 
+const EMPTY_REPORTS: Report[] = [];
+
+/** Every report on this phone (own, synced, received by QR), for the problems map. */
+export function useAllReports(): Report[] {
+  return useReportsCore() ?? EMPTY_REPORTS;
+}
+
 export function submitReport(input: NewReport): Promise<Report> {
   return submitReportCore(input);
 }
@@ -159,6 +218,11 @@ export function useTasks(): Task[] {
 
 export function useIncidents(): Incident[] {
   return useIncidentsCore() ?? EMPTY_INCIDENTS;
+}
+
+/** A volunteer on site says the incident is outdated or a false alarm (PLAN.md F6). */
+export function voteIncident(incidentId: string, kind: 'outdated' | 'false_alarm'): Promise<void> {
+  return voteIncidentCore(incidentId, kind);
 }
 
 /** Moves a task along the lattice open < taken < done (cancelled: staff only). */

@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate, RouterProvider, useRouteError } from 'react-router';
+import { EterScreen } from '@/channels/EterScreen';
 import { QrScreen } from '@/channels/QrScreen';
 import { SmsScreen } from '@/channels/SmsScreen';
 import { ConflictsScreen } from '@/features/conflicts/ConflictsScreen';
@@ -10,31 +11,44 @@ import { SettingsScreen } from '@/features/settings/SettingsScreen';
 import { StaffScreen } from '@/features/staff/StaffScreen';
 import { VolunteerScreen } from '@/features/volunteer/VolunteerScreen';
 import { ErrorScreen } from '@/ui/ErrorBoundary';
-import { ResidentLayout, VolunteerLayout } from '@/ui/Layouts';
+import { ResidentLayout, VolunteerLayout, type ScreenHandle } from '@/ui/Layouts';
 
 function RouteError() {
   console.error(useRouteError());
   return <ErrorScreen />;
 }
 
+const screen = (title: string, back = false): { handle: ScreenHandle } => ({
+  handle: { title, back },
+});
+
 /**
  * Routes (PLAN.md §3): `/` resident, `/wolontariusz` volunteer, `/sztab` staff.
- * `/kanaly/*`: SMS and QR channels.
+ * `/kanaly/*`: SMS and QR channels (also under the volunteer layout).
  */
+const reportRoutes = (basePath: string) => [
+  { path: 'zglos', element: <ReportScreen basePath={basePath} />, ...screen('screen.report') },
+  {
+    path: 'zglos/:category',
+    element: <ReportConfirm basePath={basePath} />,
+    ...screen('screen.reportConfirm', true),
+  },
+  { path: 'moje', element: <MyReportsScreen basePath={basePath} />, ...screen('screen.myReports') },
+  { path: 'kanaly/sms/:reportId', element: <SmsScreen />, ...screen('screen.sms', true) },
+];
+
 const router = createBrowserRouter([
   {
     path: '/',
     element: <ResidentLayout />,
     errorElement: <RouteError />,
     children: [
-      { index: true, element: <MapScreen /> },
-      { path: 'zglos', element: <ReportScreen /> },
-      { path: 'zglos/:category', element: <ReportConfirm /> },
-      { path: 'moje', element: <MyReportsScreen /> },
-      { path: 'ustawienia', element: <SettingsScreen /> },
-      { path: 'konflikty', element: <ConflictsScreen /> },
-      { path: 'kanaly/sms/:reportId', element: <SmsScreen /> },
-      { path: 'kanaly/qr', element: <QrScreen /> },
+      { index: true, element: <MapScreen />, ...screen('screen.map') },
+      ...reportRoutes(''),
+      { path: 'ustawienia', element: <SettingsScreen />, ...screen('screen.settings') },
+      { path: 'konflikty', element: <ConflictsScreen />, ...screen('screen.conflicts', true) },
+      { path: 'kanaly/qr', element: <QrScreen />, ...screen('screen.qr', true) },
+      { path: 'eter', element: <EterScreen />, ...screen('screen.eter', true) },
     ],
   },
   {
@@ -42,10 +56,13 @@ const router = createBrowserRouter([
     element: <VolunteerLayout />,
     errorElement: <RouteError />,
     children: [
-      { index: true, element: <VolunteerScreen /> },
-      { path: 'mapa', element: <MapScreen onSite /> },
-      { path: 'ustawienia', element: <SettingsScreen volunteer /> },
-      { path: 'konflikty', element: <ConflictsScreen /> },
+      { index: true, element: <VolunteerScreen />, ...screen('screen.tasks') },
+      { path: 'mapa', element: <MapScreen onSite />, ...screen('screen.map') },
+      ...reportRoutes('/wolontariusz'),
+      { path: 'ustawienia', element: <SettingsScreen volunteer />, ...screen('screen.settings') },
+      { path: 'konflikty', element: <ConflictsScreen />, ...screen('screen.conflicts', true) },
+      { path: 'kanaly/qr', element: <QrScreen />, ...screen('screen.qr', true) },
+      { path: 'eter', element: <EterScreen />, ...screen('screen.eter', true) },
     ],
   },
   { path: '/sztab/*', element: <StaffScreen />, errorElement: <RouteError /> },

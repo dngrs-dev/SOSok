@@ -55,7 +55,42 @@ describe('staffView', () => {
       serverBreakdowns: new Map([[id, fromServer]]),
     });
     expect(view.verification.breakdowns.get(id)?.reputation).toBe(-0.5);
-    expect(view.verification.breakdowns.size).toBe(36);
+    // Never a local explanation next to a server score.
+    expect(view.verification.breakdowns.size).toBe(1);
+  });
+
+  it('keeps the fakes unverified offline when the demo signals are known', () => {
+    const demoSignals = {
+      histories: [...scenario.histories],
+      authorLocations: [...scenario.authorLocations],
+    };
+    const view = staffView({
+      reports: scenario.reports,
+      resources: [],
+      incidents: [],
+      tasks: [],
+      now: NOW,
+      demoSignals,
+    });
+    expect(view.local).toBe(true);
+    const fakes = view.verification.incidents.filter((i) =>
+      i.reportIds.some((id) => scenario.fakeReportIds.includes(id)),
+    );
+    expect(fakes).toHaveLength(6);
+    expect(fakes.every((i) => i.status === 'unverified')).toBe(true);
+  });
+
+  it('hides incidents the worker emptied', () => {
+    const emptied: Incident = { ...server.incidents[0]!, id: 'gone', reportIds: [], priority: 0 };
+    const view = staffView({
+      reports: scenario.reports,
+      resources: [],
+      incidents: [...server.incidents, emptied],
+      tasks: [],
+      now: NOW,
+    });
+    expect(view.local).toBe(false);
+    expect(view.verification.incidents.some((i) => i.id === 'gone')).toBe(false);
   });
 });
 
@@ -86,20 +121,8 @@ it('stays on the server result when some reports are rate-limited', () => {
   expect(view.local).toBe(false);
 });
 
-it('lists volunteers who were given or took a task', () => {
-  const task = (id: string, assigneeDeviceId?: string) => ({
-    id,
-    title: 't',
-    state: 'open' as const,
-    priority: 1,
-    assigneeDeviceId,
-  });
-  expect(
-    knownVolunteers(
-      [task('1', 'dev-bbbb1234'), task('2'), task('3', 'dev-aaaa9z9z'), task('4', 'dev-bbbb1234')],
-      'Volunteer',
-    ),
-  ).toEqual([
+it('lists distinct roster devices by their short IDs', () => {
+  expect(knownVolunteers(['dev-bbbb1234', 'dev-aaaa9z9z', 'dev-bbbb1234'], 'Volunteer')).toEqual([
     { deviceId: 'dev-aaaa9z9z', name: 'Volunteer 9Z9Z' },
     { deviceId: 'dev-bbbb1234', name: 'Volunteer 1234' },
   ]);

@@ -9,15 +9,17 @@
  */
 import {
   backoffDelay,
+  isPhotoOp,
   type Op,
   SYNC_MAX_BATCH_BYTES,
   type SyncRequest,
+  type VolunteerPresence,
   type SyncResponse,
   syncResponseSchema,
   takeBatch,
 } from '@sosok/shared';
 import { gzipSync } from 'fflate';
-import type { DataCore } from './core.js';
+import { META_VOLUNTEER_ACK, META_VOLUNTEER_PRESENCE, type DataCore } from './core.js';
 
 export type Connection = 'online' | 'offline' | 'syncing';
 
@@ -84,6 +86,14 @@ export class SyncEngine {
   private live?: LiveSource;
   /** Live stream opened but its `hello` never came: a proxy buffers it. */
   private liveBuffered = false;
+  /** Sent as `x-staff-token` by HQ dashboards, so staff decisions are accepted. */
+  private staffToken?: string;
+  /** Photos (priority 3) leave only when this allows it (PLAN.md F4, F9). */
+  private photosAllowed: () => boolean = () => true;
+  /** "Low data": ask the server to leave other people's photos out. */
+  private lowData = false;
+  /** Battery saver: local changes wait for the next batch, SOS still goes at once. */
+  private batchUploads = false;
   private liveTimer?: ReturnType<typeof setTimeout>;
   private readonly opts: Required<Omit<SyncEngineOptions, 'fetch' | 'eventSource'>> & {
     fetch: typeof fetch;
@@ -121,6 +131,22 @@ export class SyncEngine {
   private setStatus(patch: Partial<SyncStatus>): void {
     this.status = { ...this.status, ...patch };
     for (const l of this.listeners) l(this.status);
+  }
+
+  /** Photo upload policy, e.g. not in "Low data" mode or on a slow connection. */
+  setPhotoPolicy(allowed: () => boolean, lowData: boolean): void {
+    this.photosAllowed = allowed;
+    this.lowData = lowData;
+  }
+
+  /** Battery saver (PLAN.md F9): batch uploads every interval; SOS is never held. */
+  setBatchUploads(enabled: boolean): void {
+    this.batchUploads = enabled;
+  }
+
+  /** HQ dashboard: authenticate this device as staff on every sync. */
+  setStaffToken(token: string | undefined): void {
+    this.staffToken = token || undefined;
   }
 
   /** Change the pull interval (e.g. battery saver mode). */
@@ -220,7 +246,10 @@ export class SyncEngine {
 
   async refreshQueued(): Promise<number> {
     await this.core.init();
-    const queued = await this.core.db.outbox.count();
+    // Photos are extras: they are not counted as "waiting to be sent".
+    const keys = await this.core.db.outbox.toCollection().primaryKeys();
+    const rows = await this.core.db.oplog.bulkGet(keys);
+    const queued = rows.filter((op) => op && !isPhotoOp(op)).length;
     this.setStatus({ queued });
     return queued;
   }
@@ -229,7 +258,19 @@ export class SyncEngine {
   nudge(): void {
     if (!this.started) return;
     void this.refreshQueued();
-    void this.syncNow();
+    if (!this.batchUploads) {
+      void this.syncNow();
+      return;
+    }
+    // Battery saver: only an SOS / threat to life (priority 0) leaves at once.
+    void this.hasUrgent().then((urgent) => {
+      if (urgent) void this.syncNow();
+    });
+  }
+
+  private async hasUrgent(): Promise<boolean> {
+    const first = await this.core.db.outbox.orderBy('[priority+hlc]').first();
+    return first?.priority === 0;
   }
 
   /** Run one sync now (coalesces concurrent calls). Never throws. */
@@ -281,11 +322,16 @@ export class SyncEngine {
     let cursor = (await db.getMeta<number>(META_CURSOR)) ?? 0;
     for (let round = 0; round < this.opts.maxRounds; round++) {
       const batch = await this.nextBatch();
+      const presence = await db.getMeta<VolunteerPresence>(META_VOLUNTEER_PRESENCE);
+      const ack = await db.getMeta<string>(META_VOLUNTEER_ACK);
+      const pendingPresence = presence && presence.hlc !== ack ? presence : undefined;
       const request: SyncRequest = {
         deviceId: this.core.deviceId,
         cursor,
         ops: batch,
         publicKey: this.core.publicKey,
+        ...(pendingPresence ? { volunteerPresence: pendingPresence } : {}),
+        ...(this.lowData ? { lowData: true } : {}),
       };
       let response: SyncResponse;
       try {
@@ -293,16 +339,22 @@ export class SyncEngine {
       } catch (err) {
         // A single op the server will never take (too large) must not block the queue.
         if (err instanceof HttpError && err.status === 413 && batch.length === 1) {
-          await db.outbox.bulkDelete(batch.map((op) => op.opId));
+          await this.core.applyOps(
+            [],
+            'net',
+            batch.map((op) => op.opId),
+          );
           await db.setMeta('sync.lastRejected', [{ opId: batch[0]!.opId, reason: 'too large' }]);
           continue;
         }
         throw err;
       }
 
-      await this.core.applyOps(response.ops, 'net');
+      if (pendingPresence && response.volunteerPresenceHlc === pendingPresence.hlc) {
+        await db.setMeta(META_VOLUNTEER_ACK, pendingPresence.hlc);
+      }
       const done = [...response.accepted, ...response.rejected.map((r) => r.opId)];
-      await db.outbox.bulkDelete(done);
+      await this.core.applyOps(response.ops, 'net', done);
       if (response.rejected.length > 0) {
         await db.setMeta('sync.lastRejected', response.rejected);
       }
@@ -339,12 +391,15 @@ export class SyncEngine {
     const ops = rows
       .filter((r): r is NonNullable<typeof r> => r !== undefined)
       .map(({ receivedAt: _r, source: _s, ...op }) => op as Op);
-    return takeBatch(ops, SYNC_MAX_BATCH_BYTES);
+    // Held photos wait in the outbox until the connection allows them.
+    const allowed = this.photosAllowed() ? ops : ops.filter((op) => !isPhotoOp(op));
+    return takeBatch(allowed, SYNC_MAX_BATCH_BYTES);
   }
 
   private async post(request: SyncRequest): Promise<SyncResponse> {
     const json = JSON.stringify(request);
     const headers: Record<string, string> = { 'content-type': 'application/json' };
+    if (this.staffToken) headers['x-staff-token'] = this.staffToken;
     let body: BodyInit = json;
     if (json.length > this.opts.gzipThreshold) {
       body = gzipSync(new TextEncoder().encode(json)) as Uint8Array<ArrayBuffer>;

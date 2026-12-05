@@ -171,6 +171,24 @@ describe('scoring', () => {
     expect(result.incidents[0]!.status).toBe('unverified');
     expect(result.breakdowns.get(result.incidents[0]!.id)?.spam).toBe(-0.25);
   });
+
+  it('never drops SOS reports, but marks a device that floods them as spam', () => {
+    const sos = Array.from({ length: 5 }, (_, index) =>
+      report('sos' + index, {
+        deviceId: 'panic',
+        category: 'sos_trapped',
+        severity: 3,
+        createdHlc: [NOW + index * MINUTE, 0, 'panic'].join(':'),
+      }),
+    );
+    const limited = limitReports(sos);
+    expect(limited.limited).toHaveLength(0);
+    expect(limited.accepted).toHaveLength(5);
+    expect(limited.spammedDevices.has('panic')).toBe(true);
+    const result = verifyIncidents({ reports: sos, now: NOW + 5 * MINUTE });
+    expect(result.incidents).toHaveLength(1);
+    expect(result.incidents[0]!.reportIds).toHaveLength(5);
+  });
 });
 
 describe('verification workflow', () => {

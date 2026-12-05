@@ -35,6 +35,8 @@ export function reportProgress({
   const active = tasks.filter((t) => t.state !== 'cancelled');
   if (active.length > 0 && active.every((t) => t.state === 'done')) return 'resolved';
   if (active.some((t) => t.state === 'taken' || t.state === 'done')) return 'in_progress';
-  if (incident.status === 'confirmed' || incident.status === 'probable') return 'verified';
+  // Only a confirmed incident (score above 70% or a staff decision) counts as
+  // verified; "probable" is still just reported.
+  if (incident.status === 'confirmed') return 'verified';
   return 'sent';
 }

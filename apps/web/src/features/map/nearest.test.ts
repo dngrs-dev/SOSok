@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Resource } from '@/mocks/types';
+import type { Resource } from '@sosok/shared';
 import { compassPoint, formatDistance, nearestResources } from './nearest';
 
 function res(id: string, lat: number, lon: number, extra: Partial<Resource> = {}): Resource {

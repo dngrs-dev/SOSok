@@ -65,3 +65,22 @@ it('queries that need the device id work on a brand-new install', async () => {
   );
   expect(seen.at(-1)).toBe(1);
 });
+
+it('queries that need the device id stay reactive after the identity is cached', async () => {
+  core = new DataCore(new SosokDB('live-identity-cached'));
+  await core.init();
+  await core.submitReport({ category: 'no_water', severity: 1, lat: 52.2, lon: 21 });
+  const seen = await emissions(
+    () =>
+      core.liveQuery(async (db) => {
+        const me = await core.liveDeviceId();
+        if (!me) return -1;
+        await db.reports.where('deviceId').equals(me).count();
+        return db.outbox.count();
+      }),
+    // What the sync engine does once HQ accepted the op.
+    () => core.db.outbox.clear(),
+  );
+  expect(seen.at(0)).toBe(1);
+  expect(seen.at(-1)).toBe(0);
+});

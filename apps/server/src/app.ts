@@ -20,10 +20,16 @@ import {
   type HealthResponse,
   type ImportResult,
   type Op,
+  encodeEter,
+  isPhotoOp,
+  toBase64,
+  partitionAuthorizedOps,
   partitionValidOps,
   SYNC_MAX_BATCH_BYTES,
   SYNC_PAGE_SIZE,
+  parseHlc,
   syncRequestSchema,
+  verifyVolunteerPresence,
   type SyncResponse,
   verifyOp,
 } from '@sosok/shared';
@@ -126,6 +132,17 @@ function checkSignatures(store: OpStore, ops: Op[]) {
   return { valid, rejected };
 }
 
+/** Text of an announcement payload (`{ message }`, `{ text }` or a string). */
+function announcementText(payload: unknown): string | undefined {
+  if (typeof payload === 'string') return payload.trim() || undefined;
+  if (payload && typeof payload === 'object') {
+    const { message, text } = payload as { message?: unknown; text?: unknown };
+    const value = typeof message === 'string' ? message : typeof text === 'string' ? text : '';
+    return value.trim() || undefined;
+  }
+  return undefined;
+}
+
 /** Client-side route of the PWA: not the API and not a file (no extension). */
 export function isAppRoute(url: string): boolean {
   const path = url.split(/[?#]/, 1)[0] ?? '/';
@@ -147,15 +164,25 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
   app.addHook('onClose', async () => store.close());
 
   app.decorate('importOps', (raw: readonly unknown[]): ServerImportResult => {
-    const checked = partitionValidOps(raw);
-    const { valid, rejected } = checkSignatures(store, checked.valid);
+    const checked = partitionValidOps(raw, { now: Date.now() });
+    const signed = checkSignatures(store, checked.valid);
+    // Staff-only ops (decisions, task creation, cancelling) come from HQ or a
+    // registered staff device. Without a STAFF_TOKEN (dev) everyone is staff.
+    const authorized = options.staffToken
+      ? partitionAuthorizedOps(
+          signed.valid,
+          (id) => id === app.hq.deviceId || store.isStaffDevice(id),
+        )
+      : { allowed: signed.valid, rejected: [] };
+    const valid = authorized.allowed;
+    const rejected = [...checked.rejected, ...signed.rejected, ...authorized.rejected];
     const ingest = store.ingest(valid);
     return {
       added: ingest.added.length,
       duplicates: ingest.duplicates.length,
-      rejected: checked.rejected.length + rejected.length,
+      rejected: rejected.length,
       accepted: valid.map((op) => op.opId),
-      rejectedOps: [...checked.rejected, ...rejected],
+      rejectedOps: rejected,
     };
   });
 
@@ -179,7 +206,7 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     if (!parsed.success) {
       return reply.code(400).send({ error: 'invalid sync request' });
     }
-    const { deviceId, cursor, publicKey } = parsed.data;
+    const { deviceId, cursor, publicKey, lowData, volunteerPresence } = parsed.data;
     const rawOps = (request.body as { ops: unknown[] }).ops;
     if (Buffer.byteLength(JSON.stringify(rawOps)) > SYNC_MAX_BATCH_BYTES) {
       return reply.code(413).send({ error: 'ops batch exceeds 32 KB' });
@@ -188,19 +215,36 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     if (publicKey !== undefined && deviceIdFromPublicKey(publicKey) !== deviceId) {
       return reply.code(400).send({ error: 'deviceId does not match publicKey' });
     }
+    if (volunteerPresence) {
+      const clock = parseHlc(volunteerPresence.hlc);
+      if (
+        !publicKey ||
+        clock.deviceId !== deviceId ||
+        !verifyVolunteerPresence(volunteerPresence, publicKey)
+      ) {
+        return reply.code(400).send({ error: 'invalid volunteer presence' });
+      }
+      store.setVolunteerPresence(deviceId, volunteerPresence);
+    }
     store.touchDevice(deviceId, publicKey);
+    // A device that syncs with the staff token is HQ staff from now on, so its
+    // decisions are accepted also when another phone relays them later.
+    if (options.staffToken && isStaff(request)) store.markStaffDevice(deviceId);
     const imported = app.importOps(rawOps);
     if (imported.added > 0) {
       request.log.info({ deviceId, added: imported.added }, 'ops ingested');
     }
 
     const page = store.opsSince(cursor, pageSize, deviceId);
+    // Low data: photos are skipped for good (the cursor moves past them).
+    if (lowData) page.ops = page.ops.filter((op) => !isPhotoOp(op));
     const response: SyncResponse = {
       cursor: page.cursor,
       ops: page.ops,
       more: page.more,
       accepted: imported.accepted,
       rejected: imported.rejectedOps,
+      ...(volunteerPresence ? { volunteerPresenceHlc: volunteerPresence.hlc } : {}),
     };
     return response;
   });
@@ -217,6 +261,32 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
 
   const isStaff = (request: FastifyRequest): boolean =>
     !options.staffToken || request.headers['x-staff-token'] === options.staffToken;
+
+  app.get('/api/volunteers', async (request, reply) => {
+    if (!isStaff(request)) return reply.code(401).send({ error: 'staff token required' });
+    return { deviceIds: store.availableVolunteers() };
+  });
+
+  /** Lets the dashboard tell staff whether its key works. */
+  app.get('/api/staff', async (request) => ({
+    required: Boolean(options.staffToken),
+    staff: isStaff(request),
+  }));
+
+  /**
+   * "Eter" (PLAN.md F5, P2): the announcement as a signed sound packet (≤ 140
+   * bytes) that the dashboard plays with ggwave. Public, like the announcement.
+   */
+  app.get<{ Params: { seq: string } }>('/api/broadcasts/:seq/eter', async (request, reply) => {
+    const seq = Number(request.params.seq);
+    if (!Number.isInteger(seq) || seq < 1) return reply.code(400).send({ error: 'invalid seq' });
+    const broadcast = store.broadcastsSince(seq - 1).find((b) => b.seq === seq);
+    if (!broadcast) return reply.code(404).send({ error: 'no such broadcast' });
+    const text = announcementText(broadcast.payload);
+    if (!text) return reply.code(422).send({ error: 'announcement has no text' });
+    const packet = encodeEter({ seq, kind: broadcast.kind, text }, app.hq.keys.secretKey);
+    return { seq, packet: toBase64(packet) };
+  });
 
   app.post('/api/broadcast', async (request, reply) => {
     if (!isStaff(request)) return reply.code(401).send({ error: 'staff token required' });

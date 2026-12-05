@@ -16,7 +16,11 @@ import {
   type MergeConflict,
   mergeOp,
   type Op,
+  type VolunteerPresence,
 } from '@sosok/shared';
+
+/** Device ids registered as staff (meta key; avoids a schema migration). */
+const META_STAFF_DEVICES = 'staff.devices';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS ops (
@@ -46,6 +50,12 @@ CREATE TABLE IF NOT EXISTS devices (
   public_key TEXT,
   first_seen INTEGER NOT NULL,
   last_seen  INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS volunteer_presence (
+  device_id TEXT PRIMARY KEY,
+  hlc       TEXT NOT NULL,
+  available INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS meta (
@@ -91,6 +101,23 @@ export class OpStore {
     this.db.pragma('journal_mode = WAL');
     this.db.pragma('synchronous = NORMAL');
     this.db.exec(SCHEMA);
+  }
+
+  setVolunteerPresence(deviceId: string, presence: VolunteerPresence): void {
+    this.db
+      .prepare(
+        `INSERT INTO volunteer_presence (device_id, hlc, available) VALUES (?, ?, ?)
+       ON CONFLICT(device_id) DO UPDATE SET hlc = excluded.hlc, available = excluded.available
+       WHERE excluded.hlc > volunteer_presence.hlc`,
+      )
+      .run(deviceId, presence.hlc, Number(presence.available));
+  }
+
+  availableVolunteers(): string[] {
+    return this.db
+      .prepare('SELECT device_id FROM volunteer_presence WHERE available = 1 ORDER BY device_id')
+      .pluck()
+      .all() as string[];
   }
 
   close(): void {
@@ -223,6 +250,18 @@ export class OpStore {
            public_key = COALESCE(devices.public_key, excluded.public_key)`,
       )
       .run(deviceId, publicKey ?? null, now, now);
+  }
+
+  /** Registers a device that synced with the staff token (HQ laptop, staff phone). */
+  markStaffDevice(deviceId: string): void {
+    const staff = new Set(this.getMeta<string[]>(META_STAFF_DEVICES) ?? []);
+    if (staff.has(deviceId)) return;
+    staff.add(deviceId);
+    this.setMeta(META_STAFF_DEVICES, [...staff]);
+  }
+
+  isStaffDevice(deviceId: string): boolean {
+    return (this.getMeta<string[]>(META_STAFF_DEVICES) ?? []).includes(deviceId);
   }
 
   getDevicePublicKey(deviceId: string): string | undefined {
