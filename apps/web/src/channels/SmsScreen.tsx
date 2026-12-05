@@ -1,10 +1,9 @@
-import { ChevronLeft, MessageSquareText } from 'lucide-react';
+import { MessageSquareText } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { useMyReports } from '@/api';
 import { loadPoiResources } from '@/features/map/poi';
-import { Button } from '@/ui/Button';
 import { isSmsNumber, prepareSms, smsPlatform } from './sms';
 
 const NUMBER_KEY = 'sosok.smsNumber';
@@ -32,7 +31,6 @@ function usePoiIds(): string[] | undefined {
  */
 export function SmsScreen() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const { reportId } = useParams();
   const mine = useMyReports();
   const poiIds = usePoiIds();
@@ -55,15 +53,16 @@ export function SmsScreen() {
   }
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-4 p-4">
-      <h1 className="text-2xl font-black">{t('channel.smsTitle')}</h1>
+    <div className="flex flex-col gap-4 p-4">
       {!report ? (
-        <p className="rounded-3xl bg-surface p-4 text-lg">{t('channels.smsMissing')}</p>
+        <p className="rounded-2xl bg-surface p-4 text-[15px]">{t('channels.smsMissing')}</p>
       ) : (
         <>
-          <p className="text-lg">{t('channels.smsIntro')}</p>
-          <label className="flex flex-col gap-1 text-lg font-bold">
-            {t('channels.smsNumber')}
+          <p className="text-[15px] text-muted">{t('channels.smsIntro')}</p>
+          <label className="flex flex-col gap-1.5">
+            <span className="px-1 text-[13px] font-medium tracking-wide text-muted uppercase">
+              {t('channels.smsNumber')}
+            </span>
             <input
               type="tel"
               inputMode="tel"
@@ -71,37 +70,31 @@ export function SmsScreen() {
               value={number}
               placeholder="+48…"
               onChange={(e) => changeNumber(e.target.value)}
-              className="min-h-touch rounded-2xl border-2 border-line bg-surface px-4 text-xl font-normal"
+              className="min-h-touch rounded-xl bg-surface px-4 text-[17px] placeholder:text-muted"
             />
           </label>
           {sms ? (
             <>
-              <p className="text-3xl font-black">{t('channels.smsWeight', { count: sms.bytes })}</p>
-              <code className="block rounded-2xl bg-surface p-3 text-base break-all">
-                {sms.message}
-              </code>
+              <div className="rounded-2xl bg-surface p-4 text-center">
+                <p className="text-[28px] leading-tight font-bold">
+                  {t('channels.smsWeight', { count: sms.bytes })}
+                </p>
+                <code className="mt-2 block text-xs break-all text-muted">{sms.message}</code>
+              </div>
               <a
                 href={sms.href}
-                className="inline-flex min-h-touch w-full items-center justify-center gap-2 rounded-2xl border-2 border-accent bg-accent px-4 py-4 text-xl font-bold text-on-accent"
+                className="inline-flex min-h-touch-lg w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 text-[17px] font-semibold text-on-accent"
               >
-                <MessageSquareText aria-hidden size={28} />
+                <MessageSquareText aria-hidden size={20} />
                 {t('channels.sendSms')}
               </a>
-              <p className="text-base text-muted">{t('channels.smsAfter')}</p>
+              <p className="text-sm text-muted">{t('channels.smsAfter')}</p>
             </>
           ) : (
-            poiIds && <p className="text-lg">{t('channels.smsError')}</p>
+            poiIds && <p className="text-[15px]">{t('channels.smsError')}</p>
           )}
         </>
       )}
-      <Button
-        variant="ghost"
-        block
-        icon={<ChevronLeft aria-hidden size={24} />}
-        onClick={() => navigate(-1)}
-      >
-        {t('common.back')}
-      </Button>
     </div>
   );
 }

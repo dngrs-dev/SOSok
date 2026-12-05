@@ -1,9 +1,9 @@
-import { Camera, ChevronLeft, QrCode, Square } from 'lucide-react';
+import { Camera, CircleCheck, Clock, QrCode, Square } from 'lucide-react';
 import QrScanner from 'qr-scanner';
 import QRCode from 'qrcode';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { useSyncStatus } from '@/api';
 import { exportOpsSince, importOps } from '@/data';
 import { Button } from '@/ui/Button';
 import { createQrReceiver, makeQrFrames } from './qr';
@@ -26,7 +26,6 @@ type Mode =
  */
 export function QrScreen() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>({ kind: 'idle' });
   const [progress, setProgress] = useState<{ count: number; total: number }>();
   const [error, setError] = useState<'qrError' | 'cameraError'>();
@@ -54,19 +53,22 @@ export function QrScreen() {
     setMode({ kind: 'idle' });
   }
 
+  const idle = mode.kind === 'idle' || mode.kind === 'empty' || mode.kind === 'received';
+
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-4 p-4">
-      <h1 className="text-2xl font-black">{t('channel.qrTitle')}</h1>
-      <p className="text-lg">{t('channels.qrIntro')}</p>
+    <div className="flex flex-col gap-4 p-4">
+      {idle && <p className="text-[15px] text-muted">{t('channels.qrIntro')}</p>}
 
       {mode.kind === 'send' && (
         <QrPlayer frames={mode.frames} onFrame={(count, total) => setProgress({ count, total })} />
       )}
       {mode.kind === 'send' && (
-        <p className="text-lg font-bold">{t('channels.toSend', { count: mode.ops })}</p>
+        <p className="text-center text-[15px] font-medium">
+          {t('channels.toSend', { count: mode.ops })}
+        </p>
       )}
       {mode.kind === 'empty' && (
-        <p className="rounded-3xl bg-surface p-4 text-lg">{t('channels.nothingToSend')}</p>
+        <p className="rounded-2xl bg-surface p-4 text-[15px]">{t('channels.nothingToSend')}</p>
       )}
       {mode.kind === 'scan' && (
         <QrCamera
@@ -85,17 +87,12 @@ export function QrScreen() {
           }}
         />
       )}
-      {mode.kind === 'scan' && <p className="text-base text-muted">{t('channels.scanHint')}</p>}
-      {mode.kind === 'received' && (
-        <p
-          role="status"
-          className="rounded-3xl border-2 border-ok bg-surface p-4 text-xl font-black"
-        >
-          {t('channels.received', { count: mode.count })}
-        </p>
+      {mode.kind === 'scan' && (
+        <p className="text-center text-sm text-muted">{t('channels.scanHint')}</p>
       )}
+      {mode.kind === 'received' && <Received count={mode.count} />}
 
-      <p role="status" aria-live="polite" className="min-h-7 text-lg font-bold">
+      <p role="status" aria-live="polite" className="min-h-6 text-center text-[15px] font-medium">
         {error
           ? t(`channels.${error}`)
           : progress && (mode.kind === 'send' || mode.kind === 'scan')
@@ -103,34 +100,84 @@ export function QrScreen() {
             : ''}
       </p>
 
-      {mode.kind === 'send' || mode.kind === 'scan' ? (
-        <Button block icon={<Square aria-hidden size={24} />} onClick={stop}>
+      {idle ? (
+        <div className="grid grid-cols-1 gap-3">
+          <OptionCard
+            icon={<QrCode aria-hidden size={26} />}
+            title={mode.kind === 'received' ? t('channels.sendBack') : t('channels.sendQr')}
+            hint={t('channels.sendQrHint')}
+            onClick={() => void show()}
+          />
+          <OptionCard
+            icon={<Camera aria-hidden size={26} />}
+            title={t('channels.receiveQr')}
+            hint={t('channels.receiveQrHint')}
+            onClick={scan}
+          />
+        </div>
+      ) : (
+        <Button block icon={<Square aria-hidden size={18} />} onClick={stop}>
           {t('channels.stop')}
         </Button>
-      ) : (
-        <>
-          <Button
-            variant="primary"
-            size="lg"
-            block
-            icon={<QrCode aria-hidden size={28} />}
-            onClick={() => void show()}
-          >
-            {mode.kind === 'received' ? t('channels.sendBack') : t('channels.sendQr')}
-          </Button>
-          <Button block icon={<Camera aria-hidden size={24} />} onClick={scan}>
-            {t('channels.receiveQr')}
-          </Button>
-        </>
       )}
-      <Button
-        variant="ghost"
-        block
-        icon={<ChevronLeft aria-hidden size={24} />}
-        onClick={() => navigate(-1)}
-      >
-        {t('common.back')}
-      </Button>
+    </div>
+  );
+}
+
+/** One of the two big choices: show my code / scan a code. */
+function OptionCard({
+  icon,
+  title,
+  hint,
+  onClick,
+}: {
+  icon: ReactNode;
+  title: string;
+  hint: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex items-center gap-4 rounded-2xl bg-surface p-4 text-left active:bg-surface-2"
+    >
+      <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent">
+        {icon}
+      </span>
+      <span className="min-w-0">
+        <span className="block text-[17px] font-semibold">{title}</span>
+        <span className="block text-sm text-muted">{hint}</span>
+      </span>
+    </button>
+  );
+}
+
+/**
+ * After a scan: the received changes are this phone's to carry. Say plainly
+ * whether they already reached HQ or will go once there is internet.
+ */
+function Received({ count }: { count: number }) {
+  const { t } = useTranslation();
+  const { online, queued } = useSyncStatus();
+  const delivered = online && queued === 0;
+  return (
+    <div role="status" className="flex items-start gap-3 rounded-2xl bg-surface p-4">
+      {delivered ? (
+        <CircleCheck aria-hidden size={26} className="shrink-0 text-ok-fg" />
+      ) : (
+        <Clock aria-hidden size={26} className="shrink-0 text-warn-fg" />
+      )}
+      <div>
+        <p className="text-[17px] font-semibold">{t('channels.received', { count })}</p>
+        <p className="text-sm text-muted">
+          {count === 0
+            ? t('channels.receivedNothingNew')
+            : delivered
+              ? t('channels.deliveredToHq')
+              : t('channels.willDeliver')}
+        </p>
+      </div>
     </div>
   );
 }
