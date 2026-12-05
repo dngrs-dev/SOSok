@@ -224,3 +224,23 @@ describe('Mokotów scenario', () => {
     expect(invalid).toEqual([]);
   });
 });
+
+describe('channels', () => {
+  it('counts a report sent by SMS and synced later as one device', async () => {
+    const { decodeCompact, encodeCompact } = await import('../codec.js');
+    const { formatHlc } = await import('../hlc.js');
+    const online = report('a', {
+      deviceId: 'phone-1',
+      createdHlc: formatHlc({ wall: NOW, counter: 0, deviceId: 'phone-1' }),
+    });
+    const sms = { ...decodeCompact(encodeCompact(online)), id: 'sms-copy' };
+    const witness = report('b', {
+      deviceId: 'phone-2',
+      createdHlc: formatHlc({ wall: NOW, counter: 0, deviceId: 'phone-2' }),
+    });
+    const result = verifyIncidents({ reports: [sms, online, witness], now: NOW });
+    expect(result.incidents).toHaveLength(1);
+    expect(result.incidents[0]!.reportIds.sort()).toEqual(['a', 'b']);
+    expect(result.breakdowns.get(result.incidents[0]!.id)?.independentDevices).toBe(2);
+  });
+});
