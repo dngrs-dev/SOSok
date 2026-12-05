@@ -10,12 +10,15 @@ import cors from '@fastify/cors';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import {
+  deviceIdFromPublicKey,
   type HealthResponse,
+  type Op,
   partitionValidOps,
   SYNC_MAX_BATCH_BYTES,
   SYNC_PAGE_SIZE,
   syncRequestSchema,
   type SyncResponse,
+  verifyOp,
 } from '@sosok/shared';
 import { OpStore } from './store.js';
 
@@ -38,6 +41,28 @@ declare module 'fastify' {
   interface FastifyInstance {
     store: OpStore;
   }
+}
+
+/**
+ * Signature policy: once the server knows a device's public key, every op
+ * authored by that device must carry a valid signature. Ops from devices with
+ * no known key (relayed via QR before the author ever synced, or created from
+ * SMS) are accepted unsigned.
+ */
+function checkSignatures(store: OpStore, ops: Op[]) {
+  const valid: Op[] = [];
+  const rejected: { opId: string; reason: string }[] = [];
+  const keys = new Map<string, string | undefined>();
+  for (const op of ops) {
+    if (!keys.has(op.deviceId)) keys.set(op.deviceId, store.getDevicePublicKey(op.deviceId));
+    const publicKey = keys.get(op.deviceId);
+    if (publicKey && !verifyOp(op, publicKey)) {
+      rejected.push({ opId: op.opId, reason: 'invalid signature' });
+    } else {
+      valid.push(op);
+    }
+  }
+  return { valid, rejected };
 }
 
 export async function buildApp(options: AppOptions = {}): Promise<FastifyInstance> {
@@ -72,8 +97,13 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
       return reply.code(413).send({ error: 'ops batch exceeds 32 KB' });
     }
 
+    if (publicKey !== undefined && deviceIdFromPublicKey(publicKey) !== deviceId) {
+      return reply.code(400).send({ error: 'deviceId does not match publicKey' });
+    }
     store.touchDevice(deviceId, publicKey);
-    const { valid, rejected } = partitionValidOps(rawOps);
+    const checked = partitionValidOps(rawOps);
+    const { valid, rejected } = checkSignatures(store, checked.valid);
+    rejected.unshift(...checked.rejected);
     const ingest = store.ingest(valid);
     if (ingest.added.length > 0) {
       request.log.info({ deviceId, added: ingest.added.length }, 'ops ingested');
