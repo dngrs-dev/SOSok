@@ -240,7 +240,7 @@ export function MapView({
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !fit || fit.points.length === 0) return;
+    if (!map || focus || !fit || fit.points.length === 0) return;
     let w = 180;
     let s = 90;
     let e = -180;
@@ -269,7 +269,7 @@ export function MapView({
     return () => clearTimeout(timer);
     // Only react to a new fit request.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fit?.key]);
+  }, [fit?.key, focus?.key]);
 
   // Report location marker.
   const pickLat = pick?.value?.lat;

@@ -140,7 +140,7 @@ export function MapScreen({ onSite = false }: { onSite?: boolean }) {
         userLocation={position}
         focus={focus}
         fit={fit}
-        insets={{ top: topHeight, bottom: bottomHeight }}
+        insets={{ top: topHeight, bottom: bottomHeight + 8 }}
         ariaLabel={t('map.ariaLabel')}
       />
       <div ref={topRef} className="pointer-events-none absolute inset-x-0 top-0">
@@ -151,6 +151,8 @@ export function MapScreen({ onSite = false }: { onSite?: boolean }) {
               setFilter(f);
               setSelectedId(null);
               setProblemId(null);
+              setFocus(null);
+              setExpanded(true);
             }}
             extra={[{ key: 'problems', label: t('filter.problems'), icon: TriangleAlert }]}
           />
@@ -163,7 +165,7 @@ export function MapScreen({ onSite = false }: { onSite?: boolean }) {
         </p>
       )}
 
-      <div ref={bottomRef} className="absolute inset-x-0 bottom-0">
+      <div ref={bottomRef} className="absolute inset-x-0 bottom-2">
         <button
           type="button"
           onClick={() => void onLocate()}
@@ -179,6 +181,7 @@ export function MapScreen({ onSite = false }: { onSite?: boolean }) {
         </button>
         {selectedProblem ? (
           <IncidentSheet
+            key={selectedProblem.id}
             point={selectedProblem}
             now={now}
             onSite={onSite}
@@ -187,6 +190,7 @@ export function MapScreen({ onSite = false }: { onSite?: boolean }) {
           />
         ) : selected ? (
           <ResourceCard
+            key={selected.id}
             resource={selected}
             now={now}
             onSite={onSite}
