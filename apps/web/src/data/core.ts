@@ -46,6 +46,18 @@ import { type OpSource, type RecordRow, SosokDB } from './db.js';
 
 /** Keep this many recent conflicts for the demo screen. */
 const MAX_CONFLICTS = 100;
+const META_SEED = 'seed.fingerprint';
+
+/** Cheap FNV-1a hash of the seeded base resources (changes when poi.geojson does). */
+export function seedFingerprint(resources: readonly Resource[]): string {
+  let h = 2166136261;
+  const text = JSON.stringify(resources);
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return `${resources.length}:${(h >>> 0).toString(36)}`;
+}
 
 export interface Identity extends DeviceKeys {
   deviceId: string;
@@ -287,7 +299,10 @@ export class DataCore {
   async seedResources(resources: readonly Resource[]): Promise<void> {
     await this.init();
     const db = this.db;
-    await db.transaction('rw', [db.resourceBases, db.resources, db.records], async () => {
+    // The same poi.geojson is seeded on every start; skip it when unchanged.
+    const fingerprint = seedFingerprint(resources);
+    if ((await db.getMeta<string>(META_SEED)) === fingerprint) return;
+    await db.transaction('rw', [db.resourceBases, db.resources, db.records, db.meta], async () => {
       await db.resourceBases.bulkPut([...resources]);
       const keys = resources.map((r) => recordKey('resource', r.id));
       const records = await db.records.bulkGet(keys);
@@ -297,6 +312,7 @@ export class DataCore {
         out.push((record && projectEntity({ ...record, entity: 'resource' }, base)) || base);
       });
       await db.resources.bulkPut(out);
+      await db.setMeta(META_SEED, fingerprint);
     });
   }
 

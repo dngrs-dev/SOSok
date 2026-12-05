@@ -167,3 +167,27 @@ describe('DataCore', () => {
     expect((await core.db.incidents.get('inc-1'))!.status).toBe('confirmed');
   });
 });
+
+describe('seedResources fingerprint', () => {
+  it('skips an unchanged seed and re-seeds when the base data changes', async () => {
+    const core = new DataCore(new SosokDB('seed-fingerprint'));
+    const point = {
+      id: 'osm:node/9',
+      type: 'water' as const,
+      name: 'Studnia',
+      lat: 52.2,
+      lon: 21,
+      status: 'unknown' as const,
+      statusConfirmedAt: 0,
+      confirmations: [],
+      source: 'osm' as const,
+    };
+    await core.seedResources([point]);
+    await core.db.resources.clear();
+    await core.seedResources([point]); // same data: skipped
+    expect(await core.db.resources.count()).toBe(0);
+    await core.seedResources([{ ...point, name: 'Studnia oligoceńska' }]);
+    expect((await core.db.resources.get(point.id))?.name).toBe('Studnia oligoceńska');
+    await core.db.delete();
+  });
+});
