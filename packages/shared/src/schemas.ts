@@ -22,9 +22,7 @@ import {
 export const deviceIdSchema = z.string().regex(/^[A-Za-z0-9_-]{4,64}$/, 'invalid deviceId');
 
 /** HLC string `wallMs(15 digits):counter(5 digits):deviceId`. */
-export const hlcSchema = z
-  .string()
-  .regex(/^\d{15}:\d{5}:[A-Za-z0-9_-]{4,64}$/, 'invalid hlc');
+export const hlcSchema = z.string().regex(/^\d{15}:\d{5}:[A-Za-z0-9_-]{4,64}$/, 'invalid hlc');
 
 const idSchema = z.string().min(1).max(128);
 const latSchema = z.number().min(-90).max(90);

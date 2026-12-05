@@ -23,7 +23,11 @@ export interface ReportProgressInput {
   tasks?: readonly Pick<Task, 'state'>[];
 }
 
-export function reportProgress({ queued, incident, tasks = [] }: ReportProgressInput): ReportProgress {
+export function reportProgress({
+  queued,
+  incident,
+  tasks = [],
+}: ReportProgressInput): ReportProgress {
   if (queued) return 'queued';
   if (!incident) return 'sent';
   if (incident.status === 'false_alarm') return 'dismissed';

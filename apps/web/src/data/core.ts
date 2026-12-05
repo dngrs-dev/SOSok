@@ -90,7 +90,10 @@ export class DataCore {
   private clock?: HlcClock;
   private ready?: Promise<void>;
 
-  constructor(db: SosokDB = new SosokDB(), private readonly now: () => number = Date.now) {
+  constructor(
+    db: SosokDB = new SosokDB(),
+    private readonly now: () => number = Date.now,
+  ) {
     this.db = db;
   }
 
@@ -109,6 +112,26 @@ export class DataCore {
       this.clock = new HlcClock(identity.deviceId, last, this.now);
     })();
     return this.ready;
+  }
+
+  /**
+   * Run the read of a live query (`useLiveQuery`). Never `await core.init()`
+   * inside a live query: awaiting a promise Dexie did not create there makes
+   * it lose track of what the query read, so the query never re-runs (the
+   * screen freezes on its first result). Dexie opens the DB on the first read
+   * by itself; init (device identity) is started outside the query, from a
+   * macrotask, because writes are refused inside a live query.
+   */
+  liveQuery<T>(read: (db: SosokDB) => Promise<T>): Promise<T> {
+    if (!this.ready) setTimeout(() => void this.init(), 0);
+    return read(this.db);
+  }
+
+  /** This device's id inside a live query (tracked, so it updates once init stored it). */
+  async liveDeviceId(): Promise<string | undefined> {
+    if (this.identity) return this.identity.deviceId;
+    const row = await this.db.meta.get('identity');
+    return (row?.value as Identity | undefined)?.deviceId;
   }
 
   get deviceId(): string {
@@ -187,7 +210,10 @@ export class DataCore {
         await db.conflicts.bulkAdd(result.conflicts.map((c) => ({ ...c, at: now })));
         const total = await db.conflicts.count();
         if (total > MAX_CONFLICTS) {
-          const old = await db.conflicts.orderBy('at').limit(total - MAX_CONFLICTS).primaryKeys();
+          const old = await db.conflicts
+            .orderBy('at')
+            .limit(total - MAX_CONFLICTS)
+            .primaryKeys();
           await db.conflicts.bulkDelete(old);
         }
       }
@@ -212,7 +238,11 @@ export class DataCore {
         case 'resource': {
           const base = bases.get(row.id);
           const value = projectEntity({ ...row, entity: 'resource' }, base);
-          await (value ? db.resources.put(value) : base ? db.resources.put(base) : db.resources.delete(row.id));
+          await (value
+            ? db.resources.put(value)
+            : base
+              ? db.resources.put(base)
+              : db.resources.delete(row.id));
           break;
         }
         case 'report': {
@@ -354,7 +384,10 @@ export class DataCore {
   // -------------------------------------------------------------------------
 
   /** Validate and merge ops received over a channel. */
-  async importOps(input: readonly unknown[], channel: Exclude<OpSource, 'local'>): Promise<ApplyResult> {
+  async importOps(
+    input: readonly unknown[],
+    channel: Exclude<OpSource, 'local'>,
+  ): Promise<ApplyResult> {
     const { valid, rejected } = partitionValidOps(input);
     const result = await this.applyOps(valid, channel);
     result.rejected += rejected.length;

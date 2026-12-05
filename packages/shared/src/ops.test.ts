@@ -84,7 +84,10 @@ describe('op factories', () => {
 
   it('two offline volunteers adding +5 occupancy give +10', () => {
     const ops = [occupancyOp(ctx('dev-a'), water.id, 5), occupancyOp(ctx('dev-b'), water.id, 5)];
-    const r = projectResource(materialize(ops).get(`resource/${water.id}`)!, { ...water, occupancy: 0 })!;
+    const r = projectResource(materialize(ops).get(`resource/${water.id}`)!, {
+      ...water,
+      occupancy: 0,
+    })!;
     expect(r.occupancy).toBe(10);
   });
 

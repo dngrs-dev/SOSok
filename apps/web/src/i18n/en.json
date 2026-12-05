@@ -1,0 +1,303 @@
+{
+  "app": {
+    "home": "SOSok — home"
+  },
+  "common": {
+    "back": "Back",
+    "close": "Close",
+    "loading": "Loading…"
+  },
+  "nav": {
+    "label": "Main menu",
+    "map": "Map",
+    "report": "Report",
+    "myReports": "Mine",
+    "settings": "Settings",
+    "tasks": "Tasks"
+  },
+  "sync": {
+    "online": "Online",
+    "offline": "Offline",
+    "syncing": "Syncing",
+    "queued": "{{count}} queued"
+  },
+  "filter": {
+    "water": "Water",
+    "power": "Power",
+    "meds": "Meds",
+    "shelter": "Shelter",
+    "waterNearest": "water",
+    "powerNearest": "power",
+    "medsNearest": "meds",
+    "shelterNearest": "shelter"
+  },
+  "resourceType": {
+    "water": "Drinking water",
+    "power": "Power point",
+    "meds": "Pharmacy",
+    "shelter": "Shelter / assembly point",
+    "hospital": "Hospital",
+    "food": "Food",
+    "charging": "Phone charging"
+  },
+  "status": {
+    "ok": "Working",
+    "queue": "Queue",
+    "empty": "Empty",
+    "closed": "Closed",
+    "unknown": "No data"
+  },
+  "direction": {
+    "n": "north",
+    "ne": "north-east",
+    "e": "east",
+    "se": "south-east",
+    "s": "south",
+    "sw": "south-west",
+    "w": "west",
+    "nw": "north-west"
+  },
+  "map": {
+    "ariaLabel": "Map of Warsaw with help points",
+    "filtersLabel": "What to show on the map",
+    "nearestTitle": "Nearest: {{what}}",
+    "locate": "Where am I",
+    "locating": "Locating…",
+    "fromCityCenter": "Distances from the city centre. Tap “Where am I”.",
+    "locationDenied": "No location access. Distances from the city centre.",
+    "nothingNearby": "No working points nearby.",
+    "showList": "Show nearest",
+    "hideList": "Hide list"
+  },
+  "resource": {
+    "confirmed_one": "Confirmed {{ago}} by {{count}} person",
+    "confirmed_other": "Confirmed {{ago}} by {{count}} people",
+    "neverConfirmed": "Nobody has confirmed the status yet.",
+    "outdated": "The status may be out of date — confirm it if you are there.",
+    "occupancy": "People inside: {{n}}",
+    "occupancyOf": "People inside: {{n}} of {{max}}",
+    "ask": "How is it now?",
+    "askOnSite": "I confirm on site:",
+    "action": {
+      "ok": "Working",
+      "queue": "Queue",
+      "empty": "Empty"
+    },
+    "thanks": "Thank you! Status saved."
+  },
+  "category": {
+    "sos_medical": "SOS: medical help",
+    "sos_trapped": "SOS: trapped",
+    "fire": "Fire",
+    "flood": "Flooding",
+    "blocked_road": "Blocked road",
+    "no_water": "No water",
+    "no_power": "No power",
+    "building_damage": "Damaged building",
+    "resource_status": "Point status",
+    "other": "Other"
+  },
+  "report": {
+    "sosTitle": "Threat to life",
+    "sosHoldHint": "Hold the button for 2 seconds to send an SOS.",
+    "sosHolding": "Keep holding…",
+    "sosSending": "Sending SOS…",
+    "whatHappened": "What is happening?",
+    "whereTitle": "Where?",
+    "mapAria": "Map: tap to mark the place of the event",
+    "locationGps": "Your location (±{{m}} m). Tap the map to adjust.",
+    "locationManual": "Place marked on the map.",
+    "locationSearching": "Finding your location…",
+    "locationTapMap": "Tap the map to mark the place.",
+    "useGps": "Use my location",
+    "lifeThreat": "Threat to life",
+    "addDetails": "Add a description or photo (optional)",
+    "textLabel": "Short description",
+    "textPlaceholder": "E.g. 3 people in the basement, knee-deep water",
+    "photoAdd": "Take a photo",
+    "photoRemove": "Remove photo",
+    "photoAlt": "Photo preview",
+    "photoFailed": "Could not add the photo.",
+    "photoLowData": "Photos are off in “Low data” mode.",
+    "send": "Send report",
+    "needLocation": "Mark the place on the map"
+  },
+  "myReports": {
+    "title": "My reports",
+    "empty": "You have no reports yet.",
+    "newReport": "Report a problem",
+    "savedQueued": "Report saved. It will be sent when a network appears.",
+    "savedSent": "Report sent to HQ."
+  },
+  "progress": {
+    "label": "Report stages",
+    "step": "(stage {{n}} of {{total}})",
+    "queued": "Queued",
+    "sent": "Sent",
+    "verified": "Verified",
+    "in_progress": "In progress",
+    "resolved": "Resolved"
+  },
+  "noNetwork": {
+    "title": "No network",
+    "body": "Your report is waiting in the queue. You can send it another way:",
+    "sms": "Send by SMS",
+    "qr": "Show QR code",
+    "wait": "I'll wait for the network"
+  },
+  "channel": {
+    "smsTitle": "Sending by SMS",
+    "qrTitle": "Hand over by QR code",
+    "soon": "This channel will be available soon. Your report is safe in the queue."
+  },
+  "volunteer": {
+    "badge": "Volunteer",
+    "handOver": "Hand data over to HQ",
+    "confirmResource": "Confirm a point's status on site",
+    "tasksTitle": "Tasks nearby",
+    "noTasks": "No open tasks. Thank you!",
+    "urgent": "Urgent",
+    "take": "I'll take it",
+    "done": "Done",
+    "takenByOther": "Another volunteer took this task.",
+    "completed": "Completed — thank you!",
+    "doneCount": "Completed tasks ({{count}})",
+    "takenToast": "The task is yours.",
+    "doneToast": "Task marked as done."
+  },
+  "taskState": {
+    "open": "Open",
+    "taken": "In progress",
+    "done": "Done",
+    "cancelled": "Cancelled"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "theme": "Theme",
+    "dark": "Dark",
+    "light": "Light",
+    "themeLocked": "Battery saver always uses the dark theme.",
+    "energy": "Battery and data",
+    "battery": "Battery: {{level}}%",
+    "batteryTip": "Battery is low — turn on battery saver.",
+    "batterySaver": "Battery saver",
+    "batterySaverDesc": "GPS on demand only, sync every few minutes, no animations, dark theme.",
+    "lowData": "Low data",
+    "lowDataDesc": "No photos, only changes are sent.",
+    "mode": "Mode",
+    "toVolunteer": "I'm a volunteer",
+    "toResident": "Resident mode",
+    "showIntro": "Show the introduction",
+    "about": "About",
+    "aboutText": "SOSok works without internet. Your data is stored on the phone and sent whenever any connection appears.",
+    "deviceId": "Device ID",
+    "dataCredit": "Map data: © OpenStreetMap (ODbL), Protomaps.",
+    "conflicts": "Sync conflicts (demo)"
+  },
+  "install": {
+    "title": "Install SOSok",
+    "body": "Works without internet, like a regular app.",
+    "ios": "Tap “Share”, then “Add to Home Screen”.",
+    "action": "Install"
+  },
+  "pwa": {
+    "offlineReady": "Ready! SOSok now works without internet."
+  },
+  "onboarding": {
+    "skip": "Skip",
+    "next": "Next",
+    "start": "Let's start",
+    "map": {
+      "title": "A map without internet",
+      "body": "Find the nearest water, power, pharmacies and shelters — even in airplane mode."
+    },
+    "report": {
+      "title": "Report in 2 taps",
+      "body": "Choose what is happening and send. If a life is in danger, hold SOS for 2 seconds."
+    },
+    "offline": {
+      "title": "Gets through without network",
+      "body": "Your report waits in the queue and goes out by itself, by SMS or by phone-to-phone QR code."
+    }
+  },
+  "staff": {
+    "title": "Crisis HQ",
+    "soon": "The HQ dashboard is being prepared."
+  },
+  "error": {
+    "title": "Something went wrong",
+    "body": "Your data is safe on the phone. Please try again.",
+    "retry": "Try again",
+    "home": "Back to the map"
+  },
+  "conflicts": {
+    "title": "Sync conflicts",
+    "intro": "When two offline phones change the same thing, every device reaches the same result once they reconnect. Here you can see both versions and the rule that decided.",
+    "empty": "No conflicts yet. Try it: on two phones in airplane mode, set a different status for the same point, then turn the network back on on both.",
+    "field": "Field: {{field}}",
+    "fields": {
+      "status": "status",
+      "name": "name",
+      "statusConfirmedAt": "confirmation time",
+      "capacity": "capacity",
+      "title": "title",
+      "priority": "priority",
+      "assigneeDeviceId": "assignee",
+      "manualStatus": "HQ decision",
+      "credibility": "credibility"
+    },
+    "entity": {
+      "resource": "Point",
+      "task": "Task",
+      "incident": "Incident",
+      "report": "Report"
+    },
+    "winner": "Wins",
+    "loser": "Loses",
+    "thisDevice": "this device",
+    "device": "device {{id}}",
+    "why": "Why?",
+    "reason": {
+      "newer_write": "The later change wins (by {{delta}}). The hybrid logical clock (HLC) orders changes the same way on every device.",
+      "tie_higher_device": "Both changes are from the same moment: the higher device id wins, so every phone picks the same one.",
+      "immutable_first_write": "Reports are never edited: the first stored version stays."
+    },
+    "delta": {
+      "seconds": "{{count}} s",
+      "minutes": "{{count}} min"
+    },
+    "counters": {
+      "title": "Counters: changes add up",
+      "desc": "Several people offline changed the number of people at the same place. The result is the sum of the changes, not the last write.",
+      "total": "Total: {{total}}"
+    },
+    "rules": {
+      "title": "Merge rules",
+      "lww": {
+        "name": "Last writer wins (LWW)",
+        "desc": "Status, name and other fields: each field separately, the later change wins. Two changes to different fields are both kept."
+      },
+      "counter": {
+        "name": "Counter (PN-counter)",
+        "desc": "People in a shelter: changes from every device are added up. +5 and +5 gives +10."
+      },
+      "gset": {
+        "name": "Grow-only set (G-set)",
+        "desc": "Status confirmations never disappear, they only grow."
+      },
+      "state": {
+        "name": "Task state order",
+        "desc": "Open → taken → done. A stale change cannot undo a finished task. Cancelling is final."
+      },
+      "append": {
+        "name": "Append-only",
+        "desc": "Reports are never changed; new ones can be added."
+      },
+      "manual": {
+        "name": "HQ decision",
+        "desc": "A confirmation or false alarm from a human overrides the automatic score."
+      }
+    }
+  }
+}

@@ -1,0 +1,159 @@
+@import 'tailwindcss';
+@import 'maplibre-gl/dist/maplibre-gl.css';
+
+/*
+ * Design tokens. All text/background pairs meet WCAG AA, body text AAA:
+ *   dark:  #ffffff on #000/#141414 (21:1 / 18.6:1), muted #d6d6d6 on #141414 (13.6:1)
+ *   light: #000000 on #ffffff/#f1f1f1 (21:1 / 18.8:1), muted #2b2b2b on #f1f1f1 (12.5:1)
+ * Status fills always carry black text (>= 7:1) and an icon + label.
+ */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --sos-bg: #000000;
+  --sos-surface: #141414;
+  --sos-surface-2: #242424;
+  --sos-border: #5c5c5c;
+  --sos-text: #ffffff;
+  --sos-muted: #d6d6d6;
+  --sos-accent: #ffd60a;
+  --sos-on-accent: #000000;
+  --sos-danger: #ff453a;
+  --sos-danger-strong: #d70015;
+  --sos-on-danger: #ffffff;
+  --sos-ok: #30d158;
+  --sos-queue: #ffd60a;
+  --sos-empty: #ff6961;
+  --sos-unknown: #a1a1a6;
+  --sos-info: #64d2ff;
+  --sos-ok-fg: #30d158;
+  --sos-warn-fg: #ffd60a;
+  --sos-focus: #64d2ff;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --sos-bg: #ffffff;
+  --sos-surface: #f1f1f1;
+  --sos-surface-2: #e2e2e2;
+  --sos-border: #6b6b6b;
+  --sos-text: #000000;
+  --sos-muted: #2b2b2b;
+  --sos-accent: #ffd60a;
+  --sos-on-accent: #000000;
+  --sos-danger: #c40012;
+  --sos-danger-strong: #c40012;
+  --sos-on-danger: #ffffff;
+  --sos-ok: #30d158;
+  --sos-queue: #ffd60a;
+  --sos-empty: #ff6961;
+  --sos-unknown: #a1a1a6;
+  --sos-info: #0a66c2;
+  --sos-ok-fg: #0a7d32;
+  --sos-warn-fg: #8a5a00;
+  --sos-focus: #0a66c2;
+}
+
+@theme inline {
+  --color-bg: var(--sos-bg);
+  --color-surface: var(--sos-surface);
+  --color-surface-2: var(--sos-surface-2);
+  --color-line: var(--sos-border);
+  --color-fg: var(--sos-text);
+  --color-muted: var(--sos-muted);
+  --color-accent: var(--sos-accent);
+  --color-on-accent: var(--sos-on-accent);
+  --color-danger: var(--sos-danger);
+  --color-danger-strong: var(--sos-danger-strong);
+  --color-on-danger: var(--sos-on-danger);
+  --color-ok: var(--sos-ok);
+  --color-queue: var(--sos-queue);
+  --color-empty: var(--sos-empty);
+  --color-unknown: var(--sos-unknown);
+  --color-info: var(--sos-info);
+  --color-ok-fg: var(--sos-ok-fg);
+  --color-warn-fg: var(--sos-warn-fg);
+  --spacing-touch: 3.5rem; /* 56 px minimum touch target */
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    background: var(--sos-bg);
+    color: var(--sos-text);
+    font-family:
+      system-ui,
+      -apple-system,
+      'Segoe UI',
+      Roboto,
+      'Noto Sans',
+      sans-serif;
+    font-size: 1.125rem;
+    line-height: 1.5;
+    overscroll-behavior: none;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--sos-focus);
+    outline-offset: 2px;
+  }
+
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+/* Battery saver and reduced motion: no animations or transitions. */
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Readable MapLibre controls in both themes. */
+.maplibregl-ctrl-attrib {
+  font-size: 0.75rem;
+}
+
+[data-theme='dark'] .maplibregl-ctrl-attrib {
+  background: rgb(0 0 0 / 0.7);
+  color: #fff;
+}
+
+[data-theme='dark'] .maplibregl-ctrl-attrib a {
+  color: #fff;
+}

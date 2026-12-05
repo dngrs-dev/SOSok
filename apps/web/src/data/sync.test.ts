@@ -101,9 +101,20 @@ describe('SyncEngine with the real server', () => {
     const b = phone();
     online = false;
     for (let i = 0; i < 120; i++) {
-      await a.core.submitReport({ category: 'no_power', severity: 1, lat: 52.2, lon: 21, text: `report ${i} `.padEnd(120, '.') });
+      await a.core.submitReport({
+        category: 'no_power',
+        severity: 1,
+        lat: 52.2,
+        lon: 21,
+        text: `report ${i} `.padEnd(120, '.'),
+      });
     }
-    const sos = await a.core.submitReport({ category: 'sos_medical', severity: 3, lat: 52.2, lon: 21 });
+    const sos = await a.core.submitReport({
+      category: 'sos_medical',
+      severity: 3,
+      lat: 52.2,
+      lon: 21,
+    });
     online = true;
 
     await a.engine.syncNow();
@@ -122,7 +133,12 @@ describe('SyncEngine with the real server', () => {
     const resident = phone();
     const courier = phone();
     online = false;
-    const report = await resident.core.submitReport({ category: 'flood', severity: 2, lat: 52.2, lon: 21 });
+    const report = await resident.core.submitReport({
+      category: 'flood',
+      severity: 2,
+      lat: 52.2,
+      lon: 21,
+    });
     await courier.core.importOps(await resident.core.exportOpsSince(), 'qr');
     online = true;
     await courier.engine.syncNow();
@@ -201,5 +217,41 @@ describe('live updates', () => {
     // No explicit sync: the SSE hint alone must pull the new report.
     listeners.get('ops')!({ data: JSON.stringify({ cursor: app.store.maxSeq() }) });
     await vi.waitFor(async () => expect(await core.db.reports.count()).toBe(1));
+  });
+
+  it('polls faster when a proxy buffers the live stream', async () => {
+    app = await buildApp();
+    cleanup.push(() => app.close());
+    const listeners = new Map<string, (e: { data: string }) => void>();
+    const core = new DataCore(new SosokDB(`sync-${++n}`));
+    const engine = new SyncEngine(core, {
+      fetch: fetchViaApp,
+      intervalMs: 15_000,
+      liveTimeoutMs: 20,
+      bufferedPollMs: 5_000,
+      // Like a Cloudflare quick tunnel: the stream opens, nothing arrives.
+      eventSource: () => ({
+        addEventListener: (t, l) => listeners.set(t, l),
+        close: () => undefined,
+      }),
+    });
+    cleanup.push(async () => {
+      engine.stop();
+      await core.db.delete();
+    });
+    engine.start();
+    await engine.syncNow();
+    expect(engine.pollInterval()).toBe(15_000);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(engine.pollInterval()).toBe(5_000);
+
+    // The greeting gets through after all: back to the normal interval.
+    listeners.get('hello')?.({ data: '{"cursor":0}' });
+    expect(engine.pollInterval()).toBe(15_000);
+
+    // Battery saver (no live stream) keeps its long interval.
+    engine.setLive(false);
+    engine.setInterval(300_000);
+    expect(engine.pollInterval()).toBe(300_000);
   });
 });

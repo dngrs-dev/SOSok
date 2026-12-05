@@ -40,8 +40,16 @@ describe('DataCore', () => {
 
   it('submitReport stores the report and queues a signed op', async () => {
     const core = newCore();
-    const report = await core.submitReport({ category: 'sos_medical', severity: 3, lat: 52.2, lon: 21 });
-    expect(await core.db.reports.get(report.id)).toMatchObject({ category: 'sos_medical', deviceId: core.deviceId });
+    const report = await core.submitReport({
+      category: 'sos_medical',
+      severity: 3,
+      lat: 52.2,
+      lon: 21,
+    });
+    expect(await core.db.reports.get(report.id)).toMatchObject({
+      category: 'sos_medical',
+      deviceId: core.deviceId,
+    });
     const queued = await core.exportOpsSince();
     expect(queued).toHaveLength(1);
     expect(queued[0]).toMatchObject({ entity: 'report', priority: 0 });

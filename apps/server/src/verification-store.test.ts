@@ -56,7 +56,11 @@ describe('app.importOps', () => {
     app = await buildApp();
     const good = reportOp('sms-dev', 'r1');
     const bad = { ...reportOp('sms-dev', 'r2'), kind: 'lww' };
-    expect(app.importOps([good, bad])).toMatchObject({ added: 1, rejected: 1, accepted: [good.opId] });
+    expect(app.importOps([good, bad])).toMatchObject({
+      added: 1,
+      rejected: 1,
+      accepted: [good.opId],
+    });
     expect(app.importOps([good])).toMatchObject({ added: 0, duplicates: 1 });
     expect(app.store.countOps()).toBe(1);
   });
@@ -65,7 +69,9 @@ describe('app.importOps', () => {
 describe('createVerificationStore', () => {
   it('reads reports and layers resource ops on the OSM bases', async () => {
     app = await buildApp();
-    expect(app.importOps([reportOp('dev-a', 'r1'), statusOp('dev-a', shelter.id, 'ok')]).added).toBe(2);
+    expect(
+      app.importOps([reportOp('dev-a', 'r1'), statusOp('dev-a', shelter.id, 'ok')]).added,
+    ).toBe(2);
     const data = createVerificationStore(app, [shelter]).read();
     expect(data.reports.map((r) => r.id)).toEqual(['r1']);
     expect(data.resources).toEqual([expect.objectContaining({ id: shelter.id, status: 'ok' })]);
@@ -85,7 +91,10 @@ describe('createVerificationStore', () => {
     vs.replaceIncidents([incident('i1', ['r1'], { credibility: 0.8, status: 'confirmed' })]);
     expect(app.store.countOps()).toBe(after + 1);
     const ops = app.store.opsSince(after, 10).ops;
-    expect(ops[0]).toMatchObject({ deviceId: app.hq.deviceId, value: { credibility: 0.8, status: 'confirmed' } });
+    expect(ops[0]).toMatchObject({
+      deviceId: app.hq.deviceId,
+      value: { credibility: 0.8, status: 'confirmed' },
+    });
     expect(ops[0]!.sig).toBeTruthy();
   });
 
@@ -103,7 +112,12 @@ describe('createVerificationStore', () => {
       staffOp('task', 't1', 'state', 'done'),
     ]);
     const data = vs.read();
-    expect(data.reviews).toEqual(new Map([['i1', 'confirmed'], ['i2', 'false_alarm']]));
+    expect(data.reviews).toEqual(
+      new Map([
+        ['i1', 'confirmed'],
+        ['i2', 'false_alarm'],
+      ]),
+    );
     expect(data.volunteerConfirmations).toEqual(new Set(['i1']));
     expect(data.histories.get('dev-good')).toEqual({ confirmed: 1, reviewed: 1 });
     expect(data.histories.get('dev-bad')).toEqual({ confirmed: 0, reviewed: 1 });
@@ -119,9 +133,18 @@ describe('parsePoi', () => {
   it('keeps valid points and skips broken features', () => {
     const resources = parsePoi({
       features: [
-        { geometry: { type: 'Point', coordinates: [21, 52.2] }, properties: { id: 'osm:node/1', type: 'shelter', name: 'Schron', source: 'osm' } },
-        { geometry: { type: 'Point', coordinates: [21, 52.2] }, properties: { id: 'x', type: 'spaceship' } },
-        { geometry: { type: 'LineString', coordinates: [] }, properties: { id: 'y', type: 'water' } },
+        {
+          geometry: { type: 'Point', coordinates: [21, 52.2] },
+          properties: { id: 'osm:node/1', type: 'shelter', name: 'Schron', source: 'osm' },
+        },
+        {
+          geometry: { type: 'Point', coordinates: [21, 52.2] },
+          properties: { id: 'x', type: 'spaceship' },
+        },
+        {
+          geometry: { type: 'LineString', coordinates: [] },
+          properties: { id: 'y', type: 'water' },
+        },
       ],
     });
     expect(resources).toEqual([shelter]);

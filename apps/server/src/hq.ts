@@ -74,6 +74,8 @@ export class Hq {
 
   /** Create and store a signed staff announcement. */
   broadcast(kind: BroadcastKind, payload: unknown): Broadcast {
-    return this.store.addBroadcast((seq) => signBroadcast({ id: ulid(), seq, kind, payload }, this.keys));
+    return this.store.addBroadcast((seq) =>
+      signBroadcast({ id: ulid(), seq, kind, payload }, this.keys),
+    );
   }
 }

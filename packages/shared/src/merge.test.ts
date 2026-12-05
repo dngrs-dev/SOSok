@@ -7,11 +7,14 @@ import type { Op, Report, Resource } from './types.js';
 const T = 1_764_940_800_000;
 let seq = 0;
 
-function op(partial: Partial<Op> & Pick<Op, 'entity' | 'entityId' | 'kind' | 'value'>, at: {
-  wall?: number;
-  counter?: number;
-  deviceId?: string;
-} = {}): Op {
+function op(
+  partial: Partial<Op> & Pick<Op, 'entity' | 'entityId' | 'kind' | 'value'>,
+  at: {
+    wall?: number;
+    counter?: number;
+    deviceId?: string;
+  } = {},
+): Op {
   const deviceId = at.deviceId ?? partial.deviceId ?? 'dev-a';
   seq += 1;
   return {
@@ -78,22 +81,48 @@ function workload(): Op[] {
   const task = { entity: 'task' as const, entityId: 'task-1' };
   return [
     op({ ...res, field: 'status', kind: 'lww', value: 'ok' }, { wall: T + 10, deviceId: 'dev-a' }),
-    op({ ...res, field: 'status', kind: 'lww', value: 'empty' }, { wall: T + 20, deviceId: 'dev-b' }),
-    op({ ...res, field: 'status', kind: 'lww', value: 'queue' }, { wall: T + 20, deviceId: 'dev-c' }),
+    op(
+      { ...res, field: 'status', kind: 'lww', value: 'empty' },
+      { wall: T + 20, deviceId: 'dev-b' },
+    ),
+    op(
+      { ...res, field: 'status', kind: 'lww', value: 'queue' },
+      { wall: T + 20, deviceId: 'dev-c' },
+    ),
     op({ ...res, field: 'occupancy', kind: 'counter', value: 5 }, { deviceId: 'dev-a' }),
     op({ ...res, field: 'occupancy', kind: 'counter', value: 5 }, { deviceId: 'dev-b' }),
     op({ ...res, field: 'occupancy', kind: 'counter', value: -2 }, { deviceId: 'dev-c' }),
     op({ ...res, field: 'confirmations.ok', kind: 'gset', value: 'dev-a' }, { deviceId: 'dev-a' }),
     op({ ...res, field: 'confirmations.queue', kind: 'gset', value: ['dev-c', 'dev-d'] }),
     op({ ...task, kind: 'lww', value: { title: 'Bring water', priority: 3, state: 'open' } }),
-    op({ ...task, field: 'state', kind: 'state', value: 'taken' }, { wall: T + 5, deviceId: 'dev-b' }),
-    op({ ...task, field: 'state', kind: 'state', value: 'done' }, { wall: T + 6, deviceId: 'dev-b' }),
-    op({ ...task, field: 'state', kind: 'state', value: 'taken' }, { wall: T + 9, deviceId: 'dev-c' }),
-    op({ ...task, field: 'assigneeDeviceId', kind: 'lww', value: 'dev-b' }, { wall: T + 5, deviceId: 'dev-b' }),
-    op({ ...task, field: 'assigneeDeviceId', kind: 'lww', value: 'dev-c' }, { wall: T + 9, deviceId: 'dev-c' }),
+    op(
+      { ...task, field: 'state', kind: 'state', value: 'taken' },
+      { wall: T + 5, deviceId: 'dev-b' },
+    ),
+    op(
+      { ...task, field: 'state', kind: 'state', value: 'done' },
+      { wall: T + 6, deviceId: 'dev-b' },
+    ),
+    op(
+      { ...task, field: 'state', kind: 'state', value: 'taken' },
+      { wall: T + 9, deviceId: 'dev-c' },
+    ),
+    op(
+      { ...task, field: 'assigneeDeviceId', kind: 'lww', value: 'dev-b' },
+      { wall: T + 5, deviceId: 'dev-b' },
+    ),
+    op(
+      { ...task, field: 'assigneeDeviceId', kind: 'lww', value: 'dev-c' },
+      { wall: T + 9, deviceId: 'dev-c' },
+    ),
     op({ entity: 'report', entityId: report.id, kind: 'append', value: report }),
     op(
-      { entity: 'report', entityId: report.id, kind: 'append', value: { ...report, channel: 'sms' } },
+      {
+        entity: 'report',
+        entityId: report.id,
+        kind: 'append',
+        value: { ...report, channel: 'sms' },
+      },
       { wall: T + 100, deviceId: 'dev-a' },
     ),
   ];
@@ -142,7 +171,10 @@ describe('merge rules', () => {
   });
 
   it('PN-counter adds to the base value', () => {
-    const rec = applyOp(undefined, op({ entity: 'resource', entityId: water.id, field: 'occupancy', kind: 'counter', value: 3 }));
+    const rec = applyOp(
+      undefined,
+      op({ entity: 'resource', entityId: water.id, field: 'occupancy', kind: 'counter', value: 3 }),
+    );
     expect(projectResource(rec, { ...water, occupancy: 10 })!.occupancy).toBe(13);
   });
 
@@ -162,7 +194,10 @@ describe('merge rules', () => {
     const ops = [
       op({ entity: 'task', entityId: 't', kind: 'lww', value: { title: 'x', priority: 1 } }),
       op({ entity: 'task', entityId: 't', field: 'state', kind: 'state', value: 'cancelled' }),
-      op({ entity: 'task', entityId: 't', field: 'state', kind: 'state', value: 'done' }, { wall: T + 99 }),
+      op(
+        { entity: 'task', entityId: 't', field: 'state', kind: 'state', value: 'done' },
+        { wall: T + 99 },
+      ),
     ];
     for (const order of [ops, [...ops].reverse()]) {
       expect(projectTask(materialize(order).get('task/t')!)!.state).toBe('cancelled');
@@ -175,8 +210,14 @@ describe('merge rules', () => {
   });
 
   it('append: lww/field ops on reports are ignored', () => {
-    const base = applyOp(undefined, op({ entity: 'report', entityId: report.id, kind: 'append', value: report }));
-    const res = mergeOp(base, op({ entity: 'report', entityId: report.id, field: 'text', kind: 'lww', value: 'edit' }));
+    const base = applyOp(
+      undefined,
+      op({ entity: 'report', entityId: report.id, kind: 'append', value: report }),
+    );
+    const res = mergeOp(
+      base,
+      op({ entity: 'report', entityId: report.id, field: 'text', kind: 'lww', value: 'edit' }),
+    );
     expect(res.changed).toBe(false);
     expect(projectReport(res.record)!.text).toBeUndefined();
   });
@@ -184,25 +225,40 @@ describe('merge rules', () => {
   it('manual staff decision overrides automatic scoring', () => {
     const id = 'inc-1';
     const ops = [
-      op({
-        entity: 'incident',
-        entityId: id,
-        kind: 'lww',
-        value: {
-          category: 'fire',
-          reportIds: ['r1'],
-          lat: 52,
-          lon: 21,
-          credibility: 0.2,
-          status: 'unverified',
-          priority: 1,
-          firstSeen: T,
-          lastSeen: T,
+      op(
+        {
+          entity: 'incident',
+          entityId: id,
+          kind: 'lww',
+          value: {
+            category: 'fire',
+            reportIds: ['r1'],
+            lat: 52,
+            lon: 21,
+            credibility: 0.2,
+            status: 'unverified',
+            priority: 1,
+            firstSeen: T,
+            lastSeen: T,
+          },
         },
-      }, { deviceId: 'server' }),
-      op({ entity: 'incident', entityId: id, field: 'manualStatus', kind: 'lww', value: 'confirmed' }, { deviceId: 'staff1' }),
+        { deviceId: 'server' },
+      ),
+      op(
+        {
+          entity: 'incident',
+          entityId: id,
+          field: 'manualStatus',
+          kind: 'lww',
+          value: 'confirmed',
+        },
+        { deviceId: 'staff1' },
+      ),
       // Later automatic rescoring must not undo the human decision.
-      op({ entity: 'incident', entityId: id, field: 'status', kind: 'lww', value: 'false_alarm' }, { wall: T + 50, deviceId: 'server' }),
+      op(
+        { entity: 'incident', entityId: id, field: 'status', kind: 'lww', value: 'false_alarm' },
+        { wall: T + 50, deviceId: 'server' },
+      ),
     ];
     const inc = projectIncident(materialize(ops).get('incident/inc-1')!)!;
     expect(inc.status).toBe('confirmed');
@@ -212,36 +268,67 @@ describe('merge rules', () => {
   it('whole-entity put routes keys through their registered rules', () => {
     const rec = materialize([
       op({ entity: 'task', entityId: 't2', field: 'state', kind: 'state', value: 'done' }),
-      op({ entity: 'task', entityId: 't2', kind: 'lww', value: { title: 'x', priority: 1, state: 'open' } }, { wall: T + 10 }),
+      op(
+        {
+          entity: 'task',
+          entityId: 't2',
+          kind: 'lww',
+          value: { title: 'x', priority: 1, state: 'open' },
+        },
+        { wall: T + 10 },
+      ),
     ]).get('task/t2')!;
     expect(projectTask(rec)!.state).toBe('done');
   });
 
   it('ignores ops whose kind does not match the field rule', () => {
-    const rec = applyOp(undefined, op({ entity: 'resource', entityId: 'x', field: 'occupancy', kind: 'counter', value: 2 }));
-    const res = mergeOp(rec, op({ entity: 'resource', entityId: 'x', field: 'occupancy', kind: 'lww', value: 100 }));
+    const rec = applyOp(
+      undefined,
+      op({ entity: 'resource', entityId: 'x', field: 'occupancy', kind: 'counter', value: 2 }),
+    );
+    const res = mergeOp(
+      rec,
+      op({ entity: 'resource', entityId: 'x', field: 'occupancy', kind: 'lww', value: 100 }),
+    );
     expect(res.changed).toBe(false);
   });
 
   it('never lets ops overwrite the id or the prototype', () => {
     const rec = applyOp(
       undefined,
-      op({ entity: 'task', entityId: 't3', kind: 'lww', value: JSON.parse('{"id":"evil","__proto__":{"x":1},"title":"ok","priority":1}') }),
+      op({
+        entity: 'task',
+        entityId: 't3',
+        kind: 'lww',
+        value: JSON.parse('{"id":"evil","__proto__":{"x":1},"title":"ok","priority":1}'),
+      }),
     );
     expect(Object.keys(rec.fields).sort()).toEqual(['priority', 'title']);
     expect(projectTask(rec)!.id).toBe('t3');
   });
 
   it('ignores ops addressed to another record', () => {
-    const rec = applyOp(undefined, op({ entity: 'task', entityId: 'a', kind: 'lww', value: { title: 'a' } }));
-    expect(mergeOp(rec, op({ entity: 'task', entityId: 'b', kind: 'lww', value: { title: 'b' } })).changed).toBe(false);
+    const rec = applyOp(
+      undefined,
+      op({ entity: 'task', entityId: 'a', kind: 'lww', value: { title: 'a' } }),
+    );
+    expect(
+      mergeOp(rec, op({ entity: 'task', entityId: 'b', kind: 'lww', value: { title: 'b' } }))
+        .changed,
+    ).toBe(false);
   });
 });
 
 describe('mergeOp conflicts', () => {
   it('reports both versions when two devices wrote different values', () => {
-    const a = op({ entity: 'resource', entityId: water.id, field: 'status', kind: 'lww', value: 'ok' }, { wall: T + 1, deviceId: 'dev-a' });
-    const b = op({ entity: 'resource', entityId: water.id, field: 'status', kind: 'lww', value: 'empty' }, { wall: T + 2, deviceId: 'dev-b' });
+    const a = op(
+      { entity: 'resource', entityId: water.id, field: 'status', kind: 'lww', value: 'ok' },
+      { wall: T + 1, deviceId: 'dev-a' },
+    );
+    const b = op(
+      { entity: 'resource', entityId: water.id, field: 'status', kind: 'lww', value: 'empty' },
+      { wall: T + 2, deviceId: 'dev-b' },
+    );
     // Arrival order b then a: a loses.
     const res = mergeOp(applyOp(undefined, b), a);
     expect(res.changed).toBe(false);
@@ -259,8 +346,14 @@ describe('mergeOp conflicts', () => {
   });
 
   it('does not report a conflict for a replay or the same value', () => {
-    const a = op({ entity: 'resource', entityId: water.id, field: 'status', kind: 'lww', value: 'ok' }, { deviceId: 'dev-a' });
-    const b = op({ entity: 'resource', entityId: water.id, field: 'status', kind: 'lww', value: 'ok' }, { wall: T + 1, deviceId: 'dev-b' });
+    const a = op(
+      { entity: 'resource', entityId: water.id, field: 'status', kind: 'lww', value: 'ok' },
+      { deviceId: 'dev-a' },
+    );
+    const b = op(
+      { entity: 'resource', entityId: water.id, field: 'status', kind: 'lww', value: 'ok' },
+      { wall: T + 1, deviceId: 'dev-b' },
+    );
     const rec = applyOp(undefined, a);
     expect(mergeOp(rec, a)).toMatchObject({ changed: false, conflicts: [] });
     expect(mergeOp(rec, b).conflicts).toEqual([]);

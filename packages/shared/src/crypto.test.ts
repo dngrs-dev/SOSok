@@ -65,7 +65,12 @@ describe('op signatures', () => {
 
   it('do not depend on key order', () => {
     const signed = signOp(op(), keys);
-    const reordered = JSON.parse(JSON.stringify({ ...signed, value: { incidentId: 'inc-1', priority: 2, title: 'Bring water' } }));
+    const reordered = JSON.parse(
+      JSON.stringify({
+        ...signed,
+        value: { incidentId: 'inc-1', priority: 2, title: 'Bring water' },
+      }),
+    );
     expect(verifyOp(reordered, keys.publicKey)).toBe(true);
   });
 
@@ -81,7 +86,10 @@ describe('op signatures', () => {
 describe('broadcast signatures', () => {
   it('verify with the HQ key and reject forged packets', () => {
     const hq = generateDeviceKeys();
-    const b = signBroadcast({ id: 'b1', seq: 1, kind: 'alert', payload: { text: 'Woda wróciła' } }, hq);
+    const b = signBroadcast(
+      { id: 'b1', seq: 1, kind: 'alert', payload: { text: 'Woda wróciła' } },
+      hq,
+    );
     expect(verifyBroadcast(b, hq.publicKey)).toBe(true);
     expect(verifyBroadcast({ ...b, payload: { text: 'fake' } }, hq.publicKey)).toBe(false);
     expect(verifyBroadcast(b, keys.publicKey)).toBe(false);

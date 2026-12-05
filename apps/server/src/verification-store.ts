@@ -93,14 +93,20 @@ export function createVerificationStore(
   }
 
   function incidents(): Incident[] {
-    return store.listRecords('incident').map((r) => projectIncident(r)).filter(defined);
+    return store
+      .listRecords('incident')
+      .map((r) => projectIncident(r))
+      .filter(defined);
   }
 
   return {
     read() {
       const reports = store.listRecords('report').map(projectReport).filter(defined);
       const previousIncidents = incidents();
-      const tasks: Task[] = store.listRecords('task').map((r) => projectTask(r)).filter(defined);
+      const tasks: Task[] = store
+        .listRecords('task')
+        .map((r) => projectTask(r))
+        .filter(defined);
 
       const reviews = new Map<string, IncidentReview>();
       for (const incident of previousIncidents) {
@@ -156,7 +162,8 @@ export function createVerificationStore(
             (changed as Record<string, unknown>)[field] = incident[field];
           }
         }
-        if (Object.keys(changed).length > 0) ops.push(putOp(ctx, 'incident', incident.id, changed, 2));
+        if (Object.keys(changed).length > 0)
+          ops.push(putOp(ctx, 'incident', incident.id, changed, 2));
       }
       // Incidents that disappeared from the result are left as they are: ops
       // cannot delete, and the worker keeps ids stable across runs.

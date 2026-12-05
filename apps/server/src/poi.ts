@@ -32,7 +32,10 @@ export function parsePoi(collection: { features?: PoiFeature[] }): Resource[] {
       status: 'unknown',
       statusConfirmedAt: 0,
       confirmations: [],
-      source: typeof p.source === 'string' && SOURCES.has(p.source) ? (p.source as Resource['source']) : 'osm',
+      source:
+        typeof p.source === 'string' && SOURCES.has(p.source)
+          ? (p.source as Resource['source'])
+          : 'osm',
     });
   }
   return out;

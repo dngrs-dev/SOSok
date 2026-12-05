@@ -27,7 +27,9 @@ describe('explainConflict', () => {
   });
 
   it('explains a tie broken by deviceId', () => {
-    expect(explainConflict(conflict('lww', h(T, 'dev-b'), h(T, 'dev-a'))).reason).toBe('tie_higher_device');
+    expect(explainConflict(conflict('lww', h(T, 'dev-b'), h(T, 'dev-a'))).reason).toBe(
+      'tie_higher_device',
+    );
   });
 
   it('treats a higher counter at the same ms as newer', () => {
