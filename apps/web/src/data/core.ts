@@ -129,7 +129,9 @@ export class DataCore {
 
   /** This device's id inside a live query (tracked, so it updates once init stored it). */
   async liveDeviceId(): Promise<string | undefined> {
-    if (this.identity) return this.identity.deviceId;
+    // Always read through Dexie: awaiting a plain (non-Dexie) promise inside a
+    // live query drops its dependency tracking, so later reads in the same
+    // querier would stop triggering re-renders.
     const row = await this.db.meta.get('identity');
     return (row?.value as Identity | undefined)?.deviceId;
   }
