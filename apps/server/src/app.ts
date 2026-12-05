@@ -106,6 +106,14 @@ function checkSignatures(store: OpStore, ops: Op[]) {
   return { valid, rejected };
 }
 
+/** Client-side route of the PWA: not the API and not a file (no extension). */
+export function isAppRoute(url: string): boolean {
+  const path = url.split(/[?#]/, 1)[0] ?? '/';
+  if (path === '/api' || path.startsWith('/api/')) return false;
+  const last = path.slice(path.lastIndexOf('/') + 1);
+  return !last.includes('.');
+}
+
 export async function buildApp(options: AppOptions = {}): Promise<FastifyInstance> {
   const app = Fastify({
     logger: options.logger ?? false,
@@ -206,10 +214,14 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
   app.decorate('verification', createVerificationStore(app, resourceBases));
 
   if (staticDir && existsSync(staticDir)) {
-    await app.register(fastifyStatic, { root: staticDir, wildcard: false });
+    // Files are looked up per request (not only those present at start), so
+    // rebuilding the PWA while the server runs serves the new bundle.
+    await app.register(fastifyStatic, { root: staticDir });
     // SPA fallback: client-side routes (/sztab, /wolontariusz) get index.html.
+    // A missing file (an old hashed bundle after a redeploy) gets a real 404:
+    // HTML in place of a script would leave the page blank.
     app.setNotFoundHandler((request, reply) => {
-      if (request.method === 'GET' && !request.url.startsWith('/api/')) {
+      if (request.method === 'GET' && isAppRoute(request.url)) {
         return reply.sendFile('index.html');
       }
       return reply.code(404).send({ error: 'not found' });
