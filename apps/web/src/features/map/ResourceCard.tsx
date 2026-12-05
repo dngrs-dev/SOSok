@@ -1,7 +1,7 @@
 import { Clock, TriangleAlert, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { changeOccupancy, updateResourceStatus, type Resource, type ResourceStatus } from '@/api';
+import { changeOccupancy, reportResourceStatus, type Resource, type ResourceStatus } from '@/api';
 import { Button } from '@/ui/Button';
 import { RESOURCE_ICONS, STATUS_ICONS } from '@/ui/icons';
 import { Sheet } from '@/ui/Sheet';
@@ -45,7 +45,7 @@ export function ResourceCard({
   async function report(status: ResourceStatus) {
     setBusy(true);
     try {
-      await updateResourceStatus(resource.id, status, { onSite });
+      await reportResourceStatus(resource, status, { onSite });
       toast('resource.thanks');
     } finally {
       setBusy(false);

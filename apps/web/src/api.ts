@@ -2,9 +2,8 @@
  * The single entry point the UI uses for data.
  *
  * Backed by the real local-first engine (`src/data/`, M2): IndexedDB as the
- * source of truth, outbox + HTTP sync with HQ, QR/SMS channels on top. The
- * shapes match the mocks the screens were built with (`src/mocks/`), so no
- * screen had to change.
+ * source of truth, outbox + HTTP sync with HQ, QR/SMS channels on top.
+ * `data/compat.ts` adapts the engine to the shapes the screens use.
  */
 import { useMemo, useSyncExternalStore } from 'react';
 import { loadPoiResources } from '@/features/map/poi';
@@ -114,15 +113,45 @@ export function useResources(): Resource[] | null {
 }
 
 /**
- * "Działa / Kolejka / Pusto". `onSite` (a volunteer standing at the point) is
- * accepted for the UI; every confirmation is stored the same way.
+ * Status confirmation without a report. `onSite` (a volunteer standing at the
+ * point) is stored as a stronger confirmation (`volunteer:<deviceId>`).
  */
 export async function updateResourceStatus(
   resourceId: string,
   status: ResourceStatus,
-  _opts: { onSite?: boolean } = {},
+  opts: { onSite?: boolean } = {},
 ): Promise<void> {
-  await updateResourceStatusCore(resourceId, status);
+  await updateResourceStatusCore(resourceId, status, opts);
+}
+
+/** Statuses that are a problem for HQ, so they also become a report. */
+const PROBLEM_STATUSES = new Set<ResourceStatus>(['empty', 'closed']);
+
+/**
+ * "Działa / Kolejka / Pusto" on a resource card (PLAN.md F2, demo step 2).
+ * "Empty"/"closed" is a problem: it is sent as a `resource_status` report, so
+ * it shows in "My reports" and reaches HQ verification; the report also sets
+ * the resource status. "Works"/"queue" only confirm the status.
+ * Returns the report when one was created.
+ */
+export async function reportResourceStatus(
+  resource: Pick<Resource, 'id' | 'lat' | 'lon'>,
+  status: ResourceStatus,
+  opts: { onSite?: boolean } = {},
+): Promise<Report | null> {
+  if (!PROBLEM_STATUSES.has(status)) {
+    await updateResourceStatus(resource.id, status, opts);
+    return null;
+  }
+  return submitReportCore({
+    category: 'resource_status',
+    severity: 1,
+    lat: resource.lat,
+    lon: resource.lon,
+    resourceId: resource.id,
+    resourceStatus: status,
+    onSite: opts.onSite,
+  });
 }
 
 /**
