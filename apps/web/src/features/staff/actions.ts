@@ -30,10 +30,6 @@ export class StaffAuthError extends Error {
 }
 
 /**
- * Ask HQ to sign and publish an announcement. Phones verify the signature
- * with the pinned HQ key before showing it.
- */
-/**
  * "Eter" (PLAN.md F5, P2): plays the newest announcement as a signed sound
  * packet through this computer's speakers (or a radio plugged into it).
  */
@@ -51,6 +47,10 @@ export async function playLatestBroadcast(fetchImpl: typeof fetch = fetch): Prom
   return true;
 }
 
+/**
+ * Ask HQ to sign and publish an announcement. Phones verify the signature
+ * with the pinned HQ key before showing it.
+ */
 export async function publishStaffBroadcast(
   kind: Broadcast['kind'],
   message: string,

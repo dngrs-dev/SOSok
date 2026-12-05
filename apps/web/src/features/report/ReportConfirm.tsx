@@ -5,8 +5,6 @@ import { Navigate, useNavigate, useParams } from 'react-router';
 import { submitReport } from '@/api';
 import { MapView } from '@/features/map/MapView';
 import { distanceMeters, type LatLon } from '@/features/map/nearest';
-
-const round4 = (n: number) => Math.round(n * 1e4) / 1e4;
 import { Button } from '@/ui/Button';
 import { locate, useGeo } from '@/ui/geolocation';
 import { CATEGORY_ICONS } from '@/ui/icons';
@@ -15,6 +13,9 @@ import { useSettings } from '@/ui/settings';
 import { toast } from '@/ui/toast';
 import { defaultSeverity, isGridCategory, isNeedCategory, MAX_TEXT } from './categories';
 import { makeThumbnail } from './photo';
+
+/** Rounds a coordinate to 4 decimals (about 10 m). */
+const round4 = (n: number) => Math.round(n * 1e4) / 1e4;
 
 /** Step 2 of the report: confirm location (tap the map to adjust) and send. */
 export function ReportConfirm({ basePath = '' }: { basePath?: string }) {
