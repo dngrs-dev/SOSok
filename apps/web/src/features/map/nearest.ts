@@ -1,6 +1,6 @@
 import bearing from '@turf/bearing';
 import distance from '@turf/distance';
-import type { Resource, ResourceType } from '@/mocks/types';
+import type { Resource, ResourceType } from '@sosok/shared';
 
 export interface LatLon {
   lat: number;
