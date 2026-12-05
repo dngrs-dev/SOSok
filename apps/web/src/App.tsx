@@ -10,16 +10,20 @@ import { SettingsScreen } from '@/features/settings/SettingsScreen';
 import { StaffScreen } from '@/features/staff/StaffScreen';
 import { VolunteerScreen } from '@/features/volunteer/VolunteerScreen';
 import { ErrorScreen } from '@/ui/ErrorBoundary';
-import { ResidentLayout, VolunteerLayout } from '@/ui/Layouts';
+import { ResidentLayout, VolunteerLayout, type ScreenHandle } from '@/ui/Layouts';
 
 function RouteError() {
   console.error(useRouteError());
   return <ErrorScreen />;
 }
 
+const screen = (title: string, back = false): { handle: ScreenHandle } => ({
+  handle: { title, back },
+});
+
 /**
  * Routes (PLAN.md §3): `/` resident, `/wolontariusz` volunteer, `/sztab` staff.
- * `/kanaly/*`: SMS and QR channels.
+ * `/kanaly/*`: SMS and QR channels (also under the volunteer layout).
  */
 const router = createBrowserRouter([
   {
@@ -27,14 +31,18 @@ const router = createBrowserRouter([
     element: <ResidentLayout />,
     errorElement: <RouteError />,
     children: [
-      { index: true, element: <MapScreen /> },
-      { path: 'zglos', element: <ReportScreen /> },
-      { path: 'zglos/:category', element: <ReportConfirm /> },
-      { path: 'moje', element: <MyReportsScreen /> },
-      { path: 'ustawienia', element: <SettingsScreen /> },
-      { path: 'konflikty', element: <ConflictsScreen /> },
-      { path: 'kanaly/sms/:reportId', element: <SmsScreen /> },
-      { path: 'kanaly/qr', element: <QrScreen /> },
+      { index: true, element: <MapScreen />, ...screen('screen.map') },
+      { path: 'zglos', element: <ReportScreen />, ...screen('screen.report') },
+      {
+        path: 'zglos/:category',
+        element: <ReportConfirm />,
+        ...screen('screen.reportConfirm', true),
+      },
+      { path: 'moje', element: <MyReportsScreen />, ...screen('screen.myReports') },
+      { path: 'ustawienia', element: <SettingsScreen />, ...screen('screen.settings') },
+      { path: 'konflikty', element: <ConflictsScreen />, ...screen('screen.conflicts', true) },
+      { path: 'kanaly/sms/:reportId', element: <SmsScreen />, ...screen('screen.sms', true) },
+      { path: 'kanaly/qr', element: <QrScreen />, ...screen('screen.qr', true) },
     ],
   },
   {
@@ -42,10 +50,11 @@ const router = createBrowserRouter([
     element: <VolunteerLayout />,
     errorElement: <RouteError />,
     children: [
-      { index: true, element: <VolunteerScreen /> },
-      { path: 'mapa', element: <MapScreen onSite /> },
-      { path: 'ustawienia', element: <SettingsScreen volunteer /> },
-      { path: 'konflikty', element: <ConflictsScreen /> },
+      { index: true, element: <VolunteerScreen />, ...screen('screen.tasks') },
+      { path: 'mapa', element: <MapScreen onSite />, ...screen('screen.map') },
+      { path: 'ustawienia', element: <SettingsScreen volunteer />, ...screen('screen.settings') },
+      { path: 'konflikty', element: <ConflictsScreen />, ...screen('screen.conflicts', true) },
+      { path: 'kanaly/qr', element: <QrScreen />, ...screen('screen.qr', true) },
     ],
   },
   { path: '/sztab/*', element: <StaffScreen />, errorElement: <RouteError /> },
