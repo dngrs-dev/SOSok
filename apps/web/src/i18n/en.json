@@ -383,5 +383,18 @@
     "info": "HQ announcement",
     "verified": "Signed by HQ",
     "dismiss": "Close announcement"
+  },
+  "channels": {
+    "sendQr": "Show QR",
+    "receiveQr": "Scan QR",
+    "stop": "Stop",
+    "sendBack": "Send QR in return",
+    "received": "Changes received: {{count}}",
+    "progress": "QR frames: {{count}} of {{total}}",
+    "qrError": "QR transfer failed. Try again.",
+    "cameraError": "The camera could not start. Check camera access and try again.",
+    "sendSms": "Open SMS with report",
+    "smsSize": "Report size: {{count}} bytes",
+    "smsError": "This report could not be prepared for SMS. Check the recipient, report details and message length."
   }
 }

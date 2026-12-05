@@ -7,6 +7,8 @@ Residents see the nearest working water points, generators, pharmacies and shelt
 UI languages: Polish (default) and English.
 
 - Development plan, modules and task split: [PLAN.md](PLAN.md)
+- Architecture (op-log, merge rules, SOS1 format, QR transport, scoring): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Demo and recording script: [docs/DEMO.md](docs/DEMO.md)
 - Rules for AI agents: [AGENTS.md](AGENTS.md)
 
 ## Technologies
@@ -40,6 +42,11 @@ The planned stack is described in [PLAN.md §3](PLAN.md#3-tech-stack). This sect
 | [SQLite](https://sqlite.org/) via [better-sqlite3](https://github.com/WiseLibs/better-sqlite3)                                                                                           | `apps/server`                                | append-only op-log and materialised entities in one file                           |
 | [tsx](https://tsx.is/)                                                                                                                                                                   | `apps/server`, `scripts`                     | runs TypeScript without a build step                                               |
 | [ESLint](https://eslint.org/) (typescript-eslint, react-hooks), [Prettier](https://prettier.io/), [commitlint](https://commitlint.js.org/) + [husky](https://typicode.github.io/husky/)  | repo                                         | code quality, Conventional Commits hook                                            |
+| [qrcode](https://github.com/soldair/node-qrcode), [qr-scanner](https://github.com/nimiq/qr-scanner)                                                                                      | `apps/web/src/channels`                      | animated QR rendering and camera scanning (phone-to-phone sync)                    |
+| Compression Streams API, Web Crypto API                                                                                                                                                  | `apps/web/src/channels`                      | deflate and checksum of QR packets                                                 |
+| SOS1 compact report format (own implementation)                                                                                                                                          | `packages/shared`                            | a report in one SMS (~22 bytes without text)                                       |
+| Node.js crypto (HMAC-SHA256)                                                                                                                                                             | `apps/server`                                | signed SMS webhook, deterministic SMS report ids                                   |
+| [SMS Gateway for Android](https://sms-gate.app/)                                                                                                                                         | deployment                                   | forwards incoming SMS to HQ                                                        |
 | [Docker](https://www.docker.com/), [Fly.io](https://fly.io/), [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/)                        | deployment                                   | HTTPS hosting of server + PWA (see [apps/server/README.md](apps/server/README.md)) |
 
 ## Development
