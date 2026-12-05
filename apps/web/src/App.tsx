@@ -1,7 +1,8 @@
 import { createBrowserRouter, Navigate, RouterProvider, useRouteError } from 'react-router';
+import { QrScreen } from '@/channels/QrScreen';
+import { SmsScreen } from '@/channels/SmsScreen';
 import { ConflictsScreen } from '@/features/conflicts/ConflictsScreen';
 import { MapScreen } from '@/features/map/MapScreen';
-import { ChannelPlaceholder } from '@/features/report/ChannelPlaceholder';
 import { MyReportsScreen } from '@/features/report/MyReportsScreen';
 import { ReportConfirm } from '@/features/report/ReportConfirm';
 import { ReportScreen } from '@/features/report/ReportScreen';
@@ -18,7 +19,7 @@ function RouteError() {
 
 /**
  * Routes (PLAN.md §3): `/` resident, `/wolontariusz` volunteer, `/sztab` staff.
- * M4 replaces the `/kanaly/*` placeholders with the real channel screens.
+ * `/kanaly/*`: SMS and QR channels.
  */
 const router = createBrowserRouter([
   {
@@ -32,8 +33,8 @@ const router = createBrowserRouter([
       { path: 'moje', element: <MyReportsScreen /> },
       { path: 'ustawienia', element: <SettingsScreen /> },
       { path: 'konflikty', element: <ConflictsScreen /> },
-      { path: 'kanaly/sms/:reportId', element: <ChannelPlaceholder channel="sms" /> },
-      { path: 'kanaly/qr', element: <ChannelPlaceholder channel="qr" /> },
+      { path: 'kanaly/sms/:reportId', element: <SmsScreen /> },
+      { path: 'kanaly/qr', element: <QrScreen /> },
     ],
   },
   {
