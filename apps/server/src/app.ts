@@ -10,6 +10,8 @@ import cors from '@fastify/cors';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import {
+  broadcastRequestSchema,
+  type BroadcastsResponse,
   deviceIdFromPublicKey,
   type HealthResponse,
   type Op,
@@ -20,6 +22,7 @@ import {
   type SyncResponse,
   verifyOp,
 } from '@sosok/shared';
+import { Hq } from './hq.js';
 import { OpStore } from './store.js';
 
 export const SERVER_VERSION = '0.1.0';
@@ -35,11 +38,25 @@ export interface AppOptions {
   /** Ops per sync response page. */
   pageSize?: number;
   logger?: FastifyServerOptions['logger'];
+  /** Base64 32-byte seed of the HQ signing key (env `HQ_SEED`). */
+  hqSeed?: string;
+  /**
+   * Token staff must send in `x-staff-token` to create broadcasts (env
+   * `STAFF_TOKEN`). Without it, staff endpoints are open (local demo only).
+   */
+  staffToken?: string;
+}
+
+/** `GET /api/hq` response: the key phones pin to verify broadcasts. */
+export interface HqInfo {
+  deviceId: string;
+  publicKey: string;
 }
 
 declare module 'fastify' {
   interface FastifyInstance {
     store: OpStore;
+    hq: Hq;
   }
 }
 
@@ -69,6 +86,7 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
   const app = Fastify({ logger: options.logger ?? false, bodyLimit: BODY_LIMIT });
   const store = new OpStore(options.dbPath ?? ':memory:');
   app.decorate('store', store);
+  app.decorate('hq', new Hq(store, options.hqSeed));
   app.addHook('onClose', async () => store.close());
 
   // No cookies or auth headers are used, so any origin may call the API
@@ -118,6 +136,27 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
       rejected,
     };
     return response;
+  });
+
+  app.get('/api/hq', async (): Promise<HqInfo> => {
+    return { deviceId: app.hq.deviceId, publicKey: app.hq.publicKey };
+  });
+
+  app.get<{ Querystring: { since?: string } }>('/api/broadcasts', async (request) => {
+    const since = Math.max(0, Number(request.query.since ?? 0) || 0);
+    const response: BroadcastsResponse = { broadcasts: store.broadcastsSince(since) };
+    return response;
+  });
+
+  app.post('/api/broadcast', async (request, reply) => {
+    if (options.staffToken && request.headers['x-staff-token'] !== options.staffToken) {
+      return reply.code(401).send({ error: 'staff token required' });
+    }
+    const parsed = broadcastRequestSchema.safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: 'invalid broadcast' });
+    const broadcast = app.hq.broadcast(parsed.data.kind, parsed.data.payload);
+    request.log.info({ seq: broadcast.seq, kind: broadcast.kind }, 'broadcast created');
+    return reply.code(201).send(broadcast);
   });
 
   const staticDir = options.staticDir && resolve(options.staticDir);

@@ -2,7 +2,8 @@
  * Server entry point.
  *
  * Env: PORT (default 8787), HOST (default 0.0.0.0), DB_PATH (default
- * ./data/sosok.sqlite), STATIC_DIR (default ../web/dist).
+ * ./data/sosok.sqlite), STATIC_DIR (default ../web/dist), HQ_SEED (base64
+ * 32-byte seed of the HQ signing key), STAFF_TOKEN (protects staff endpoints).
  */
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -17,7 +18,13 @@ const staticDir = resolve(process.env.STATIC_DIR ?? resolve(here, '../../web/dis
 
 mkdirSync(dirname(dbPath), { recursive: true });
 
-const app = await buildApp({ dbPath, staticDir, logger: { level: process.env.LOG_LEVEL ?? 'info' } });
+const app = await buildApp({
+  dbPath,
+  staticDir,
+  hqSeed: process.env.HQ_SEED || undefined,
+  staffToken: process.env.STAFF_TOKEN || undefined,
+  logger: { level: process.env.LOG_LEVEL ?? 'info' },
+});
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {
