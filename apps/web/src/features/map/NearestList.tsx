@@ -1,104 +1,99 @@
-import { ArrowUp, LocateFixed, Loader } from 'lucide-react';
+import { ArrowUp, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { GeoStatus } from '@/ui/geolocation';
 import { RESOURCE_ICONS } from '@/ui/icons';
 import { StatusBadge } from '@/ui/StatusBadge';
 import { statusConfidence } from './ageing';
 import { resourceName } from './labels';
 import { compassPoint, formatDistance, type NearestResult } from './nearest';
 
-/** "Nearest" panel (PLAN.md F2): 3 nearest working points, distance and direction. */
+/** One nearest point: icon, name, "850 m north-west", status. */
+export function NearestRow({
+  item,
+  now,
+  onPick,
+}: {
+  item: NearestResult;
+  now: number;
+  onPick: (id: string) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const { resource, distanceM, bearingDeg } = item;
+  const Icon = RESOURCE_ICONS[resource.type];
+  const { uncertain } = statusConfidence(resource, now);
+  return (
+    <button
+      type="button"
+      onClick={() => onPick(resource.id)}
+      className="flex min-h-touch w-full items-center gap-3 py-2 text-left"
+    >
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-2">
+        <Icon aria-hidden size={20} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[15px] font-semibold">
+          {resourceName(resource, t)}
+        </span>
+        <span className="flex items-center gap-1 text-sm text-muted">
+          <ArrowUp
+            aria-hidden
+            size={14}
+            strokeWidth={2.5}
+            className="shrink-0"
+            style={{ transform: `rotate(${Math.round(bearingDeg)}deg)` }}
+          />
+          <span className="truncate">
+            {formatDistance(distanceM, i18n.language)} {t(`direction.${compassPoint(bearingDeg)}`)}
+          </span>
+        </span>
+      </span>
+      <StatusBadge status={resource.status} uncertain={uncertain} compact />
+      <ChevronRight aria-hidden size={18} className="shrink-0 text-muted" />
+    </button>
+  );
+}
+
+/**
+ * The "Nearest" sheet (PLAN.md F2): the closest point first; the expanded
+ * sheet lists the 3 nearest points that are not known to be empty or closed.
+ */
 export function NearestList({
   items,
   now,
-  geoStatus,
   hasFix,
-  onLocate,
+  denied,
   onPick,
-  filterLabel,
+  title,
+  limit,
 }: {
   items: NearestResult[];
   now: number;
-  geoStatus: GeoStatus;
   hasFix: boolean;
-  onLocate: () => void;
+  denied: boolean;
   onPick: (id: string) => void;
-  filterLabel: string;
+  title: string;
+  limit?: number;
 }) {
-  const { t, i18n } = useTranslation();
-  const locating = geoStatus === 'locating';
+  const { t } = useTranslation();
+  const shown = limit ? items.slice(0, limit) : items;
   return (
-    <section
-      aria-labelledby="nearest-title"
-      className="rounded-3xl border-2 border-line bg-surface p-2 shadow-2xl"
-    >
-      <div className="mb-1 flex items-center gap-2 pl-2">
-        <h2 id="nearest-title" className="min-w-0 flex-1 truncate text-xl font-bold">
-          {t('map.nearestTitle', { what: filterLabel })}
-        </h2>
-        <button
-          type="button"
-          onClick={onLocate}
-          disabled={locating}
-          className="flex min-h-12 shrink-0 items-center gap-2 rounded-2xl border-2 border-info px-3 font-bold"
-        >
-          {locating ? (
-            <Loader aria-hidden size={22} className="animate-spin" />
-          ) : (
-            <LocateFixed aria-hidden size={22} />
-          )}
-          <span>{locating ? t('map.locating') : t('map.locate')}</span>
-        </button>
-      </div>
+    <div>
+      <h2 className="text-[17px] font-semibold">{title}</h2>
       {!hasFix && (
-        <p className="mb-1 px-2 text-base text-muted">
-          {geoStatus === 'denied' ? t('map.locationDenied') : t('map.fromCityCenter')}
+        <p className="text-sm text-muted">
+          {denied ? t('map.locationDenied') : t('map.fromCityCenter')}
         </p>
       )}
-      {items.length === 0 ? (
-        <p className="p-2 text-lg">{t('map.nothingNearby')}</p>
+      {shown.length === 0 ? (
+        <p className="py-3 text-[15px] text-muted">{t('map.nothingNearby')}</p>
       ) : (
-        <ol className="flex flex-col gap-1">
-          {items.map(({ resource, distanceM, bearingDeg }) => {
-            const Icon = RESOURCE_ICONS[resource.type];
-            const { uncertain } = statusConfidence(resource, now);
-            return (
-              <li key={resource.id}>
-                <button
-                  type="button"
-                  onClick={() => onPick(resource.id)}
-                  className="flex min-h-touch w-full items-center gap-2 rounded-2xl bg-surface-2 px-2 py-1.5 text-left"
-                >
-                  <Icon aria-hidden size={26} className="shrink-0" />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2">
-                      <span className="min-w-0 flex-1 truncate font-bold">
-                        {resourceName(resource, t)}
-                      </span>
-                      <span className="shrink-0">
-                        <StatusBadge status={resource.status} uncertain={uncertain} compact />
-                      </span>
-                    </span>
-                    <span className="flex items-center gap-1 text-base">
-                      <ArrowUp
-                        aria-hidden
-                        size={18}
-                        strokeWidth={3}
-                        className="shrink-0"
-                        style={{ transform: `rotate(${Math.round(bearingDeg)}deg)` }}
-                      />
-                      <span className="truncate">
-                        <strong>{formatDistance(distanceM, i18n.language)}</strong>{' '}
-                        {t(`direction.${compassPoint(bearingDeg)}`)}
-                      </span>
-                    </span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
+        <ol className="divide-y divide-line">
+          {shown.map((item) => (
+            <li key={item.resource.id}>
+              <NearestRow item={item} now={now} onPick={onPick} />
+            </li>
+          ))}
         </ol>
       )}
-    </section>
+    </div>
   );
 }

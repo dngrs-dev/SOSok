@@ -1,9 +1,10 @@
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { LocateFixed, Loader } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useResources } from '@/api';
 import { hasLocationPermission, locate, useGeo, WARSAW_CENTER } from '@/ui/geolocation';
 import { useSettings } from '@/ui/settings';
+import { SnapSheet } from '@/ui/Sheet';
 import { useNow } from '@/ui/time';
 import { useHeight } from '@/ui/useHeight';
 import { FilterBar } from './FilterBar';
@@ -15,7 +16,7 @@ import { ResourceCard } from './ResourceCard';
 
 /**
  * Resident map (PLAN.md F2): water is selected by default and the view fits
- * "me + 3 nearest working points", so water is found within seconds.
+ * "me + nearest working points", so water is found within seconds.
  */
 export function MapScreen({ onSite = false }: { onSite?: boolean }) {
   const { t } = useTranslation();
@@ -27,7 +28,7 @@ export function MapScreen({ onSite = false }: { onSite?: boolean }) {
   const [filter, setFilter] = useState<FilterKey>('water');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [focus, setFocus] = useState<MapFocus | null>(null);
-  const [collapsed, setCollapsed] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [topRef, topHeight] = useHeight<HTMLDivElement>();
   const [bottomRef, bottomHeight] = useHeight<HTMLDivElement>();
 
@@ -54,10 +55,11 @@ export function MapScreen({ onSite = false }: { onSite?: boolean }) {
 
   // Refit only when the filter, the position fix or the data set changes,
   // not when someone updates a status.
-  const fitKey = `${filter}|${position?.at ?? 'none'}|${resources ? 'ready' : 'loading'}`;
+  const ready = resources !== null && resources.length > 0;
+  const fitKey = `${filter}|${position?.at ?? 'none'}|${ready ? 'ready' : 'loading'}`;
   const fit = useMemo(
     () =>
-      resources
+      ready
         ? {
             key: fitKey,
             points: [...(position ? [position] : []), ...nearest.map((n) => n.resource)],
@@ -70,6 +72,7 @@ export function MapScreen({ onSite = false }: { onSite?: boolean }) {
   function pick(id: string) {
     const r = resources?.find((x) => x.id === id);
     setSelectedId(id);
+    setExpanded(false);
     if (r) setFocus({ lat: r.lat, lon: r.lon, zoom: 16, key: Date.now() });
   }
 
@@ -77,6 +80,9 @@ export function MapScreen({ onSite = false }: { onSite?: boolean }) {
     const loc = await locate();
     if (loc) setFocus({ lat: loc.lat, lon: loc.lon, zoom: 15, key: Date.now() });
   }
+
+  const title = t('map.nearestTitle', { what: t(`filter.${filter}Nearest`) });
+  const denied = geoStatus === 'denied';
 
   return (
     <div className="absolute inset-0 overflow-hidden">
@@ -90,7 +96,7 @@ export function MapScreen({ onSite = false }: { onSite?: boolean }) {
         insets={{ top: topHeight, bottom: bottomHeight }}
         ariaLabel={t('map.ariaLabel')}
       />
-      <div ref={topRef} className="pointer-events-none absolute inset-x-0 top-0 p-3">
+      <div ref={topRef} className="pointer-events-none absolute inset-x-0 top-0">
         <div className="pointer-events-auto">
           <FilterBar
             value={filter}
@@ -103,12 +109,25 @@ export function MapScreen({ onSite = false }: { onSite?: boolean }) {
       </div>
 
       {resources === null && (
-        <p className="absolute inset-x-0 top-24 mx-auto w-fit rounded-2xl bg-surface px-4 py-2 font-bold">
+        <p className="absolute inset-x-0 top-16 mx-auto w-fit rounded-full bg-surface px-4 py-2 text-sm shadow">
           {t('common.loading')}
         </p>
       )}
 
       <div ref={bottomRef} className="absolute inset-x-0 bottom-0">
+        <button
+          type="button"
+          onClick={() => void onLocate()}
+          disabled={geoStatus === 'locating'}
+          aria-label={t('map.locate')}
+          className="absolute -top-14 right-3 flex size-11 items-center justify-center rounded-full bg-surface text-accent-fg shadow-lg"
+        >
+          {geoStatus === 'locating' ? (
+            <Loader aria-hidden size={20} className="animate-spin" />
+          ) : (
+            <LocateFixed aria-hidden size={20} />
+          )}
+        </button>
         {selected ? (
           <ResourceCard
             resource={selected}
@@ -118,32 +137,32 @@ export function MapScreen({ onSite = false }: { onSite?: boolean }) {
             onClose={() => setSelectedId(null)}
           />
         ) : (
-          <div className="p-3">
-            <button
-              type="button"
-              onClick={() => setCollapsed((c) => !c)}
-              aria-expanded={!collapsed}
-              className="mx-auto mb-1 flex min-h-11 items-center gap-1 rounded-full border-2 border-line bg-surface px-4 font-bold shadow-lg"
-            >
-              {collapsed ? (
-                <ChevronUp aria-hidden size={20} />
-              ) : (
-                <ChevronDown aria-hidden size={20} />
-              )}
-              {collapsed ? t('map.showList') : t('map.hideList')}
-            </button>
-            {!collapsed && (
+          <SnapSheet
+            label={title}
+            expanded={expanded}
+            onExpandedChange={setExpanded}
+            className="!static"
+            peek={
               <NearestList
                 items={nearest}
                 now={now}
-                geoStatus={geoStatus}
                 hasFix={!!position}
-                onLocate={() => void onLocate()}
+                denied={denied}
                 onPick={pick}
-                filterLabel={t(`filter.${filter}Nearest`)}
+                title={title}
+                limit={1}
               />
-            )}
-          </div>
+            }
+          >
+            <NearestList
+              items={nearest}
+              now={now}
+              hasFix={!!position}
+              denied={denied}
+              onPick={pick}
+              title={title}
+            />
+          </SnapSheet>
         )}
       </div>
     </div>

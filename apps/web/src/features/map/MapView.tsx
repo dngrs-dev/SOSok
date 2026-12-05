@@ -1,5 +1,6 @@
 import {
   addProtocol,
+  AttributionControl,
   Map as MlMap,
   Marker,
   setWorkerUrl,
@@ -8,7 +9,7 @@ import {
 } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Protocol } from 'pmtiles';
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FeatureCollection } from 'geojson';
 import type { Resource } from '@/api';
@@ -118,12 +119,15 @@ export function MapView({
       maxZoom: 18,
       maxBounds: WARSAW_BOUNDS,
       fadeDuration: saver ? 0 : 300,
-      attributionControl: { compact: true },
+      // Attribution sits at the top right, below any overlay (see insets),
+      // so bottom sheets never cover it.
+      attributionControl: false,
       dragRotate: false,
       pitchWithRotate: false,
       touchPitch: false,
     });
     map.touchZoomRotate.disableRotation();
+    map.addControl(new AttributionControl({ compact: true }), 'top-right');
     map.setMissingStyleImageResolver((id) => resolveMissingImage(map, id));
     map.on('style.load', () => {
       void addAllIcons(map);
@@ -265,6 +269,7 @@ export function MapView({
       role="region"
       aria-label={ariaLabel}
       className={cn('h-full w-full bg-surface-2', className)}
+      style={{ '--map-top': `${insets?.top ?? 0}px` } as CSSProperties}
     />
   );
 }

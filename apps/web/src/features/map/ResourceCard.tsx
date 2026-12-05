@@ -1,4 +1,4 @@
-import { Clock, TriangleAlert, Users } from 'lucide-react';
+import { BadgeCheck, Clock, TriangleAlert, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { changeOccupancy, reportResourceStatus, type Resource, type ResourceStatus } from '@/api';
@@ -39,14 +39,17 @@ export function ResourceCard({
   const { t, i18n } = useTranslation();
   const [busy, setBusy] = useState(false);
   const Icon = RESOURCE_ICONS[resource.type];
-  const { uncertain } = statusConfidence(resource, now);
+  const { uncertain, onSite: checkedOnSite } = statusConfidence(resource, now);
   const confirmed = resource.status !== 'unknown' && resource.statusConfirmedAt > 0;
 
   async function report(status: ResourceStatus) {
     setBusy(true);
     try {
-      await reportResourceStatus(resource, status, { onSite });
-      toast('resource.thanks');
+      const sent = await reportResourceStatus(resource, status, { onSite });
+      toast(sent ? 'resource.reported' : 'resource.thanks');
+    } catch (err) {
+      console.error(err);
+      toast('common.saveFailed', 'warning');
     } finally {
       setBusy(false);
     }
@@ -56,30 +59,34 @@ export function ResourceCard({
     setBusy(true);
     try {
       await changeOccupancy(resource.id, delta);
+    } catch (err) {
+      console.error(err);
+      toast('common.saveFailed', 'warning');
     } finally {
       setBusy(false);
     }
   }
 
   const countsPeople = onSite && resource.type === 'shelter';
+  const subtitle = [
+    resource.name ? t(`resourceType.${resource.type}`) : null,
+    distanceM !== undefined ? formatDistance(distanceM, i18n.language) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <Sheet
       floating={false}
       onClose={onClose}
       title={
-        <span className="flex items-center gap-2">
-          <Icon aria-hidden size={28} className="shrink-0" />
+        <span className="flex items-center gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-2">
+            <Icon aria-hidden size={20} />
+          </span>
           <span className="min-w-0">
             <span className="block truncate">{resourceName(resource, t)}</span>
-            <span className="block text-base font-normal text-muted">
-              {[
-                resource.name ? t(`resourceType.${resource.type}`) : null,
-                distanceM !== undefined ? formatDistance(distanceM, i18n.language) : null,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </span>
+            {subtitle && <span className="block text-sm font-normal text-muted">{subtitle}</span>}
           </span>
         </span>
       }
@@ -87,9 +94,15 @@ export function ResourceCard({
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={resource.status} uncertain={uncertain} large />
+          {checkedOnSite && confirmed && (
+            <span className="inline-flex items-center gap-1 text-sm text-ok-fg">
+              <BadgeCheck aria-hidden size={16} />
+              {t('resource.onSite')}
+            </span>
+          )}
         </div>
-        <p className="flex items-center gap-2 text-lg">
-          <Clock aria-hidden size={20} className="shrink-0" />
+        <p className="flex items-center gap-2 text-[15px] text-muted">
+          <Clock aria-hidden size={16} className="shrink-0" />
           {confirmed
             ? t('resource.confirmed', {
                 ago: formatAgo(resource.statusConfirmedAt, now, i18n.language),
@@ -98,14 +111,14 @@ export function ResourceCard({
             : t('resource.neverConfirmed')}
         </p>
         {confirmed && uncertain && (
-          <p className="flex items-center gap-2 rounded-2xl border-2 border-queue p-2 text-lg font-bold">
-            <TriangleAlert aria-hidden size={22} className="shrink-0" />
+          <p className="flex items-center gap-2 rounded-xl bg-surface-2 p-3 text-[15px]">
+            <TriangleAlert aria-hidden size={18} className="shrink-0 text-warn-fg" />
             {t('resource.outdated')}
           </p>
         )}
         {(resource.occupancy !== undefined || countsPeople) && (
-          <p className="flex items-center gap-2 text-lg">
-            <Users aria-hidden size={20} />
+          <p className="flex items-center gap-2 text-[15px]">
+            <Users aria-hidden size={16} />
             {resource.capacity
               ? t('resource.occupancyOf', { n: resource.occupancy ?? 0, max: resource.capacity })
               : t('resource.occupancy', { n: resource.occupancy ?? 0 })}
@@ -125,14 +138,14 @@ export function ResourceCard({
                 aria-label={t('resource.changeOccupancy', {
                   n: delta > 0 ? `+${delta}` : `${delta}`,
                 })}
-                className="text-2xl"
+                className="text-lg"
               >
                 {delta > 0 ? `+${delta}` : `−${-delta}`}
               </Button>
             ))}
           </div>
         )}
-        <h3 className="mt-1 text-lg font-bold">
+        <h3 className="mt-1 text-[15px] font-semibold">
           {onSite ? t('resource.askOnSite') : t('resource.ask')}
         </h3>
         <div className="grid grid-cols-3 gap-2">
@@ -144,9 +157,9 @@ export function ResourceCard({
                 variant={variant}
                 disabled={busy}
                 onClick={() => void report(status)}
-                className="flex-col !gap-1 px-1"
+                className="min-h-16 flex-col !gap-1 px-1 text-sm"
               >
-                <ActionIcon aria-hidden size={26} strokeWidth={2.5} />
+                <ActionIcon aria-hidden size={22} strokeWidth={2.4} />
                 {t(`resource.action.${status}`)}
               </Button>
             );
