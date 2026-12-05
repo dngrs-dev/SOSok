@@ -163,7 +163,8 @@
     "completed": "Completed — thank you!",
     "doneCount": "Completed tasks ({{count}})",
     "takenToast": "The task is yours.",
-    "doneToast": "Task marked as done."
+    "doneToast": "Task marked as done.",
+    "myId": "Your ID: {{id}}. HQ sees it when assigning tasks."
   },
   "taskState": {
     "open": "Open",
@@ -222,8 +223,84 @@
     }
   },
   "staff": {
-    "title": "Crisis HQ",
-    "soon": "The HQ dashboard is being prepared."
+    "title": "Crisis headquarters",
+    "replay": "Replay scenario",
+    "activeIncidents": "Active incidents",
+    "workingWater": "Working water points (checked)",
+    "shelterOccupancy": "People in shelters",
+    "activeSos": "Active SOS",
+    "queue": "Incident queue",
+    "emptyQueue": "No incidents to review",
+    "unselected": "Select an incident to review its reports",
+    "details": "Incident details",
+    "incidentMap": "Incident and resource map",
+    "heatmap": "Report heatmap",
+    "mapUnavailable": "The map is unavailable. Use the incident queue.",
+    "credibility": "Credibility",
+    "reports": "Reports",
+    "firstSeen": "First report",
+    "lastSeen": "Last report",
+    "photo": "Photo attached",
+    "confirm": "Confirm",
+    "falseAlarm": "False alarm",
+    "resolve": "Resolve",
+    "assign": "Assign volunteer",
+    "assignee": "Volunteer",
+    "taskTitle": "Task title",
+    "tasks": "Assigned tasks",
+    "status": {
+      "unverified": "Unverified",
+      "probable": "Probable",
+      "confirmed": "Confirmed",
+      "false_alarm": "False alarm",
+      "resolved": "Resolved"
+    },
+    "taskState": {
+      "open": "Open",
+      "taken": "Taken",
+      "done": "Done",
+      "cancelled": "Cancelled"
+    },
+    "category": {
+      "sos_medical": "Medical SOS",
+      "sos_trapped": "Trapped person SOS",
+      "fire": "Fire",
+      "flood": "Flood",
+      "blocked_road": "Blocked road",
+      "no_water": "No water",
+      "no_power": "Power outage",
+      "building_damage": "Building damage",
+      "resource_status": "Resource status",
+      "other": "Other report"
+    },
+    "score": {
+      "title": "Score breakdown",
+      "devices": "Distinct reporting devices",
+      "reputation": "Device history",
+      "proximity": "Distance of witnesses",
+      "photo": "Photo evidence",
+      "votes": "Outdated or false votes",
+      "spam": "Excessive reporting",
+      "timeMultiplier": "Weight after time decay",
+      "review": "Staff decision",
+      "volunteer": "Volunteer confirmation"
+    },
+    "broadcast": {
+      "title": "Publish announcement",
+      "kind": "Announcement type",
+      "text": "Message",
+      "send": "Publish",
+      "alert": "Alert",
+      "resource_update": "Resource update",
+      "info": "Information",
+      "token": "Staff token (if set on the server)"
+    },
+    "saved": "Saved",
+    "error": "Action failed. Try again.",
+    "anyVolunteer": "Any volunteer",
+    "volunteer": "Volunteer",
+    "unauthorized": "Staff token required. Enter it in the announcement form.",
+    "localMode": "No server result: incidents computed on this computer."
   },
   "error": {
     "title": "Something went wrong",
@@ -299,5 +376,12 @@
         "desc": "A confirmation or false alarm from a human overrides the automatic score."
       }
     }
+  },
+  "broadcast": {
+    "alert": "HQ alert",
+    "resource_update": "Resource update",
+    "info": "HQ announcement",
+    "verified": "Signed by HQ",
+    "dismiss": "Close announcement"
   }
 }

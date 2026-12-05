@@ -24,7 +24,7 @@ The planned stack is described in [PLAN.md §3](PLAN.md#3-tech-stack). This sect
 | [Lucide](https://lucide.dev/) (`lucide-react`, `lucide`)                                                                                                                                 | `apps/web`                                   | UI and map icons                                                                   |
 | [vite-plugin-pwa](https://vite-pwa-org.netlify.app/) (injectManifest), [Workbox](https://developer.chrome.com/docs/workbox)                                                              | `apps/web`                                   | service worker, precache of app, basemap and POIs (airplane mode)                  |
 | [MapLibre GL JS 6](https://maplibre.org/), [PMTiles](https://protomaps.com/docs/pmtiles), [@protomaps/basemaps](https://github.com/protomaps/basemaps) (self-hosted glyphs and sprites)  | `apps/web`                                   | offline vector map of Warsaw                                                       |
-| [Turf.js](https://turfjs.org/) (`@turf/distance`, `@turf/bearing`)                                                                                                                       | `apps/web`                                   | nearest resources, direction                                                       |
+| [Turf.js](https://turfjs.org/) (`@turf/distance`, `@turf/bearing`)                                                                                                                       | `apps/web`, `packages/shared`                | nearest resources, direction; report clustering radius                             |
 | [OpenStreetMap](https://www.openstreetmap.org/) via the [Overpass API](https://overpass-api.de/), Protomaps daily planet build                                                           | `scripts`                                    | POI and basemap data, committed to the repo                                        |
 | [Zod](https://zod.dev/)                                                                                                                                                                  | `packages/shared`                            | validation of ops, reports and API requests                                        |
 | [ulid](https://github.com/ulid/javascript)                                                                                                                                               | `packages/shared`, `apps/web`                | time-sortable ids generated offline                                                |
@@ -77,6 +77,31 @@ pnpm tunnel                # in a second terminal: public https://….trycloudfl
 On Windows PowerShell set the token with `$env:STAFF_TOKEN = '…'` before `pnpm serve`.
 
 Open the printed URL on the phones, then try airplane mode. The quick-tunnel URL changes on every restart, and a PWA's offline data belongs to its URL, so for the demo use a stable URL (named Cloudflare tunnel or Fly.io): see [apps/server/README.md](apps/server/README.md#deploy-https).
+
+## Crisis headquarters (`/sztab`)
+
+Open `/sztab` on the HQ laptop. Every report that reaches the server, by internet, SMS or a QR relay, goes through the verification worker in [apps/server/src/verification/](apps/server/src/verification/):
+
+1. Reports are clustered into incidents by category, distance and time.
+2. Each incident gets a credibility score. The signals are independent devices, author reputation, distance of the author, photo, negative votes, spam and time decay.
+3. The worker writes the incidents back as HQ-signed ops, so every HQ laptop and every phone sees the same incidents.
+
+The rules are in [packages/shared/src/verification/](packages/shared/src/verification/) and are covered by unit tests. The dashboard shows the queue, a map with clusters, resources and a heatmap, and the score breakdown of each incident. From the dashboard, staff can:
+
+- confirm an incident, mark it a false alarm or resolve it (a staff decision overrides the score);
+- assign a task to any volunteer or to a known one (volunteers see their short ID on `/wolontariusz`);
+- broadcast a signed announcement, which shows as a banner on phones.
+
+Without the server, the laptop runs the same verification locally on the data it has.
+
+Demo scenario "Blackout in Mokotów": 200 reports with duplicates, 6 fakes and 3 SOS calls.
+
+```sh
+pnpm simulate                                    # verify locally: 36 incidents, fakes stay unverified
+pnpm simulate --url http://localhost:8787        # replay on a running server (add --token if STAFF_TOKEN is set)
+```
+
+The dashboard has the same "Replay scenario" button in dev builds and at `/sztab?demo`.
 
 ## Contributing
 

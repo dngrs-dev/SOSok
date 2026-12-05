@@ -119,8 +119,8 @@ describe('createVerificationStore', () => {
       ]),
     );
     expect(data.volunteerConfirmations).toEqual(new Set(['i1']));
-    expect(data.histories.get('dev-good')).toEqual({ confirmed: 1, reviewed: 1 });
-    expect(data.histories.get('dev-bad')).toEqual({ confirmed: 0, reviewed: 1 });
+    expect(data.histories?.get('dev-good')).toEqual({ confirmed: 1, reviewed: 1 });
+    expect(data.histories?.get('dev-bad')).toEqual({ confirmed: 0, reviewed: 1 });
 
     // The worker does not overwrite a staff decision with its own status.
     const before = app.store.countOps();

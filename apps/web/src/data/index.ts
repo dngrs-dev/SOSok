@@ -11,8 +11,10 @@
  *            useTasks, useConflicts, useCounterMerges, useBroadcasts, useSyncStatus,
  *            useDeviceId
  * Sync:      syncEngine.start(), syncEngine.syncNow(), syncEngine.setInterval(ms)
+ * Server:    apiUrl('/api/…') for direct calls (staff broadcast, verification)
  */
 export { core, syncEngine } from './instance.js';
+export { apiUrl } from './apiUrl.js';
 export * from './hooks.js';
 export type { ApplyResult, HqInfo, NewReport, NewTask } from './core.js';
 export type { BroadcastRow, ConflictRow, OpSource } from './db.js';

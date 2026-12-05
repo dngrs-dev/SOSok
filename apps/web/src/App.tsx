@@ -6,10 +6,10 @@ import { MyReportsScreen } from '@/features/report/MyReportsScreen';
 import { ReportConfirm } from '@/features/report/ReportConfirm';
 import { ReportScreen } from '@/features/report/ReportScreen';
 import { SettingsScreen } from '@/features/settings/SettingsScreen';
+import { StaffScreen } from '@/features/staff/StaffScreen';
 import { VolunteerScreen } from '@/features/volunteer/VolunteerScreen';
 import { ErrorScreen } from '@/ui/ErrorBoundary';
 import { ResidentLayout, VolunteerLayout } from '@/ui/Layouts';
-import { StaffPlaceholder } from '@/ui/StaffPlaceholder';
 
 function RouteError() {
   console.error(useRouteError());
@@ -17,7 +17,7 @@ function RouteError() {
 }
 
 /**
- * Routes (PLAN.md §3): `/` resident, `/wolontariusz` volunteer, `/sztab` staff (M3).
+ * Routes (PLAN.md §3): `/` resident, `/wolontariusz` volunteer, `/sztab` staff.
  * M4 replaces the `/kanaly/*` placeholders with the real channel screens.
  */
 const router = createBrowserRouter([
@@ -47,7 +47,7 @@ const router = createBrowserRouter([
       { path: 'konflikty', element: <ConflictsScreen /> },
     ],
   },
-  { path: '/sztab/*', element: <StaffPlaceholder />, errorElement: <RouteError /> },
+  { path: '/sztab/*', element: <StaffScreen />, errorElement: <RouteError /> },
   { path: '*', element: <Navigate to="/" replace /> },
 ]);
 

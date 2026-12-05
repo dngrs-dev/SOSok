@@ -8,7 +8,11 @@ import { resolve } from 'node:path';
 import compress from '@fastify/compress';
 import cors from '@fastify/cors';
 import fastifyStatic from '@fastify/static';
-import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import Fastify, {
+  type FastifyInstance,
+  type FastifyRequest,
+  type FastifyServerOptions,
+} from 'fastify';
 import {
   broadcastRequestSchema,
   type BroadcastsResponse,
@@ -28,6 +32,12 @@ import { Hq } from './hq.js';
 import { loadPoiFile } from './poi.js';
 import { OpStore } from './store.js';
 import { createVerificationStore, type VerificationStore } from './verification-store.js';
+import { registerVerificationRoutes } from './verification/routes.js';
+import {
+  startVerificationWorker,
+  type VerificationWorker,
+  type WorkerOptions,
+} from './verification/worker.js';
 
 export const SERVER_VERSION = '0.1.0';
 
@@ -54,6 +64,8 @@ export interface AppOptions {
    * sees every shelter and hospital. Default: `<staticDir>/data/poi.geojson`.
    */
   poiPath?: string;
+  /** Verification worker settings; `false` turns it off (unit tests). */
+  verificationWorker?: WorkerOptions | false;
 }
 
 /** `GET /api/hq` response: the key phones pin to verify broadcasts. */
@@ -81,6 +93,8 @@ declare module 'fastify' {
     importOps(raw: readonly unknown[]): ServerImportResult;
     /** Data in / incidents out for the verification worker (M3). */
     verification: VerificationStore;
+    /** Recomputes incidents when ops arrive; undefined when turned off. */
+    verificationWorker?: VerificationWorker;
   }
 }
 
@@ -195,10 +209,11 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     return response;
   });
 
+  const isStaff = (request: FastifyRequest): boolean =>
+    !options.staffToken || request.headers['x-staff-token'] === options.staffToken;
+
   app.post('/api/broadcast', async (request, reply) => {
-    if (options.staffToken && request.headers['x-staff-token'] !== options.staffToken) {
-      return reply.code(401).send({ error: 'staff token required' });
-    }
+    if (!isStaff(request)) return reply.code(401).send({ error: 'staff token required' });
     const parsed = broadcastRequestSchema.safeParse(request.body);
     if (!parsed.success) return reply.code(400).send({ error: 'invalid broadcast' });
     const broadcast = app.hq.broadcast(parsed.data.kind, parsed.data.payload);
@@ -212,6 +227,10 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
   const poiPath = options.poiPath ?? (staticDir && resolve(staticDir, 'data/poi.geojson'));
   const resourceBases = poiPath ? loadPoiFile(poiPath) : [];
   app.decorate('verification', createVerificationStore(app, resourceBases));
+  if (options.verificationWorker !== false) {
+    app.decorate('verificationWorker', startVerificationWorker(app, options.verificationWorker));
+  }
+  registerVerificationRoutes(app, isStaff);
 
   if (staticDir && existsSync(staticDir)) {
     // Files are looked up per request (not only those present at start), so

@@ -8,6 +8,8 @@ import { SyncEngine } from './sync.js';
 
 let n = 0;
 let app: Awaited<ReturnType<typeof buildApp>>;
+/** These tests count ops; the verification worker would add incident ops. */
+const NO_WORKER = { verificationWorker: false } as const;
 let online = true;
 const cleanup: (() => Promise<void>)[] = [];
 afterEach(async () => {
@@ -60,7 +62,7 @@ async function serverResource(): Promise<Resource | undefined> {
 
 describe('SyncEngine with the real server', () => {
   it('two offline phones converge with each other and the server', async () => {
-    app = await buildApp();
+    app = await buildApp(NO_WORKER);
     cleanup.push(() => app.close());
     const a = phone();
     const b = phone();
@@ -95,7 +97,7 @@ describe('SyncEngine with the real server', () => {
   });
 
   it('drains a large outbox in ≤ 32 KB batches, SOS first, with paging', async () => {
-    app = await buildApp({ pageSize: 25 });
+    app = await buildApp({ ...NO_WORKER, pageSize: 25 });
     cleanup.push(() => app.close());
     const a = phone();
     const b = phone();
@@ -128,7 +130,7 @@ describe('SyncEngine with the real server', () => {
   });
 
   it('a courier forwards ops received over QR to HQ', async () => {
-    app = await buildApp();
+    app = await buildApp(NO_WORKER);
     cleanup.push(() => app.close());
     const resident = phone();
     const courier = phone();
@@ -146,7 +148,7 @@ describe('SyncEngine with the real server', () => {
   });
 
   it('stays usable while the server is down and recovers', async () => {
-    app = await buildApp();
+    app = await buildApp(NO_WORKER);
     cleanup.push(() => app.close());
     const a = phone();
     online = false;
@@ -162,7 +164,7 @@ describe('SyncEngine with the real server', () => {
 
 describe('broadcasts', () => {
   it('phones pin the HQ key and receive verified broadcasts', async () => {
-    app = await buildApp();
+    app = await buildApp(NO_WORKER);
     cleanup.push(() => app.close());
     const a = phone();
     await a.engine.syncNow();
@@ -175,7 +177,7 @@ describe('broadcasts', () => {
   });
 
   it('rejects forged broadcasts (e.g. over the sound channel)', async () => {
-    app = await buildApp();
+    app = await buildApp(NO_WORKER);
     cleanup.push(() => app.close());
     const a = phone();
     await a.engine.syncNow();
@@ -188,7 +190,7 @@ describe('broadcasts', () => {
 
 describe('live updates', () => {
   it('syncs when the server hints at new ops', async () => {
-    app = await buildApp();
+    app = await buildApp(NO_WORKER);
     cleanup.push(() => app.close());
     const listeners = new Map<string, (e: { data: string }) => void>();
     let opened = 0;
@@ -220,7 +222,7 @@ describe('live updates', () => {
   });
 
   it('polls faster when a proxy buffers the live stream', async () => {
-    app = await buildApp();
+    app = await buildApp(NO_WORKER);
     cleanup.push(() => app.close());
     const listeners = new Map<string, (e: { data: string }) => void>();
     const core = new DataCore(new SosokDB(`sync-${++n}`));

@@ -16,7 +16,7 @@ pnpm --filter @sosok/server dev      # watch mode, http://localhost:8787
 | `DB_PATH`     | `apps/server/data/sosok.sqlite` | SQLite file (created on start)                                                          |
 | `STATIC_DIR`  | `apps/web/dist`                 | built PWA, served with SPA fallback if it exists                                        |
 | `HQ_SEED`     | –                               | base64 32-byte seed of the HQ Ed25519 key (otherwise generated once and kept in the DB) |
-| `STAFF_TOKEN` | –                               | required in `x-staff-token` for `POST /api/broadcast` (unset = open, local demo only)   |
+| `STAFF_TOKEN` | –                               | required in `x-staff-token` for staff endpoints (unset = open, local demo only)         |
 | `LOG_LEVEL`   | `info`                          | pino log level                                                                          |
 
 Generate an `HQ_SEED`: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
@@ -30,21 +30,18 @@ Generate an `HQ_SEED`: `node -e "console.log(require('crypto').randomBytes(32).t
 | `GET`  | `/api/hq`                   | `{ deviceId, publicKey }`, the HQ key phones pin to verify broadcasts                                                                                                              |
 | `GET`  | `/api/broadcasts?since=seq` | signed staff announcements after `seq`                                                                                                                                             |
 | `POST` | `/api/broadcast`            | staff: `{ kind, payload }` → signed `Broadcast`                                                                                                                                    |
+| `GET`  | `/api/verification`         | `{ computedAt, limitedReportCount, breakdowns }`: score breakdown per incident from the worker's last run, for the dashboard                                                       |
+| `POST` | `/api/demo/replay`          | staff: replays the "Blackout in Mokotów" scenario (200 report ops) and recomputes incidents → `{ reports, added, incidents, fakeReportIds }`                                       |
 
 Signature policy: once a device has sent its `publicKey`, every op it authors must carry a valid Ed25519 signature. Ops relayed for unknown devices (QR courier, SMS) are accepted unsigned.
 
 ## Extension points for other modules
 
-**M3, verification worker.** `app.verification` matches the worker's `VerificationStore`:
+**Verification worker (M3).** `buildApp` starts it (option `verificationWorker: { debounceMs, intervalMs } | false`). It recomputes incidents 300 ms after ops arrive from any channel and every 60 s for time decay. It ignores the incident ops it wrote itself, so it never loops. `app.verification` is its data source:
 
-```ts
-attachVerificationWorker(app, app.verification);
-```
-
-- `read()` → `{ reports, resources, previousIncidents, reviews, volunteerConfirmations, histories }`. Resources are the OSM points from `poi.geojson` (option `poiPath`, default `<STATIC_DIR>/data/poi.geojson`) with all received ops layered on top. `reviews` come from staff decisions (`manualStatus`), `volunteerConfirmations` from tasks marked `done`, `histories` (author reputation per deviceId) from reviewed incidents.
+- `read()` → the `verifyIncidents` input without `now`. Resources are the OSM points from `poi.geojson` (option `poiPath`, default `<STATIC_DIR>/data/poi.geojson`) with all received ops layered on top. Reviews, volunteer confirmations and author reputation come from `verificationSignals` in `@sosok/shared`, the same function the dashboard uses offline.
 - `replaceIncidents(incidents)` writes only the fields that changed, as HQ-signed ops, so incidents sync to every phone. It never overwrites a staff decision.
-
-Do not call `replaceIncidents` from inside `store.onOpsAdded` without a guard: its own ops trigger the listener again. Recomputing after `/api/sync` responses (or with a debounce) is safe.
+- `setDemoSignals()` keeps the scenario's simulated history and author positions (only the replay uses it).
 
 **M4, SMS intake.** `app.importOps(ops)` validates, checks signatures and stores ops from any channel, idempotently:
 
