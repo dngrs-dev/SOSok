@@ -277,10 +277,21 @@ export interface ImportResult {
 // Contracts implemented by other modules (signatures only)
 // ---------------------------------------------------------------------------
 
-/** M4, `codec.ts`: report → `SOS1:` base64url string (≤ 160 chars for SMS). */
-export type EncodeCompact = (report: Report) => string;
-/** M4, `codec.ts`: `SOS1:` string → report (channel set by the caller). */
-export type DecodeCompact = (compact: string) => Report;
+/**
+ * M4, `codec.ts`: report → `SOS1:` base64url string (≤ 160 chars for SMS).
+ * `resources` is the shared list of resource ids, so a resource travels as a
+ * 12-bit index instead of its full id.
+ */
+export type EncodeCompact = (
+  report: Pick<Report, 'deviceId' | 'category' | 'severity' | 'lat' | 'lon' | 'createdHlc'> &
+    Partial<Pick<Report, 'text' | 'resourceId' | 'resourceStatus'>>,
+  resources?: readonly string[],
+) => string;
+/**
+ * M4, `codec.ts`: `SOS1:` string → report without an id; the receiver assigns
+ * a stable id (the server derives it from the sender and the message).
+ */
+export type DecodeCompact = (compact: string, resources?: readonly string[]) => Omit<Report, 'id'>;
 
 /** M3, `verification/`: group reports into incidents. */
 export type ClusterReports = (reports: Report[], now: number) => Incident[];
