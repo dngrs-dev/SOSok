@@ -375,5 +375,12 @@
         "desc": "A confirmation or false alarm from a human overrides the automatic score."
       }
     }
+  },
+  "broadcast": {
+    "alert": "HQ alert",
+    "resource_update": "Resource update",
+    "info": "HQ announcement",
+    "verified": "Signed by HQ",
+    "dismiss": "Close announcement"
   }
 }

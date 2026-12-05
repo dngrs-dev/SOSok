@@ -1,6 +1,7 @@
 import { ClipboardList, Inbox, Map, Megaphone, Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet } from 'react-router';
+import { BroadcastBanner } from '@/features/broadcast/BroadcastBanner';
 import { BottomNav } from './BottomNav';
 import { cn } from './cn';
 import { ConnectionIndicator } from './ConnectionIndicator';
@@ -38,6 +39,7 @@ export function ResidentLayout() {
   return (
     <div className="flex h-full flex-col">
       <TopBar />
+      <BroadcastBanner />
       <main className="relative min-h-0 flex-1 overflow-y-auto">
         <Outlet />
       </main>
@@ -60,6 +62,7 @@ export function VolunteerLayout() {
   return (
     <div className="flex h-full flex-col">
       <TopBar subtitle={t('volunteer.badge')} />
+      <BroadcastBanner />
       <main className="relative min-h-0 flex-1 overflow-y-auto">
         <Outlet />
       </main>

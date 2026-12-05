@@ -377,5 +377,12 @@
         "desc": "Potwierdzenie albo fałszywy alarm od człowieka ma pierwszeństwo przed automatyczną oceną."
       }
     }
+  },
+  "broadcast": {
+    "alert": "Ostrzeżenie sztabu",
+    "resource_update": "Aktualizacja zasobów",
+    "info": "Komunikat sztabu",
+    "verified": "Podpisane przez sztab",
+    "dismiss": "Zamknij komunikat"
   }
 }
