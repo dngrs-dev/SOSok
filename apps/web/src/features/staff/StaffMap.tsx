@@ -174,6 +174,8 @@ export function StaffMap(props: StaffMapProps) {
           'circle-color': [
             'match',
             ['get', 'status'],
+            'probable',
+            INCIDENT_COLORS.probable,
             'confirmed',
             INCIDENT_COLORS.confirmed,
             'in_progress',

@@ -20,6 +20,7 @@ import { StaffAuthError } from './actions.js';
 import { staffMessages, type StaffLanguage } from './i18n.js';
 import { useTranslation } from 'react-i18next';
 import { StaffMap, INCIDENT_COLORS } from './StaffMap.js';
+import { volunteerName } from './model';
 import './staff.css';
 
 export interface StaffDashboardProps {
@@ -247,7 +248,7 @@ export function StaffDashboard({
                     <span>{percent.format(incident.credibility)}</span>
                   </span>
                   <span className="staff-queue__meta">
-                    <span className="staff-status" data-status={incident.status}>
+                    <span className="staff-status" data-status={statusOf(incident)}>
                       {statusLabel(statusOf(incident))}
                     </span>
                     <span>
@@ -385,7 +386,7 @@ export function StaffDashboard({
               <>
                 <div className="staff-section-header">
                   <h3>{t.category[selected.category]}</h3>
-                  <span className="staff-status" data-status={selected.status}>
+                  <span className="staff-status" data-status={statusOf(selected)}>
                     {statusLabel(statusOf(selected))}
                   </span>
                 </div>
@@ -524,7 +525,7 @@ export function StaffDashboard({
                                 (volunteer) => volunteer.deviceId === task.assigneeDeviceId,
                               )?.name ??
                                 (task.assigneeDeviceId
-                                  ? `${t.volunteer} ${task.assigneeDeviceId.slice(-4).toUpperCase()}`
+                                  ? volunteerName(task.assigneeDeviceId, t.volunteer)
                                   : t.anyVolunteer)}
                             </span>
                           </li>

@@ -4,7 +4,7 @@ Offline-first app for neighbourhood mutual aid and crisis response headquarters,
 
 Residents see the nearest working water points, generators, pharmacies and shelters on an offline map and report problems in 2 taps. The crisis staff gets a verified picture of the situation without duplicates or false alarms. Data gets through even without internet: phone-to-phone via QR, via SMS and (bonus) via sound.
 
-UI languages: Polish (default) and English.
+UI languages: Polish (default) and English. The app and HQ open in light mode by default.
 
 ## Problem
 
@@ -116,8 +116,10 @@ Open `/sztab` on the HQ laptop. Every report that reaches the server, by interne
 The rules are in [packages/shared/src/verification/](packages/shared/src/verification/) and are covered by unit tests. The dashboard shows the queue, a map with clusters, resources and a heatmap, and the score breakdown of each incident. From the dashboard, staff can:
 
 - confirm an incident, mark it a false alarm or resolve it (a staff decision overrides the score);
-- assign a task to any volunteer or to a known one (volunteers see their short ID on `/wolontariusz`);
+- assign a task to any volunteer or to an available device by its short ID (shown on `/wolontariusz`);
 - broadcast a signed announcement, which shows as a banner on phones.
+
+Enable volunteer mode under **Ustawienia** to appear in the assignment roster after syncing with HQ. Returning to resident mode withdraws availability on the next sync. Both modes can report incidents, request water or medication, or send an SOS.
 
 Without the server, the laptop runs the same verification locally on the data it has.
 

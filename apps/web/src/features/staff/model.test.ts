@@ -121,20 +121,8 @@ it('stays on the server result when some reports are rate-limited', () => {
   expect(view.local).toBe(false);
 });
 
-it('lists volunteers who were given or took a task', () => {
-  const task = (id: string, assigneeDeviceId?: string) => ({
-    id,
-    title: 't',
-    state: 'open' as const,
-    priority: 1,
-    assigneeDeviceId,
-  });
-  expect(
-    knownVolunteers(
-      [task('1', 'dev-bbbb1234'), task('2'), task('3', 'dev-aaaa9z9z'), task('4', 'dev-bbbb1234')],
-      'Volunteer',
-    ),
-  ).toEqual([
+it('lists distinct roster devices by their short IDs', () => {
+  expect(knownVolunteers(['dev-bbbb1234', 'dev-aaaa9z9z', 'dev-bbbb1234'], 'Volunteer')).toEqual([
     { deviceId: 'dev-aaaa9z9z', name: 'Volunteer 9Z9Z' },
     { deviceId: 'dev-bbbb1234', name: 'Volunteer 1234' },
   ]);

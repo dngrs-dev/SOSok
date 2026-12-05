@@ -33,6 +33,7 @@ Generate an `HQ_SEED`: `node -e "console.log(require('crypto').randomBytes(32).t
 | `POST` | `/api/broadcast`            | staff: `{ kind, payload }` → signed `Broadcast`                                                                                                                                                                                          |
 | `GET`  | `/api/broadcasts/:seq/eter` | the announcement as a signed Eter sound packet (≤ 140 bytes, base64) for ggwave                                                                                                                                                          |
 | `GET`  | `/api/staff`                | `{ required, staff }`: whether a staff key is needed and whether the sent `x-staff-token` works                                                                                                                                          |
+| `GET`  | `/api/volunteers`           | staff: `{ deviceIds }` for devices currently available for assignment                                                                                                                                                                    |
 | `GET`  | `/api/verification`         | `{ computedAt, limitedReportCount, breakdowns }`: score breakdown per incident from the worker's last run, for the dashboard                                                                                                             |
 | `POST` | `/api/demo/replay`          | staff: replays the "Blackout in Mokotów" scenario (200 report ops) and recomputes incidents → `{ reports, added, incidents, fakeReportIds }`                                                                                             |
 | `POST` | `/api/sms/inbound`          | SMS gateway webhook (HMAC-SHA256 in `x-signature` over body + `x-timestamp`): an `SOS1:` message → a report op with a retry-stable id                                                                                                    |
@@ -40,6 +41,8 @@ Generate an `HQ_SEED`: `node -e "console.log(require('crypto').randomBytes(32).t
 Signature policy: once a device has sent its `publicKey`, every op it authors must carry a valid Ed25519 signature. Ops relayed for unknown devices (QR courier, SMS) are accepted unsigned.
 
 Staff policy (PLAN.md §5.2): incident decisions and incident writes, task creation, assignment and cancelling are accepted only from HQ (ops signed by the HQ key) or from a staff device. A device becomes staff when it calls `/api/sync` with a valid `x-staff-token`; the list is kept in the `meta` table. Everyone else gets `rejected: [{ reason: 'staff only' }]`. Without `STAFF_TOKEN` every device is staff.
+
+Volunteer availability uses the optional signed `volunteerPresence` field in `POST /api/sync`. HQ acknowledges it with `volunteerPresenceHlc` and keeps the newest opt-in or opt-out per device in SQLite. This registration gives no staff permissions.
 
 Ops stamped more than 24 h in the future (a phone with a wrong clock) are rejected, so they cannot win every last-writer-wins field.
 

@@ -95,10 +95,16 @@ export interface Volunteer {
   name: string;
 }
 
-/** Volunteers HQ knows: devices that took or were given a task. */
-export function knownVolunteers(tasks: readonly Task[], label: string): Volunteer[] {
-  const ids = [...new Set(tasks.map((t) => t.assigneeDeviceId).filter((id) => id !== undefined))];
-  return ids.sort().map((deviceId) => ({ deviceId, name: `${label} ${shortDeviceId(deviceId)}` }));
+/** Display the assignment roster by short device ID. */
+export function knownVolunteers(deviceIds: readonly string[], label: string): Volunteer[] {
+  return [...new Set(deviceIds)].sort().map((deviceId) => ({
+    deviceId,
+    name: volunteerName(deviceId, label),
+  }));
+}
+
+export function volunteerName(deviceId: string, label: string): string {
+  return `${label} ${shortDeviceId(deviceId)}`;
 }
 
 /** Last 4 characters of a device id: enough to tell volunteers apart. */

@@ -168,6 +168,9 @@
 .staff-status[data-status='confirmed'] {
   color: var(--sos-ok-fg);
 }
+.staff-status[data-status='in_progress'] {
+  color: var(--sos-accent-fg);
+}
 .staff-status[data-status='probable'] {
   color: var(--sos-warn-fg);
 }

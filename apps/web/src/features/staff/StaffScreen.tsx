@@ -31,7 +31,7 @@ import {
   saveStaffToken,
 } from './actions';
 import { staffLanguage, staffMessages } from './i18n';
-import { shortDeviceId, staffView, type DemoSignals } from './model';
+import { knownVolunteers, staffView, type DemoSignals } from './model';
 import { StaffDashboard } from './StaffDashboard';
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
@@ -176,11 +176,7 @@ export function StaffScreen() {
   );
   const volunteerIds = useVolunteerRoster(token);
   const volunteers = useMemo(
-    () =>
-      volunteerIds.map((deviceId) => ({
-        deviceId,
-        name: `${t.volunteer} ${shortDeviceId(deviceId)}`,
-      })),
+    () => knownVolunteers(volunteerIds, t.volunteer),
     [volunteerIds, t.volunteer],
   );
   const mapStyle = useMemo(() => buildStyle(theme, language, EMPTY, EMPTY), [language, theme]);
