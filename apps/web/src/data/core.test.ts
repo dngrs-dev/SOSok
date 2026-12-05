@@ -1,0 +1,169 @@
+import 'fake-indexeddb/auto';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { Resource } from '@sosok/shared';
+import { DataCore } from './core.js';
+import { SosokDB } from './db.js';
+
+let n = 0;
+const cores: DataCore[] = [];
+function newCore(): DataCore {
+  const core = new DataCore(new SosokDB(`test-${++n}`));
+  cores.push(core);
+  return core;
+}
+afterEach(async () => {
+  for (const c of cores.splice(0)) await c.db.delete();
+});
+
+const water: Resource = {
+  id: 'osm:node/1',
+  type: 'water',
+  name: 'Studnia',
+  lat: 52.2,
+  lon: 21,
+  status: 'ok',
+  statusConfirmedAt: 0,
+  confirmations: [],
+  source: 'osm',
+};
+
+describe('DataCore', () => {
+  it('creates a persistent device identity', async () => {
+    const core = newCore();
+    await core.init();
+    const id = core.deviceId;
+    expect(id).toHaveLength(16);
+    const again = new DataCore(core.db);
+    await again.init();
+    expect(again.deviceId).toBe(id);
+  });
+
+  it('submitReport stores the report and queues a signed op', async () => {
+    const core = newCore();
+    const report = await core.submitReport({
+      category: 'sos_medical',
+      severity: 3,
+      lat: 52.2,
+      lon: 21,
+    });
+    expect(await core.db.reports.get(report.id)).toMatchObject({
+      category: 'sos_medical',
+      deviceId: core.deviceId,
+    });
+    const queued = await core.exportOpsSince();
+    expect(queued).toHaveLength(1);
+    expect(queued[0]).toMatchObject({ entity: 'report', priority: 0 });
+    expect(queued[0]!.sig).toBeTruthy();
+  });
+
+  it('a report about a resource also updates its status', async () => {
+    const core = newCore();
+    await core.seedResources([water]);
+    await core.submitReport({
+      category: 'resource_status',
+      severity: 1,
+      lat: 52.2,
+      lon: 21,
+      resourceId: water.id,
+      resourceStatus: 'empty',
+    });
+    const r = await core.db.resources.get(water.id);
+    expect(r).toMatchObject({ status: 'empty', confirmations: [core.deviceId] });
+  });
+
+  it('seeding resources keeps ops applied on top of the base', async () => {
+    const core = newCore();
+    await core.seedResources([water]);
+    await core.updateResourceStatus(water.id, 'queue');
+    await core.seedResources([{ ...water, name: 'Studnia (nowa nazwa)' }]);
+    expect(await core.db.resources.get(water.id)).toMatchObject({
+      status: 'queue',
+      name: 'Studnia (nowa nazwa)',
+    });
+  });
+
+  it('two offline phones exchange ops via QR and converge', async () => {
+    const a = newCore();
+    const b = newCore();
+    await a.seedResources([{ ...water, occupancy: 0 }]);
+    await b.seedResources([{ ...water, occupancy: 0 }]);
+    await a.changeOccupancy(water.id, 5);
+    await b.changeOccupancy(water.id, 5);
+    await a.updateResourceStatus(water.id, 'empty');
+    await b.updateResourceStatus(water.id, 'queue');
+
+    // a → b, then b → a (two-way QR exchange)
+    const toB = await a.exportOpsSince(await b.getPeerVector());
+    const resB = await b.importOps(toB, 'qr');
+    expect(resB.added).toBe(toB.length);
+    const toA = await b.exportOpsSince(await a.getPeerVector());
+    await a.importOps(toA, 'qr');
+
+    const ra = await a.db.resources.get(water.id);
+    const rb = await b.db.resources.get(water.id);
+    expect(ra).toEqual(rb);
+    expect(ra!.occupancy).toBe(10);
+
+    // Replaying the same QR packet changes nothing.
+    expect((await b.importOps(toB, 'qr')).added).toBe(0);
+    expect((await b.importOps(toB, 'qr')).duplicates).toBe(toB.length);
+  });
+
+  it('records conflicts for the demo screen', async () => {
+    const a = newCore();
+    const b = newCore();
+    await a.updateResourceStatus(water.id, 'ok');
+    await b.updateResourceStatus(water.id, 'empty');
+    const res = await a.importOps(await b.exportOpsSince({}), 'qr');
+    expect(res.conflicts.length).toBeGreaterThan(0);
+    expect(await a.db.conflicts.count()).toBeGreaterThan(0);
+  });
+
+  it('ops received over QR are queued for forwarding to HQ (courier)', async () => {
+    const resident = newCore();
+    const courier = newCore();
+    await resident.submitReport({ category: 'fire', severity: 2, lat: 52.2, lon: 21 });
+    await courier.importOps(await resident.exportOpsSince(), 'qr');
+    const outbox = await courier.exportOpsSince();
+    expect(outbox).toHaveLength(1);
+    expect(outbox[0]!.deviceId).toBe(resident.deviceId);
+  });
+
+  it('rejects invalid ops from channels', async () => {
+    const core = newCore();
+    const res = await core.importOps([{ nope: true }, 42], 'qr');
+    expect(res).toMatchObject({ added: 0, rejected: 2 });
+  });
+
+  it('task lifecycle: staff creates, volunteer takes and completes', async () => {
+    const staff = newCore();
+    const volunteer = newCore();
+    const task = await staff.createTask({ title: 'Dowieź wodę', priority: 5 });
+    await volunteer.importOps(await staff.exportOpsSince(), 'qr');
+    await volunteer.takeTask(task.id);
+    await volunteer.completeTask(task.id);
+    await staff.importOps(await volunteer.exportOpsSince(await staff.getPeerVector()), 'qr');
+    expect(await staff.db.tasks.get(task.id)).toMatchObject({
+      state: 'done',
+      assigneeDeviceId: volunteer.deviceId,
+    });
+  });
+
+  it('staff decision overrides the automatic incident status', async () => {
+    const core = newCore();
+    await core.putIncident({
+      id: 'inc-1',
+      category: 'fire',
+      reportIds: [],
+      lat: 52,
+      lon: 21,
+      credibility: 0.1,
+      status: 'unverified',
+      priority: 1,
+      firstSeen: 1,
+      lastSeen: 1,
+    });
+    await core.decideIncident('inc-1', 'confirmed');
+    expect((await core.db.incidents.get('inc-1'))!.status).toBe('confirmed');
+  });
+});

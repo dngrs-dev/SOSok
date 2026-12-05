@@ -1,0 +1,257 @@
+import 'fake-indexeddb/auto';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { buildApp } from '@sosok/server/app';
+import { projectResource, type Resource } from '@sosok/shared';
+import { DataCore } from './core.js';
+import { SosokDB } from './db.js';
+import { SyncEngine } from './sync.js';
+
+let n = 0;
+let app: Awaited<ReturnType<typeof buildApp>>;
+let online = true;
+const cleanup: (() => Promise<void>)[] = [];
+afterEach(async () => {
+  online = true;
+  for (const c of cleanup.splice(0)) await c();
+});
+
+/** `fetch` routed into the Fastify app; throws like a dead network when offline. */
+const fetchViaApp: typeof fetch = async (input, init) => {
+  if (!online) throw new TypeError('Failed to fetch');
+  const url = new URL(String(input), 'http://hq.local');
+  const body = init?.body as string | Uint8Array | undefined;
+  const res = await app.inject({
+    method: (init?.method ?? 'GET') as 'GET' | 'POST',
+    url: url.pathname + url.search,
+    headers: init?.headers as Record<string, string> | undefined,
+    payload: typeof body === 'string' ? body : body ? Buffer.from(body) : undefined,
+  });
+  return new Response(res.payload, { status: res.statusCode, headers: res.headers as HeadersInit });
+};
+
+function phone() {
+  const core = new DataCore(new SosokDB(`sync-${++n}`));
+  const engine = new SyncEngine(core, { fetch: fetchViaApp, gzipThreshold: 200 });
+  cleanup.push(async () => {
+    engine.stop();
+    await core.db.delete();
+  });
+  return { core, engine };
+}
+
+const water: Resource = {
+  id: 'osm:node/42',
+  type: 'shelter',
+  name: 'Szkoła nr 1',
+  lat: 52.19,
+  lon: 21.02,
+  status: 'ok',
+  statusConfirmedAt: 0,
+  confirmations: [],
+  occupancy: 0,
+  capacity: 200,
+  source: 'osm',
+};
+
+async function serverResource(): Promise<Resource | undefined> {
+  const rec = app.store.getRecord('resource', water.id);
+  return rec && projectResource(rec, water);
+}
+
+describe('SyncEngine with the real server', () => {
+  it('two offline phones converge with each other and the server', async () => {
+    app = await buildApp();
+    cleanup.push(() => app.close());
+    const a = phone();
+    const b = phone();
+    await a.core.seedResources([water]);
+    await b.core.seedResources([water]);
+
+    // Offline: both phones change the same shelter.
+    online = false;
+    await a.core.changeOccupancy(water.id, 5);
+    await b.core.changeOccupancy(water.id, 5);
+    await a.core.updateResourceStatus(water.id, 'queue');
+    await b.core.updateResourceStatus(water.id, 'closed');
+    await a.core.submitReport({ category: 'sos_trapped', severity: 3, lat: 52.19, lon: 21.02 });
+    await a.engine.syncNow();
+    expect(a.engine.getStatus()).toMatchObject({ connection: 'offline', queued: 5 });
+
+    // Network is back.
+    online = true;
+    await a.engine.syncNow();
+    await b.engine.syncNow();
+    await a.engine.syncNow();
+
+    const ra = await a.core.db.resources.get(water.id);
+    const rb = await b.core.db.resources.get(water.id);
+    expect(ra).toEqual(rb);
+    expect(ra).toEqual(await serverResource());
+    expect(ra!.occupancy).toBe(10);
+    expect(await a.core.db.reports.count()).toBe(1);
+    expect(await b.core.db.reports.count()).toBe(1);
+    expect(a.engine.getStatus()).toMatchObject({ connection: 'online', queued: 0 });
+    expect(b.engine.getStatus()).toMatchObject({ connection: 'online', queued: 0 });
+  });
+
+  it('drains a large outbox in ≤ 32 KB batches, SOS first, with paging', async () => {
+    app = await buildApp({ pageSize: 25 });
+    cleanup.push(() => app.close());
+    const a = phone();
+    const b = phone();
+    online = false;
+    for (let i = 0; i < 120; i++) {
+      await a.core.submitReport({
+        category: 'no_power',
+        severity: 1,
+        lat: 52.2,
+        lon: 21,
+        text: `report ${i} `.padEnd(120, '.'),
+      });
+    }
+    const sos = await a.core.submitReport({
+      category: 'sos_medical',
+      severity: 3,
+      lat: 52.2,
+      lon: 21,
+    });
+    online = true;
+
+    await a.engine.syncNow();
+    expect(app.store.countOps()).toBe(121);
+    // The SOS was created last but reached the server first.
+    expect(app.store.opsSince(0, 1).ops[0]!.entityId).toBe(sos.id);
+
+    await b.engine.syncNow();
+    expect(await b.core.db.reports.count()).toBe(121);
+    expect(b.engine.getStatus().queued).toBe(0);
+  });
+
+  it('a courier forwards ops received over QR to HQ', async () => {
+    app = await buildApp();
+    cleanup.push(() => app.close());
+    const resident = phone();
+    const courier = phone();
+    online = false;
+    const report = await resident.core.submitReport({
+      category: 'flood',
+      severity: 2,
+      lat: 52.2,
+      lon: 21,
+    });
+    await courier.core.importOps(await resident.core.exportOpsSince(), 'qr');
+    online = true;
+    await courier.engine.syncNow();
+    expect(app.store.getRecord('report', report.id)).toBeDefined();
+  });
+
+  it('stays usable while the server is down and recovers', async () => {
+    app = await buildApp();
+    cleanup.push(() => app.close());
+    const a = phone();
+    online = false;
+    await a.core.submitReport({ category: 'fire', severity: 2, lat: 52.2, lon: 21 });
+    await a.engine.syncNow();
+    expect(a.engine.getStatus().lastError).toBeTruthy();
+    online = true;
+    await a.engine.syncNow(); // pings /api/health first, then syncs
+    expect(a.engine.getStatus()).toMatchObject({ connection: 'online', queued: 0 });
+    expect(a.engine.getStatus().lastError).toBeUndefined();
+  });
+});
+
+describe('broadcasts', () => {
+  it('phones pin the HQ key and receive verified broadcasts', async () => {
+    app = await buildApp();
+    cleanup.push(() => app.close());
+    const a = phone();
+    await a.engine.syncNow();
+    expect((await a.core.getHq())?.publicKey).toBe(app.hq.publicKey);
+
+    const b = app.hq.broadcast('alert', { text: 'Woda wróciła na Mokotowie' });
+    await a.engine.syncNow();
+    expect(await a.core.db.broadcasts.get(b.id)).toMatchObject({ seq: 1, channel: 'net' });
+    expect(await a.core.importBroadcast(b, 'sound')).toBe('duplicate');
+  });
+
+  it('rejects forged broadcasts (e.g. over the sound channel)', async () => {
+    app = await buildApp();
+    cleanup.push(() => app.close());
+    const a = phone();
+    await a.engine.syncNow();
+    const real = app.hq.broadcast('info', 'ok');
+    const forged = { ...real, id: 'forged', payload: 'Ewakuacja! (fake)' };
+    expect(await a.core.importBroadcast(forged, 'sound')).toBe('rejected');
+    expect(await a.core.importBroadcast({ junk: true }, 'sound')).toBe('rejected');
+  });
+});
+
+describe('live updates', () => {
+  it('syncs when the server hints at new ops', async () => {
+    app = await buildApp();
+    cleanup.push(() => app.close());
+    const listeners = new Map<string, (e: { data: string }) => void>();
+    let opened = 0;
+    const core = new DataCore(new SosokDB(`sync-${++n}`));
+    const engine = new SyncEngine(core, {
+      fetch: fetchViaApp,
+      intervalMs: 60_000,
+      eventSource: () => {
+        opened += 1;
+        return { addEventListener: (t, l) => listeners.set(t, l), close: () => undefined };
+      },
+    });
+    cleanup.push(async () => {
+      engine.stop();
+      await core.db.delete();
+    });
+    engine.start();
+    await engine.syncNow();
+    expect(opened).toBe(1);
+
+    const other = phone();
+    await other.core.submitReport({ category: 'fire', severity: 2, lat: 52.2, lon: 21 });
+    await other.engine.syncNow();
+
+    expect(await core.db.reports.count()).toBe(0);
+    // No explicit sync: the SSE hint alone must pull the new report.
+    listeners.get('ops')!({ data: JSON.stringify({ cursor: app.store.maxSeq() }) });
+    await vi.waitFor(async () => expect(await core.db.reports.count()).toBe(1));
+  });
+
+  it('polls faster when a proxy buffers the live stream', async () => {
+    app = await buildApp();
+    cleanup.push(() => app.close());
+    const listeners = new Map<string, (e: { data: string }) => void>();
+    const core = new DataCore(new SosokDB(`sync-${++n}`));
+    const engine = new SyncEngine(core, {
+      fetch: fetchViaApp,
+      intervalMs: 15_000,
+      liveTimeoutMs: 20,
+      bufferedPollMs: 5_000,
+      // Like a Cloudflare quick tunnel: the stream opens, nothing arrives.
+      eventSource: () => ({
+        addEventListener: (t, l) => listeners.set(t, l),
+        close: () => undefined,
+      }),
+    });
+    cleanup.push(async () => {
+      engine.stop();
+      await core.db.delete();
+    });
+    engine.start();
+    await engine.syncNow();
+    expect(engine.pollInterval()).toBe(15_000);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(engine.pollInterval()).toBe(5_000);
+
+    // The greeting gets through after all: back to the normal interval.
+    listeners.get('hello')?.({ data: '{"cursor":0}' });
+    expect(engine.pollInterval()).toBe(15_000);
+
+    // Battery saver (no live stream) keeps its long interval.
+    engine.setLive(false);
+    engine.setInterval(300_000);
+    expect(engine.pollInterval()).toBe(300_000);
+  });
+});

@@ -1,0 +1,363 @@
+/**
+ * Sync engine: moves ops between the outbox and the HQ server over HTTP.
+ *
+ * - Connectivity: `navigator.onLine` + the sync request itself; after a
+ *   failure, `/api/health` is pinged with exponential backoff.
+ * - Outbox drained by priority (SOS first) in batches ≤ 32 KB, gzip-compressed.
+ * - Delta download by server cursor, paginated (`more`).
+ * - Idempotent: a lost response just means the batch is sent again.
+ */
+import {
+  backoffDelay,
+  type Op,
+  SYNC_MAX_BATCH_BYTES,
+  type SyncRequest,
+  type SyncResponse,
+  syncResponseSchema,
+  takeBatch,
+} from '@sosok/shared';
+import { gzipSync } from 'fflate';
+import type { DataCore } from './core.js';
+
+export type Connection = 'online' | 'offline' | 'syncing';
+
+export interface SyncStatus {
+  connection: Connection;
+  /** Ops waiting in the outbox. */
+  queued: number;
+  /** Epoch ms of the last successful sync. */
+  lastSyncAt?: number;
+  lastError?: string;
+}
+
+export interface SyncEngineOptions {
+  /** Server origin, '' = same origin as the PWA. */
+  baseUrl?: string;
+  /** Pull interval while online, ms (raise it in battery saver mode). */
+  intervalMs?: number;
+  fetch?: typeof fetch;
+  /** Compress request bodies larger than this (bytes). */
+  gzipThreshold?: number;
+  /** Max round trips per sync run (guards against endless paging). */
+  maxRounds?: number;
+  /**
+   * Listen to `/api/events` (SSE) and sync as soon as the server has news.
+   * Turn off in battery saver mode. Default: on where EventSource exists.
+   */
+  live?: boolean;
+  /** EventSource constructor (injectable for tests). */
+  eventSource?: (url: string) => LiveSource;
+  /**
+   * The server greets every stream with `hello`. If it does not arrive in
+   * this time, a proxy is buffering the stream (e.g. Cloudflare quick
+   * tunnels do not pass SSE) and the engine polls every
+   * `bufferedPollMs` instead of `intervalMs`.
+   */
+  liveTimeoutMs?: number;
+  bufferedPollMs?: number;
+}
+
+/** The subset of `EventSource` the engine uses. */
+export interface LiveSource {
+  addEventListener(type: string, listener: (event: { data: string }) => void): void;
+  close(): void;
+}
+
+type Listener = (status: SyncStatus) => void;
+
+const META_CURSOR = 'sync.cursor';
+const META_LAST_SYNC = 'sync.lastSyncAt';
+
+class HttpError extends Error {
+  constructor(readonly status: number) {
+    super(`HTTP ${status}`);
+  }
+}
+
+export class SyncEngine {
+  private status: SyncStatus = { connection: 'offline', queued: 0 };
+  private readonly listeners = new Set<Listener>();
+  private timer?: ReturnType<typeof setTimeout>;
+  private running?: Promise<void>;
+  private failures = 0;
+  private started = false;
+  private live?: LiveSource;
+  /** Live stream opened but its `hello` never came: a proxy buffers it. */
+  private liveBuffered = false;
+  private liveTimer?: ReturnType<typeof setTimeout>;
+  private readonly opts: Required<Omit<SyncEngineOptions, 'fetch' | 'eventSource'>> & {
+    fetch: typeof fetch;
+    eventSource?: (url: string) => LiveSource;
+  };
+
+  constructor(
+    private readonly core: DataCore,
+    options: SyncEngineOptions = {},
+  ) {
+    this.opts = {
+      baseUrl: options.baseUrl ?? '',
+      intervalMs: options.intervalMs ?? 15_000,
+      fetch: options.fetch ?? ((...args) => globalThis.fetch(...args)),
+      gzipThreshold: options.gzipThreshold ?? 1024,
+      maxRounds: options.maxRounds ?? 50,
+      live: options.live ?? true,
+      liveTimeoutMs: options.liveTimeoutMs ?? 5_000,
+      bufferedPollMs: options.bufferedPollMs ?? 5_000,
+      eventSource:
+        options.eventSource ??
+        (typeof EventSource !== 'undefined' ? (url) => new EventSource(url) : undefined),
+    };
+  }
+
+  getStatus(): SyncStatus {
+    return this.status;
+  }
+
+  subscribe(listener: Listener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  private setStatus(patch: Partial<SyncStatus>): void {
+    this.status = { ...this.status, ...patch };
+    for (const l of this.listeners) l(this.status);
+  }
+
+  /** Change the pull interval (e.g. battery saver mode). */
+  setInterval(ms: number): void {
+    this.opts.intervalMs = ms;
+    if (this.started) this.schedule(this.pollInterval());
+  }
+
+  /**
+   * Interval between pulls while online: the configured one, or a short one
+   * when live updates are wanted but a proxy swallows them.
+   */
+  pollInterval(): number {
+    const { intervalMs, bufferedPollMs, live } = this.opts;
+    return live && this.liveBuffered ? Math.min(intervalMs, bufferedPollMs) : intervalMs;
+  }
+
+  start(): void {
+    if (this.started) return;
+    this.started = true;
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', this.onOnline);
+      window.addEventListener('offline', this.onOffline);
+    }
+    void this.refreshQueued();
+    void this.syncNow();
+  }
+
+  stop(): void {
+    this.started = false;
+    clearTimeout(this.timer);
+    this.closeLive();
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('online', this.onOnline);
+      window.removeEventListener('offline', this.onOffline);
+    }
+  }
+
+  private readonly onOnline = () => {
+    this.failures = 0;
+    void this.syncNow();
+  };
+
+  private readonly onOffline = () => {
+    this.closeLive();
+    this.setStatus({ connection: 'offline' });
+  };
+
+  /** Turn live (SSE) updates on/off, e.g. off in battery saver mode. */
+  setLive(enabled: boolean): void {
+    this.opts.live = enabled;
+    if (!enabled) this.closeLive();
+    else if (this.started && this.status.connection !== 'offline') this.openLive();
+  }
+
+  private openLive(): void {
+    if (this.live || !this.started || !this.opts.live || !this.opts.eventSource) return;
+    const source = this.opts.eventSource(`${this.opts.baseUrl}/api/events`);
+    const onHint = (event: { data: string }) => {
+      void (async () => {
+        const { cursor } = JSON.parse(event.data) as { cursor?: number };
+        const local = (await this.core.db.getMeta<number>(META_CURSOR)) ?? 0;
+        if (cursor === undefined || cursor > local) void this.syncNow();
+      })().catch(() => undefined);
+    };
+    source.addEventListener('hello', () => {
+      clearTimeout(this.liveTimer);
+      if (this.liveBuffered) {
+        this.liveBuffered = false;
+        this.schedule(this.pollInterval());
+      }
+    });
+    clearTimeout(this.liveTimer);
+    this.liveTimer = setTimeout(() => {
+      if (this.live !== source || this.liveBuffered) return;
+      this.liveBuffered = true;
+      this.schedule(this.pollInterval());
+    }, this.opts.liveTimeoutMs);
+    source.addEventListener('ops', onHint);
+    source.addEventListener('broadcast', onHint);
+    // EventSource reconnects by itself; repeated errors just mean offline.
+    source.addEventListener('error', () => undefined);
+    this.live = source;
+  }
+
+  private closeLive(): void {
+    clearTimeout(this.liveTimer);
+    this.live?.close();
+    this.live = undefined;
+  }
+
+  private schedule(ms: number): void {
+    clearTimeout(this.timer);
+    if (!this.started) return;
+    this.timer = setTimeout(() => void this.syncNow(), ms);
+  }
+
+  async refreshQueued(): Promise<number> {
+    await this.core.init();
+    const queued = await this.core.db.outbox.count();
+    this.setStatus({ queued });
+    return queued;
+  }
+
+  /** Sync soon if the engine is running (after a local change). */
+  nudge(): void {
+    if (!this.started) return;
+    void this.refreshQueued();
+    void this.syncNow();
+  }
+
+  /** Run one sync now (coalesces concurrent calls). Never throws. */
+  syncNow(): Promise<void> {
+    this.running ??= this.run().finally(() => {
+      this.running = undefined;
+    });
+    return this.running;
+  }
+
+  private isBrowserOffline(): boolean {
+    return typeof navigator !== 'undefined' && navigator.onLine === false;
+  }
+
+  private async run(): Promise<void> {
+    await this.core.init();
+    if (this.isBrowserOffline()) {
+      this.setStatus({ connection: 'offline' });
+      return; // the `online` event restarts us
+    }
+    try {
+      if (this.failures > 0) await this.ping();
+      this.setStatus({ connection: 'syncing' });
+      await this.exchange();
+      await this.pullBroadcasts();
+      this.failures = 0;
+      const lastSyncAt = Date.now();
+      await this.core.db.setMeta(META_LAST_SYNC, lastSyncAt);
+      this.setStatus({ connection: 'online', lastSyncAt, lastError: undefined });
+      this.openLive();
+      this.schedule(this.pollInterval());
+    } catch (err) {
+      this.failures += 1;
+      this.setStatus({ connection: 'offline', lastError: String((err as Error).message ?? err) });
+      this.schedule(backoffDelay(this.failures, { maxMs: Math.max(60_000, this.opts.intervalMs) }));
+    } finally {
+      await this.refreshQueued();
+    }
+  }
+
+  private async ping(): Promise<void> {
+    const res = await this.opts.fetch(`${this.opts.baseUrl}/api/health`, { cache: 'no-store' });
+    if (!res.ok) throw new HttpError(res.status);
+  }
+
+  /** Upload the outbox and download deltas until both are drained. */
+  private async exchange(): Promise<void> {
+    const { db } = this.core;
+    let cursor = (await db.getMeta<number>(META_CURSOR)) ?? 0;
+    for (let round = 0; round < this.opts.maxRounds; round++) {
+      const batch = await this.nextBatch();
+      const request: SyncRequest = {
+        deviceId: this.core.deviceId,
+        cursor,
+        ops: batch,
+        publicKey: this.core.publicKey,
+      };
+      let response: SyncResponse;
+      try {
+        response = await this.post(request);
+      } catch (err) {
+        // A single op the server will never take (too large) must not block the queue.
+        if (err instanceof HttpError && err.status === 413 && batch.length === 1) {
+          await db.outbox.bulkDelete(batch.map((op) => op.opId));
+          await db.setMeta('sync.lastRejected', [{ opId: batch[0]!.opId, reason: 'too large' }]);
+          continue;
+        }
+        throw err;
+      }
+
+      await this.core.applyOps(response.ops, 'net');
+      const done = [...response.accepted, ...response.rejected.map((r) => r.opId)];
+      await db.outbox.bulkDelete(done);
+      if (response.rejected.length > 0) {
+        await db.setMeta('sync.lastRejected', response.rejected);
+      }
+      cursor = response.cursor;
+      await db.setMeta(META_CURSOR, cursor);
+      await this.refreshQueued();
+
+      const outboxLeft = (await db.outbox.count()) > 0;
+      if (!response.more && (!outboxLeft || batch.length === 0)) return;
+    }
+  }
+
+  /** Pin the HQ key on first contact, then fetch new signed broadcasts. */
+  private async pullBroadcasts(): Promise<void> {
+    if (!(await this.core.getHq())) {
+      const res = await this.opts.fetch(`${this.opts.baseUrl}/api/hq`);
+      if (!res.ok) return;
+      const info = (await res.json()) as { deviceId?: unknown; publicKey?: unknown };
+      if (typeof info.deviceId !== 'string' || typeof info.publicKey !== 'string') return;
+      await this.core.pinHq({ deviceId: info.deviceId, publicKey: info.publicKey });
+    }
+    const since = await this.core.lastBroadcastSeq();
+    const res = await this.opts.fetch(`${this.opts.baseUrl}/api/broadcasts?since=${since}`);
+    if (!res.ok) return;
+    const body = (await res.json()) as { broadcasts?: unknown[] };
+    for (const b of body.broadcasts ?? []) await this.core.importBroadcast(b, 'net');
+  }
+
+  private async nextBatch(): Promise<Op[]> {
+    const { db } = this.core;
+    // The outbox index is ordered by priority, then HLC: read the head only.
+    const head = await db.outbox.orderBy('[priority+hlc]').limit(500).primaryKeys();
+    const rows = await db.oplog.bulkGet(head);
+    const ops = rows
+      .filter((r): r is NonNullable<typeof r> => r !== undefined)
+      .map(({ receivedAt: _r, source: _s, ...op }) => op as Op);
+    return takeBatch(ops, SYNC_MAX_BATCH_BYTES);
+  }
+
+  private async post(request: SyncRequest): Promise<SyncResponse> {
+    const json = JSON.stringify(request);
+    const headers: Record<string, string> = { 'content-type': 'application/json' };
+    let body: BodyInit = json;
+    if (json.length > this.opts.gzipThreshold) {
+      body = gzipSync(new TextEncoder().encode(json)) as Uint8Array<ArrayBuffer>;
+      headers['content-encoding'] = 'gzip';
+    }
+    const res = await this.opts.fetch(`${this.opts.baseUrl}/api/sync`, {
+      method: 'POST',
+      headers,
+      body,
+    });
+    if (!res.ok) throw new HttpError(res.status);
+    const parsed = syncResponseSchema.safeParse(await res.json());
+    if (!parsed.success) throw new Error('invalid sync response');
+    return parsed.data as SyncResponse;
+  }
+}

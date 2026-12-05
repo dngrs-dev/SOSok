@@ -54,11 +54,11 @@ describe('schemas', () => {
       value: report,
       priority: 1,
     };
-    expect(syncRequestSchema.safeParse({ deviceId: 'dev-abcd', cursor: 0, ops: [op] }).success).toBe(
-      true,
-    );
     expect(
-      syncRequestSchema.safeParse({ deviceId: 'dev-abcd', cursor: -1, ops: [] }).success,
-    ).toBe(false);
+      syncRequestSchema.safeParse({ deviceId: 'dev-abcd', cursor: 0, ops: [op] }).success,
+    ).toBe(true);
+    expect(syncRequestSchema.safeParse({ deviceId: 'dev-abcd', cursor: -1, ops: [] }).success).toBe(
+      false,
+    );
   });
 });
