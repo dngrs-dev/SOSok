@@ -1,4 +1,4 @@
-import type { Broadcast } from '@sosok/shared';
+import { fromBase64, type Broadcast } from '@sosok/shared';
 import { apiUrl } from '@/data/apiUrl';
 
 const TOKEN_KEY = 'sosok.staffToken';
@@ -33,6 +33,24 @@ export class StaffAuthError extends Error {
  * Ask HQ to sign and publish an announcement. Phones verify the signature
  * with the pinned HQ key before showing it.
  */
+/**
+ * "Eter" (PLAN.md F5, P2): plays the newest announcement as a signed sound
+ * packet through this computer's speakers (or a radio plugged into it).
+ */
+export async function playLatestBroadcast(fetchImpl: typeof fetch = fetch): Promise<boolean> {
+  const list = await fetchImpl(apiUrl('/api/broadcasts?since=0'));
+  if (!list.ok) throw new Error('Announcements could not be loaded');
+  const { broadcasts } = (await list.json()) as { broadcasts: { seq: number }[] };
+  const latest = broadcasts.at(-1);
+  if (!latest) return false;
+  const res = await fetchImpl(apiUrl(`/api/broadcasts/${latest.seq}/eter`));
+  if (!res.ok) throw new Error('Sound packet could not be loaded');
+  const { packet } = (await res.json()) as { packet: string };
+  const { playPacket } = await import('@/channels/eter');
+  await playPacket(fromBase64(packet));
+  return true;
+}
+
 export async function publishStaffBroadcast(
   kind: Broadcast['kind'],
   message: string,

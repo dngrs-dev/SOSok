@@ -40,6 +40,8 @@ import {
   type ResourceStatus,
   resourceStatusOps,
   type Severity,
+  decodeEter,
+  type EterMessage,
   signOp,
   type Task,
   taskStateOps,
@@ -479,8 +481,42 @@ export class DataCore {
     const broadcast = parsed.data as Broadcast;
     if (!verifyBroadcast(broadcast, hq.publicKey)) return 'rejected';
     if (await this.db.broadcasts.get(broadcast.id)) return 'duplicate';
+    // The full announcement replaces a copy heard earlier over sound.
+    await this.db.broadcasts
+      .where('seq')
+      .equals(broadcast.seq)
+      .filter((b) => b.channel === 'sound')
+      .delete();
     await this.db.broadcasts.put({ ...broadcast, receivedAt: this.now(), channel });
     return 'added';
+  }
+
+  /**
+   * "Eter" (PLAN.md F5): an announcement heard through the microphone. Only a
+   * packet signed with the pinned HQ key is stored; forged ones are rejected.
+   * `no-hq`: this phone has never synced, so it cannot check the signature.
+   */
+  async importEterPacket(
+    packet: Uint8Array,
+  ): Promise<{ result: 'added' | 'duplicate' | 'rejected' | 'no-hq'; message?: EterMessage }> {
+    const hq = await this.getHq();
+    if (!hq) return { result: 'no-hq' };
+    const message = decodeEter(packet, hq.publicKey);
+    if (!message) return { result: 'rejected' };
+    if ((await this.db.broadcasts.where('seq').equals(message.seq).count()) > 0) {
+      return { result: 'duplicate', message };
+    }
+    await this.db.broadcasts.put({
+      id: `eter:${message.seq}`,
+      seq: message.seq,
+      kind: message.kind,
+      payload: { message: message.text },
+      // The sound packet has its own signature, checked above.
+      sig: 'eter',
+      receivedAt: this.now(),
+      channel: 'sound',
+    });
+    return { result: 'added', message };
   }
 
   /** Highest broadcast seq received (for `GET /api/broadcasts?since=`). */

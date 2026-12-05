@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate, RouterProvider, useRouteError } from 'react-router';
+import { EterScreen } from '@/channels/EterScreen';
 import { QrScreen } from '@/channels/QrScreen';
 import { SmsScreen } from '@/channels/SmsScreen';
 import { ConflictsScreen } from '@/features/conflicts/ConflictsScreen';
@@ -43,6 +44,7 @@ const router = createBrowserRouter([
       { path: 'konflikty', element: <ConflictsScreen />, ...screen('screen.conflicts', true) },
       { path: 'kanaly/sms/:reportId', element: <SmsScreen />, ...screen('screen.sms', true) },
       { path: 'kanaly/qr', element: <QrScreen />, ...screen('screen.qr', true) },
+      { path: 'eter', element: <EterScreen />, ...screen('screen.eter', true) },
     ],
   },
   {
@@ -55,6 +57,7 @@ const router = createBrowserRouter([
       { path: 'ustawienia', element: <SettingsScreen volunteer />, ...screen('screen.settings') },
       { path: 'konflikty', element: <ConflictsScreen />, ...screen('screen.conflicts', true) },
       { path: 'kanaly/qr', element: <QrScreen />, ...screen('screen.qr', true) },
+      { path: 'eter', element: <EterScreen />, ...screen('screen.eter', true) },
     ],
   },
   { path: '/sztab/*', element: <StaffScreen />, errorElement: <RouteError /> },

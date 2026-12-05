@@ -35,6 +35,8 @@ export interface StaffDashboardProps {
   /** `deviceId` undefined: any volunteer may take the task. */
   onAssign(incident: Incident, deviceId: string | undefined, title: string): void | Promise<void>;
   onBroadcast?(kind: Broadcast['kind'], message: string, token: string): void | Promise<void>;
+  /** "Eter": play the newest announcement as sound. */
+  onPlaySound?(): void | Promise<void>;
   /** Shown only when given (dev builds or `/sztab?demo`). */
   onReplay?(): void | Promise<void>;
 }
@@ -57,6 +59,7 @@ export function StaffDashboard({
   onReview,
   onAssign,
   onBroadcast,
+  onPlaySound,
   onReplay,
 }: StaffDashboardProps) {
   const t = staffMessages[language];
@@ -400,6 +403,11 @@ export function StaffDashboard({
                   {t.broadcast.send}
                 </button>
               </form>
+              {onPlaySound && (
+                <button type="button" disabled={busy} onClick={() => void act(onPlaySound)}>
+                  {busy ? t.broadcast.playing : t.broadcast.playSound}
+                </button>
+              )}
             </section>
           )}
           <p className="staff-feedback" aria-live="polite">

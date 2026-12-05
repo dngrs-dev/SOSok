@@ -224,7 +224,9 @@
     "conflicts": "Changes from several phones",
     "helpOthers": "Help others",
     "relay": "Pass on someone else's data",
-    "relayHint": "Someone nearby has no internet? Scan their QR code and we send their reports to HQ."
+    "relayHint": "Someone nearby has no internet? Scan their QR code and we send their reports to HQ.",
+    "eter": "Listen to HQ announcements",
+    "eterHint": "No internet: from a loudspeaker or radio"
   },
   "install": {
     "title": "Install SOSok",
@@ -323,7 +325,9 @@
       "alert": "Alert",
       "resource_update": "Resource update",
       "info": "Information",
-      "token": "Staff token (if set on the server)"
+      "token": "Staff token (if set on the server)",
+      "playSound": "Play the latest announcement as sound",
+      "playing": "Playing…"
     },
     "saved": "Saved",
     "error": "Action failed. Try again.",
@@ -464,7 +468,8 @@
     "conflicts": "Changes from several phones",
     "sms": "Send by SMS",
     "qr": "Pass data by QR code",
-    "tasks": "Tasks"
+    "tasks": "Tasks",
+    "eter": "Announcements by sound"
   },
   "statusAged": {
     "ok": "Probably works",
@@ -489,5 +494,15 @@
     "helpOnTheWay": "Help is on the way",
     "meToo": "I see it too",
     "meTooDone": "Thank you! Your confirmation will reach HQ."
+  },
+  "eter": {
+    "intro": "HQ can broadcast an announcement as sound, e.g. through a loudspeaker or a radio. Your phone hears it with no internet. Only announcements signed by HQ are shown.",
+    "idle": "Microphone off",
+    "listening": "Listening… Keep the phone close to the speaker.",
+    "start": "Start listening",
+    "stop": "Stop listening",
+    "rejected": "Rejected: this sound did not come from HQ.",
+    "noHq": "Connect to the internet once so the phone learns the HQ signature.",
+    "micError": "Could not turn on the microphone. Check the permissions."
   }
 }

@@ -226,7 +226,9 @@
     "conflicts": "Zmiany z kilku telefonów",
     "helpOthers": "Pomóż innym",
     "relay": "Przekaż dane za kogoś",
-    "relayHint": "Ktoś obok nie ma internetu? Zeskanuj jego kod QR, a wyślemy jego zgłoszenia do sztabu."
+    "relayHint": "Ktoś obok nie ma internetu? Zeskanuj jego kod QR, a wyślemy jego zgłoszenia do sztabu.",
+    "eter": "Słuchaj komunikatów sztabu",
+    "eterHint": "Bez internetu: z głośnika lub radia"
   },
   "install": {
     "title": "Zainstaluj SOSok",
@@ -325,7 +327,9 @@
       "alert": "Ostrzeżenie",
       "resource_update": "Aktualizacja zasobów",
       "info": "Informacja",
-      "token": "Token sztabu (jeśli ustawiony na serwerze)"
+      "token": "Token sztabu (jeśli ustawiony na serwerze)",
+      "playSound": "Nadaj ostatni komunikat dźwiękiem",
+      "playing": "Nadaję…"
     },
     "saved": "Zapisano",
     "error": "Operacja się nie powiodła. Spróbuj ponownie.",
@@ -469,7 +473,8 @@
     "conflicts": "Zmiany z kilku telefonów",
     "sms": "Wyślij SMS-em",
     "qr": "Przekaż dane kodem QR",
-    "tasks": "Zadania"
+    "tasks": "Zadania",
+    "eter": "Komunikaty przez dźwięk"
   },
   "statusAged": {
     "ok": "Chyba działa",
@@ -496,5 +501,15 @@
     "helpOnTheWay": "Pomoc jest w drodze",
     "meToo": "Ja też to widzę",
     "meTooDone": "Dziękujemy! Twoje potwierdzenie trafi do sztabu."
+  },
+  "eter": {
+    "intro": "Sztab może nadać komunikat dźwiękiem, np. przez głośnik albo radio. Telefon usłyszy go bez internetu. Pokazujemy tylko komunikaty podpisane przez sztab.",
+    "idle": "Mikrofon wyłączony",
+    "listening": "Słucham… Trzymaj telefon blisko głośnika.",
+    "start": "Zacznij słuchać",
+    "stop": "Przestań słuchać",
+    "rejected": "Odrzucono: ten dźwięk nie pochodzi od sztabu.",
+    "noHq": "Połącz się raz z internetem, aby telefon poznał podpis sztabu.",
+    "micError": "Nie udało się włączyć mikrofonu. Sprawdź uprawnienia."
   }
 }

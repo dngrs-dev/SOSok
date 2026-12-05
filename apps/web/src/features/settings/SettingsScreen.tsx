@@ -8,6 +8,7 @@ import {
   Info,
   Leaf,
   QrCode,
+  Radio,
   UserRound,
   Users,
 } from 'lucide-react';
@@ -94,6 +95,12 @@ export function SettingsScreen({ volunteer = false }: { volunteer?: boolean }) {
           to={`${base}/kanaly/qr`}
           icon={<QrCode aria-hidden size={18} />}
           title={t('settings.relay')}
+        />
+        <LinkRow
+          to={`${base}/eter`}
+          icon={<Radio aria-hidden size={18} />}
+          title={t('settings.eter')}
+          subtitle={t('settings.eterHint')}
         />
       </ListGroup>
 

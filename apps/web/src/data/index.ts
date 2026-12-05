@@ -40,3 +40,4 @@ export const importOps = core.importOps.bind(core);
 export const exportOpsSince = core.exportOpsSince.bind(core);
 export const getPeerVector = core.getPeerVector.bind(core);
 export const importBroadcast = core.importBroadcast.bind(core);
+export const importEterPacket = core.importEterPacket.bind(core);

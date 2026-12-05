@@ -21,7 +21,13 @@ import {
   useTasks,
 } from '@/data';
 import { buildStyle } from '@/features/map/mapStyle';
-import { loadStaffToken, publishStaffBroadcast, replayScenario, saveStaffToken } from './actions';
+import {
+  loadStaffToken,
+  playLatestBroadcast,
+  publishStaffBroadcast,
+  replayScenario,
+  saveStaffToken,
+} from './actions';
 import { staffLanguage, staffMessages } from './i18n';
 import { knownVolunteers, staffView, type DemoSignals } from './model';
 import { StaffDashboard } from './StaffDashboard';
@@ -177,6 +183,9 @@ export function StaffScreen() {
         await publishStaffBroadcast(kind, message, nextToken);
         saveStaffToken(nextToken);
         setToken(nextToken);
+      }}
+      onPlaySound={async () => {
+        await playLatestBroadcast();
       }}
       onReplay={
         demo

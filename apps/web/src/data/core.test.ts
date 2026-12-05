@@ -1,6 +1,11 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { Resource } from '@sosok/shared';
+import {
+  deviceIdFromPublicKey,
+  encodeEter,
+  generateDeviceKeys,
+  type Resource,
+} from '@sosok/shared';
 import { DataCore } from './core.js';
 import { SosokDB } from './db.js';
 
@@ -204,5 +209,28 @@ describe('staff-only ops over QR', () => {
     expect(await phone.db.incidents.count()).toBe(0);
     await fake.db.delete();
     await phone.db.delete();
+  });
+});
+
+describe('Eter packets (PLAN.md F5)', () => {
+  it('stores only announcements signed by the pinned HQ key', async () => {
+    const core = new DataCore(new SosokDB('eter-import'));
+    const hq = generateDeviceKeys();
+    const packet = encodeEter({ seq: 5, kind: 'info', text: 'Punkt wody czynny' }, hq.secretKey);
+    expect((await core.importEterPacket(packet)).result).toBe('no-hq');
+    await core.pinHq({ deviceId: deviceIdFromPublicKey(hq.publicKey), publicKey: hq.publicKey });
+    const forged = encodeEter(
+      { seq: 6, kind: 'alert', text: 'Fałsz' },
+      generateDeviceKeys().secretKey,
+    );
+    expect((await core.importEterPacket(forged)).result).toBe('rejected');
+    expect(await core.importEterPacket(packet)).toMatchObject({
+      result: 'added',
+      message: { seq: 5, text: 'Punkt wody czynny' },
+    });
+    expect((await core.importEterPacket(packet)).result).toBe('duplicate');
+    const row = await core.db.broadcasts.get('eter:5');
+    expect(row).toMatchObject({ channel: 'sound', payload: { message: 'Punkt wody czynny' } });
+    await core.db.delete();
   });
 });
