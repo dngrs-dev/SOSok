@@ -186,7 +186,11 @@
     "takenToast": "The task is yours.",
     "doneToast": "Task marked as done.",
     "myId": "Your number: {{id}}",
-    "handOverHint": "Show your code to someone with internet, or scan theirs"
+    "handOverHint": "Show your code to someone with internet, or scan theirs",
+    "voteHint": "Different on site?",
+    "voteOutdated": "No longer true",
+    "voteFalse": "False alarm",
+    "voteToast": "Thank you, HQ will see your view."
   },
   "taskState": {
     "open": "Open",

@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { submitReport } from '@/api';
 import { MapView } from '@/features/map/MapView';
-import type { LatLon } from '@/features/map/nearest';
+import { distanceMeters, type LatLon } from '@/features/map/nearest';
+
+const round4 = (n: number) => Math.round(n * 1e4) / 1e4;
 import { Button } from '@/ui/Button';
 import { locate, useGeo } from '@/ui/geolocation';
 import { CATEGORY_ICONS } from '@/ui/icons';
@@ -67,6 +69,11 @@ function ReportConfirmForm({ category }: { category: Parameters<typeof defaultSe
         lat: location.lat,
         lon: location.lon,
         accuracyM: accuracy,
+        // The author marked the event elsewhere: keep where they stood (~10 m),
+        // so HQ can weigh a report made from far away (PLAN.md F6).
+        ...(manual && position && distanceMeters(manual, position) > 30
+          ? { authorLat: round4(position.lat), authorLon: round4(position.lon) }
+          : {}),
         text: text.trim() || undefined,
         photoThumb: !lowData && photo ? photo : undefined,
       });

@@ -16,6 +16,7 @@ import {
   submitReport as submitReportCore,
   syncEngine,
   takeTask,
+  voteIncident as voteIncidentCore,
   updateResourceStatus as updateResourceStatusCore,
   useDeviceId as useDeviceIdCore,
   useIncidents as useIncidentsCore,
@@ -208,6 +209,11 @@ export function useTasks(): Task[] {
 
 export function useIncidents(): Incident[] {
   return useIncidentsCore() ?? EMPTY_INCIDENTS;
+}
+
+/** A volunteer on site says the incident is outdated or a false alarm (PLAN.md F6). */
+export function voteIncident(incidentId: string, kind: 'outdated' | 'false_alarm'): Promise<void> {
+  return voteIncidentCore(incidentId, kind);
 }
 
 /** Moves a task along the lattice open < taken < done (cancelled: staff only). */

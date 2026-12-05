@@ -1,7 +1,14 @@
 import { CircleCheck, Hand, MapPin, QrCode } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { setTaskState, useDeviceId, useIncidents, useResources, useTasks } from '@/api';
+import {
+  setTaskState,
+  useDeviceId,
+  useIncidents,
+  useResources,
+  useTasks,
+  voteIncident,
+} from '@/api';
 import { formatDistance } from '@/features/map/nearest';
 import { shortDeviceId } from '@/features/staff/model';
 import { Button } from '@/ui/Button';
@@ -102,6 +109,20 @@ function TaskCard({ view }: { view: TaskView }) {
   const urgent = task.priority >= 8;
   const [busy, setBusy] = useState(false);
 
+  async function vote(kind: 'outdated' | 'false_alarm') {
+    if (!task.incidentId) return;
+    setBusy(true);
+    try {
+      await voteIncident(task.incidentId, kind);
+      toast('volunteer.voteToast');
+    } catch (err) {
+      console.error(err);
+      toast('common.saveFailed', 'warning');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function change(state: 'taken' | 'done') {
     setBusy(true);
     try {
@@ -164,6 +185,19 @@ function TaskCard({ view }: { view: TaskView }) {
         ) : (
           <p className="text-sm text-muted">{t('volunteer.takenByOther')}</p>
         ))}
+      {task.state === 'taken' && mine && task.incidentId && (
+        <div className="flex flex-col gap-1">
+          <p className="text-xs text-muted">{t('volunteer.voteHint')}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button disabled={busy} onClick={() => void vote('outdated')} className="text-sm">
+              {t('volunteer.voteOutdated')}
+            </Button>
+            <Button disabled={busy} onClick={() => void vote('false_alarm')} className="text-sm">
+              {t('volunteer.voteFalse')}
+            </Button>
+          </div>
+        </div>
+      )}
       {task.state === 'done' && (
         <p className="flex items-center gap-2 text-sm font-medium text-ok-fg">
           <CircleCheck aria-hidden size={16} />

@@ -33,6 +33,7 @@ export const assignTask = core.assignTask.bind(core);
 export const completeTask = core.completeTask.bind(core);
 export const cancelTask = core.cancelTask.bind(core);
 export const decideIncident = core.decideIncident.bind(core);
+export const voteIncident = core.voteIncident.bind(core);
 export const putIncident = core.putIncident.bind(core);
 export const seedResources = core.seedResources.bind(core);
 export const importOps = core.importOps.bind(core);

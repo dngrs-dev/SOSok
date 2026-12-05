@@ -17,6 +17,7 @@ import {
   type Incident,
   type IncidentStatus,
   incidentDecisionOp,
+  incidentVoteOp,
   isStaffOnlyOp,
   mergeOp,
   type MergeConflict,
@@ -44,6 +45,7 @@ import {
   taskStateOps,
   verifyBroadcast,
   verifyOp,
+  type VoteKind,
 } from '@sosok/shared';
 import { ulid } from 'ulid';
 import { type OpSource, type RecordRow, SosokDB } from './db.js';
@@ -77,6 +79,9 @@ export interface NewReport {
   resourceId?: string;
   resourceStatus?: ResourceStatus;
   photoThumb?: string;
+  /** Where the author stood, when the event was marked elsewhere on the map. */
+  authorLat?: number;
+  authorLon?: number;
   /** A volunteer confirms the resource status on site (not stored in the report). */
   onSite?: boolean;
 }
@@ -404,6 +409,12 @@ export class DataCore {
   async decideIncident(incidentId: string, status: IncidentStatus): Promise<void> {
     await this.init();
     await this.local([incidentDecisionOp(this.opContext(), incidentId, status)]);
+  }
+
+  /** "Outdated" / "false alarm" from someone on site (PLAN.md F6). Anyone may vote. */
+  async voteIncident(incidentId: string, kind: VoteKind): Promise<void> {
+    await this.init();
+    await this.local([incidentVoteOp(this.opContext(), incidentId, kind)]);
   }
 
   /** Verification (M3): write an incident computed locally (LWW per field). */

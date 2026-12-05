@@ -188,7 +188,11 @@
     "takenToast": "Zadanie jest Twoje.",
     "doneToast": "Zadanie oznaczone jako wykonane.",
     "myId": "Twój numer: {{id}}",
-    "handOverHint": "Pokaż kod komuś z internetem albo zeskanuj czyjś"
+    "handOverHint": "Pokaż kod komuś z internetem albo zeskanuj czyjś",
+    "voteHint": "Na miejscu jest inaczej?",
+    "voteOutdated": "Już nieaktualne",
+    "voteFalse": "Fałszywy alarm",
+    "voteToast": "Dziękujemy, sztab zobaczy Twoją ocenę."
   },
   "taskState": {
     "open": "Otwarte",
