@@ -102,6 +102,7 @@ export const FIELD_KINDS: Record<EntityKind, Record<string, Exclude<MergeKind, '
     credibility: 'lww',
     status: 'lww',
     manualStatus: 'lww',
+    votes: 'gset',
     priority: 'lww',
     firstSeen: 'lww',
     lastSeen: 'lww',

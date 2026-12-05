@@ -6,6 +6,7 @@
 import type { z } from 'zod';
 import { HLC_MAX_DRIFT_MS, parseHlc } from './hlc.js';
 import { fieldKind, REPORT_PHOTO_FIELD } from './merge.js';
+import { parseVote, VOTES_FIELD } from './votes.js';
 import { incidentSchema, opSchema, reportSchema, resourceSchema, taskSchema } from './schemas.js';
 import type { EntityKind, Op } from './types.js';
 
@@ -79,6 +80,12 @@ export function validateOp(input: unknown): string | null {
       if (err) return err;
     }
     return null;
+  }
+  if (op.entity === 'incident' && op.field === VOTES_FIELD) {
+    // A device votes only for itself: "<own deviceId>:<outdated|false_alarm>".
+    const items = Array.isArray(op.value) ? op.value : [op.value];
+    const own = items.every((v) => typeof v === 'string' && parseVote(v)?.deviceId === op.deviceId);
+    if (!own) return "a vote must be the voter's own";
   }
   return checkFieldValue(op.entity, op.field, op.kind, op.value);
 }

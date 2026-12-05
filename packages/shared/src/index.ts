@@ -11,4 +11,5 @@ export * from './progress.js';
 export * from './explain.js';
 export * from './codec.js';
 export * from './authz.js';
+export * from './votes.js';
 export * from './verification/index.js';

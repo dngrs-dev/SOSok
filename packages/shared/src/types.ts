@@ -79,6 +79,12 @@ export interface Report {
   lat: number;
   lon: number;
   accuracyM?: number;
+  /**
+   * Where the author stood, only when they marked the event elsewhere on the
+   * map (rounded to ~10 m). Far from the event → less trust (PLAN.md F6).
+   */
+  authorLat?: number;
+  authorLon?: number;
   createdHlc: string;
   /** ≤ 140 chars. */
   text?: string;
@@ -116,6 +122,11 @@ export interface Incident {
   status: IncidentStatus;
   /** Manual staff decision; overrides automatic scoring (PLAN.md §5.2). */
   manualStatus?: IncidentStatus;
+  /**
+   * "Outdated" / "false alarm" votes from people on site, as a G-set of
+   * `<deviceId>:<outdated|false_alarm>` (PLAN.md F6).
+   */
+  votes?: string[];
   /** Sort order for HQ (higher = more urgent). */
   priority: number;
   firstSeen: number;

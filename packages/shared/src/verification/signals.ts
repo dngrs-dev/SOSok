@@ -3,7 +3,9 @@
  * HQ dashboard both feed `verifyIncidents` with them, so they agree on scores.
  */
 import type { Incident, Report, Task } from '../types.js';
-import type { DeviceHistory, IncidentReview } from './score.js';
+import { incidentVotes } from '../votes.js';
+import type { GeoPoint } from './cluster.js';
+import type { DeviceHistory, IncidentReview, IncidentVote } from './score.js';
 
 export interface VerificationSignals {
   /** incidentId → staff decision (`manualStatus`), which overrides scoring. */
@@ -12,6 +14,10 @@ export interface VerificationSignals {
   volunteerConfirmations: Set<string>;
   /** deviceId → how many of its reports staff reviewed and confirmed. */
   histories: Map<string, DeviceHistory>;
+  /** incidentId → "outdated" / "false alarm" votes from people on site. */
+  votes: Map<string, IncidentVote[]>;
+  /** reportId → where the author stood, when they marked the event elsewhere. */
+  authorLocations: Map<string, GeoPoint>;
 }
 
 const REVIEWS = new Set<string>(['confirmed', 'false_alarm', 'resolved']);
@@ -52,5 +58,18 @@ export function verificationSignals(input: {
     }
   }
 
-  return { reviews, volunteerConfirmations, histories };
+  const votes = new Map<string, IncidentVote[]>();
+  for (const incident of input.incidents) {
+    const list = incidentVotes(incident.votes);
+    if (list.length > 0) votes.set(incident.id, list);
+  }
+
+  const authorLocations = new Map<string, GeoPoint>();
+  for (const report of input.reports) {
+    if (report.authorLat !== undefined && report.authorLon !== undefined) {
+      authorLocations.set(report.id, { lat: report.authorLat, lon: report.authorLon });
+    }
+  }
+
+  return { reviews, volunteerConfirmations, histories, votes, authorLocations };
 }

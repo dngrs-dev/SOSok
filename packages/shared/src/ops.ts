@@ -4,6 +4,7 @@
  */
 import { ulid } from 'ulid';
 import { CONFIRMATIONS_PREFIX, REPORT_PHOTO_FIELD } from './merge.js';
+import { formatVote, VOTES_FIELD, type VoteKind } from './votes.js';
 import type {
   EntityKind,
   EntityMap,
@@ -128,6 +129,16 @@ export function resourceStatusOps(
       value: confirmer,
     },
   ];
+}
+
+/** "Outdated" / "false alarm" vote on an incident by someone on site (G-set). */
+export function incidentVoteOp(ctx: OpContext, incidentId: string, kind: VoteKind): Op {
+  return {
+    ...base(ctx, 'incident', incidentId, 1),
+    field: VOTES_FIELD,
+    kind: 'gset',
+    value: formatVote(ctx.deviceId, kind),
+  };
 }
 
 /** Change shelter occupancy by `delta` people (PN-counter). */
