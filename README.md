@@ -30,6 +30,7 @@ The planned stack is described in [PLAN.md §3](PLAN.md#3-tech-stack). This sect
 | [@fastify/compress](https://github.com/fastify/fastify-compress), [@fastify/cors](https://github.com/fastify/fastify-cors), [@fastify/static](https://github.com/fastify/fastify-static) | `apps/server` | gzip/brotli, CORS, serving the PWA |
 | [SQLite](https://sqlite.org/) via [better-sqlite3](https://github.com/WiseLibs/better-sqlite3) | `apps/server` | append-only op-log and materialised entities in one file |
 | [tsx](https://tsx.is/) | `apps/server` | runs the TypeScript server without a build step |
+| [Docker](https://www.docker.com/), [Fly.io](https://fly.io/), [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) | deployment | HTTPS hosting of server + PWA (see [apps/server/README.md](apps/server/README.md)) |
 
 ## Contributing
 
