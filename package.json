@@ -20,6 +20,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "fetch-osm": "tsx scripts/fetch-osm.ts",
+    "simulate": "tsx scripts/simulate.ts",
     "fetch-tiles": "tsx scripts/fetch-tiles.ts",
     "make-icons": "tsx scripts/make-icons.ts",
     "prepare": "husky"
