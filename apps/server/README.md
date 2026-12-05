@@ -58,7 +58,37 @@ await app.register(async (scope) =>
 
 ## Deploy (HTTPS)
 
-Phones only enable the Service Worker, camera and GPS over HTTPS.
+Phones only enable the Service Worker, camera and GPS over HTTPS. Whatever you pick, two things matter for the demo:
+
+- **A stable URL.** The installed PWA, its offline cache and its IndexedDB (reports, outbox, device key) belong to one origin. If the URL changes, phones start from zero: reinstall, new device id, queued ops left behind on the old origin. Prepare the phones on the URL you will present on.
+- **`STAFF_TOKEN` set** whenever the server is reachable from the internet; without it anyone can post staff broadcasts.
+
+| Option                  | URL                          | Live updates (SSE)        | Needs                               |
+| ----------------------- | ---------------------------- | ------------------------- | ----------------------------------- |
+| Quick tunnel            | random, new on every restart | no, phones poll every 5 s | nothing (cloudflared)               |
+| Named Cloudflare tunnel | stable, your domain          | yes                       | Cloudflare account + a domain on it |
+| Fly.io                  | stable `*.fly.dev`           | yes                       | Fly account (card)                  |
+
+Recommendation: quick tunnel for development and testing on phones; a named tunnel (HQ laptop story: "the server runs on a laptop at HQ") or Fly.io for the demo itself.
+
+**Quick tunnel** (HQ laptop / Raspberry Pi, no account):
+
+```bash
+STAFF_TOKEN=… pnpm serve   # build the PWA, start the server on :8787
+pnpm tunnel                # prints https://<random>.trycloudflare.com
+```
+
+Quick tunnels do not pass Server-Sent Events; the sync engine notices (no `hello` within 5 s) and polls every 5 s instead of 15 s. Measured over a quick tunnel: a status change on one phone reached another in about 4 s.
+
+**Named Cloudflare tunnel** (stable URL, SSE works):
+
+```bash
+cloudflared tunnel login                        # once, picks the domain
+cloudflared tunnel create sosok                 # once
+cloudflared tunnel route dns sosok sosok.example.org
+STAFF_TOKEN=… pnpm serve
+cloudflared tunnel run --url http://localhost:8787 sosok
+```
 
 **Fly.io** (Warsaw region, `fly.toml` in the repo root):
 
@@ -69,17 +99,11 @@ fly secrets set HQ_SEED=… STAFF_TOKEN=…
 fly deploy
 ```
 
-**HQ laptop / Raspberry Pi + Cloudflare Tunnel** (no account needed for a quick tunnel):
-
-```bash
-pnpm --filter @sosok/web build      # once M1's build exists
-pnpm --filter @sosok/server start
-cloudflared tunnel --url http://localhost:8787
-```
-
-**Docker** (any host):
+**Docker** (any host; the image builds the PWA and serves it with the API):
 
 ```bash
 docker build -t sosok .
-docker run -p 8080:8080 -v sosok-data:/data sosok
+docker run -p 8080:8080 -v sosok-data:/data -e STAFF_TOKEN=… sosok
 ```
+
+The server looks up static files per request, so `pnpm --filter @sosok/web build` while it runs is picked up without a restart.

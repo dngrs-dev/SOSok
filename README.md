@@ -70,11 +70,13 @@ pnpm make-icons   # PWA icons -> apps/web/public/icons/
 The service worker (and so offline start, camera and GPS on phones) only works on `localhost` or over HTTPS.
 
 ```sh
-pnpm serve        # build the PWA and start the HQ server on :8787 (serves both)
-pnpm tunnel       # in a second terminal: public https://….trycloudflare.com URL
+STAFF_TOKEN=… pnpm serve   # build the PWA and start the HQ server on :8787 (serves both)
+pnpm tunnel                # in a second terminal: public https://….trycloudflare.com URL
 ```
 
-Open the printed URL on the phones, then try airplane mode. Other options (Fly.io, Docker, a named tunnel with a stable URL) are in [apps/server/README.md](apps/server/README.md#deploy-https).
+On Windows PowerShell set the token with `$env:STAFF_TOKEN = '…'` before `pnpm serve`.
+
+Open the printed URL on the phones, then try airplane mode. The quick-tunnel URL changes on every restart, and a PWA's offline data belongs to its URL, so for the demo use a stable URL (named Cloudflare tunnel or Fly.io): see [apps/server/README.md](apps/server/README.md#deploy-https).
 
 ## Contributing
 
