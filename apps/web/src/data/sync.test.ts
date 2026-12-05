@@ -143,3 +143,29 @@ describe('SyncEngine with the real server', () => {
     expect(a.engine.getStatus().lastError).toBeUndefined();
   });
 });
+
+describe('broadcasts', () => {
+  it('phones pin the HQ key and receive verified broadcasts', async () => {
+    app = await buildApp();
+    cleanup.push(() => app.close());
+    const a = phone();
+    await a.engine.syncNow();
+    expect((await a.core.getHq())?.publicKey).toBe(app.hq.publicKey);
+
+    const b = app.hq.broadcast('alert', { text: 'Woda wróciła na Mokotowie' });
+    await a.engine.syncNow();
+    expect(await a.core.db.broadcasts.get(b.id)).toMatchObject({ seq: 1, channel: 'net' });
+    expect(await a.core.importBroadcast(b, 'sound')).toBe('duplicate');
+  });
+
+  it('rejects forged broadcasts (e.g. over the sound channel)', async () => {
+    app = await buildApp();
+    cleanup.push(() => app.close());
+    const a = phone();
+    await a.engine.syncNow();
+    const real = app.hq.broadcast('info', 'ok');
+    const forged = { ...real, id: 'forged', payload: 'Ewakuacja! (fake)' };
+    expect(await a.core.importBroadcast(forged, 'sound')).toBe('rejected');
+    expect(await a.core.importBroadcast({ junk: true }, 'sound')).toBe('rejected');
+  });
+});

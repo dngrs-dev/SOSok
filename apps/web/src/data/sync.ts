@@ -166,6 +166,7 @@ export class SyncEngine {
       if (this.failures > 0) await this.ping();
       this.setStatus({ connection: 'syncing' });
       await this.exchange();
+      await this.pullBroadcasts();
       this.failures = 0;
       const lastSyncAt = Date.now();
       await this.core.db.setMeta(META_LAST_SYNC, lastSyncAt);
@@ -223,6 +224,22 @@ export class SyncEngine {
       const outboxLeft = (await db.outbox.count()) > 0;
       if (!response.more && (!outboxLeft || batch.length === 0)) return;
     }
+  }
+
+  /** Pin the HQ key on first contact, then fetch new signed broadcasts. */
+  private async pullBroadcasts(): Promise<void> {
+    if (!(await this.core.getHq())) {
+      const res = await this.opts.fetch(`${this.opts.baseUrl}/api/hq`);
+      if (!res.ok) return;
+      const info = (await res.json()) as { deviceId?: unknown; publicKey?: unknown };
+      if (typeof info.deviceId !== 'string' || typeof info.publicKey !== 'string') return;
+      await this.core.pinHq({ deviceId: info.deviceId, publicKey: info.publicKey });
+    }
+    const since = await this.core.lastBroadcastSeq();
+    const res = await this.opts.fetch(`${this.opts.baseUrl}/api/broadcasts?since=${since}`);
+    if (!res.ok) return;
+    const body = (await res.json()) as { broadcasts?: unknown[] };
+    for (const b of body.broadcasts ?? []) await this.core.importBroadcast(b, 'net');
   }
 
   private async nextBatch(): Promise<Op[]> {
