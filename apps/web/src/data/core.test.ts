@@ -191,3 +191,18 @@ describe('seedResources fingerprint', () => {
     await core.db.delete();
   });
 });
+
+describe('staff-only ops over QR', () => {
+  it('drops a staff decision relayed from a phone that is not HQ', async () => {
+    const fake = new DataCore(new SosokDB('qr-staff-fake'));
+    const phone = new DataCore(new SosokDB('qr-staff-phone'));
+    await fake.decideIncident('inc-1', 'false_alarm');
+    await fake.submitReport({ category: 'no_water', severity: 1, lat: 52.2, lon: 21 });
+    const res = await phone.importOps(await fake.exportOpsSince({}), 'qr');
+    expect(res.added).toBe(1); // the report, not the decision
+    expect(res.rejected).toBe(1);
+    expect(await phone.db.incidents.count()).toBe(0);
+    await fake.db.delete();
+    await phone.db.delete();
+  });
+});

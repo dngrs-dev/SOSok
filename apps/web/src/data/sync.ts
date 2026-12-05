@@ -84,6 +84,8 @@ export class SyncEngine {
   private live?: LiveSource;
   /** Live stream opened but its `hello` never came: a proxy buffers it. */
   private liveBuffered = false;
+  /** Sent as `x-staff-token` by HQ dashboards, so staff decisions are accepted. */
+  private staffToken?: string;
   private liveTimer?: ReturnType<typeof setTimeout>;
   private readonly opts: Required<Omit<SyncEngineOptions, 'fetch' | 'eventSource'>> & {
     fetch: typeof fetch;
@@ -121,6 +123,11 @@ export class SyncEngine {
   private setStatus(patch: Partial<SyncStatus>): void {
     this.status = { ...this.status, ...patch };
     for (const l of this.listeners) l(this.status);
+  }
+
+  /** HQ dashboard: authenticate this device as staff on every sync. */
+  setStaffToken(token: string | undefined): void {
+    this.staffToken = token || undefined;
   }
 
   /** Change the pull interval (e.g. battery saver mode). */
@@ -345,6 +352,7 @@ export class SyncEngine {
   private async post(request: SyncRequest): Promise<SyncResponse> {
     const json = JSON.stringify(request);
     const headers: Record<string, string> = { 'content-type': 'application/json' };
+    if (this.staffToken) headers['x-staff-token'] = this.staffToken;
     let body: BodyInit = json;
     if (json.length > this.opts.gzipThreshold) {
       body = gzipSync(new TextEncoder().encode(json)) as Uint8Array<ArrayBuffer>;

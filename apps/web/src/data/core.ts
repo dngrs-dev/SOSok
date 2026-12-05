@@ -17,6 +17,7 @@ import {
   type Incident,
   type IncidentStatus,
   incidentDecisionOp,
+  isStaffOnlyOp,
   mergeOp,
   type MergeConflict,
   occupancyOp,
@@ -24,6 +25,7 @@ import {
   type OpContext,
   opsMissingFor,
   type PeerVector,
+  partitionAuthorizedOps,
   partitionValidOps,
   peerVectorOf,
   projectEntity,
@@ -40,6 +42,7 @@ import {
   type Task,
   taskStateOps,
   verifyBroadcast,
+  verifyOp,
 } from '@sosok/shared';
 import { ulid } from 'ulid';
 import { type OpSource, type RecordRow, SosokDB } from './db.js';
@@ -415,9 +418,21 @@ export class DataCore {
     input: readonly unknown[],
     channel: Exclude<OpSource, 'local'>,
   ): Promise<ApplyResult> {
-    const { valid, rejected } = partitionValidOps(input, { now: this.now() });
-    const result = await this.applyOps(valid, channel);
-    result.rejected += rejected.length;
+    const checked = partitionValidOps(input, { now: this.now() });
+    // Staff decisions arriving from another phone (QR, sound) are trusted only
+    // when HQ signed them; anything else comes through the server, which
+    // checks who is staff (PLAN.md §5.2).
+    const hq = await this.getHq();
+    const { allowed, rejected } = partitionAuthorizedOps(
+      checked.valid,
+      (deviceId) => !!hq && deviceId === hq.deviceId,
+    );
+    const signedByHq = allowed.filter(
+      (op) => !isStaffOnlyOp(op) || (hq !== undefined && verifyOp(op, hq.publicKey)),
+    );
+    const result = await this.applyOps(signedByHq, channel);
+    result.rejected +=
+      checked.rejected.length + rejected.length + allowed.length - signedByHq.length;
     return result;
   }
 
