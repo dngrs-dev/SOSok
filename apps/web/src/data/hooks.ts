@@ -14,7 +14,7 @@ import {
   type ResourceType,
   type Task,
 } from '@sosok/shared';
-import type { ConflictRow } from './db.js';
+import type { BroadcastRow, ConflictRow } from './db.js';
 import { core, syncEngine } from './instance.js';
 import type { SyncStatus } from './sync.js';
 
@@ -130,4 +130,12 @@ export function useDeviceId(): string | undefined {
     await core.init();
     return core.deviceId;
   });
+}
+
+/** Verified staff announcements, newest first. */
+export function useBroadcasts(limit = 20): BroadcastRow[] | undefined {
+  return useLiveQuery(async () => {
+    await core.init();
+    return core.db.broadcasts.orderBy('seq').reverse().limit(limit).toArray();
+  }, [limit]);
 }
