@@ -563,7 +563,14 @@ export class DataCore {
   /** Highest broadcast seq received (for `GET /api/broadcasts?since=`). */
   async lastBroadcastSeq(): Promise<number> {
     await this.init();
-    return (await this.db.broadcasts.orderBy('seq').last())?.seq ?? 0;
+    // A copy heard over sound does not count: the server still has to send
+    // the full announcement and every earlier one this phone missed.
+    const last = await this.db.broadcasts
+      .orderBy('seq')
+      .reverse()
+      .filter((b) => b.channel !== 'sound')
+      .first();
+    return last?.seq ?? 0;
   }
 
   /** What this device has: highest HLC per author device. */

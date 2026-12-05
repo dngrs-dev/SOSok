@@ -5,6 +5,7 @@ import {
   encodeEter,
   generateDeviceKeys,
   type Resource,
+  signBroadcast,
 } from '@sosok/shared';
 import { DataCore } from './core.js';
 import { SosokDB } from './db.js';
@@ -260,6 +261,24 @@ describe('Eter packets (PLAN.md F5)', () => {
     expect((await core.importEterPacket(packet)).result).toBe('duplicate');
     const row = await core.db.broadcasts.get('eter:5');
     expect(row).toMatchObject({ channel: 'sound', payload: { message: 'Punkt wody czynny' } });
+    await core.db.delete();
+  });
+
+  it('still fetches the full announcement and the ones missed before a heard one', async () => {
+    const core = new DataCore(new SosokDB('eter-seq'));
+    const hq = generateDeviceKeys();
+    await core.pinHq({ deviceId: deviceIdFromPublicKey(hq.publicKey), publicKey: hq.publicKey });
+    const announce = (seq: number, message: string) =>
+      core.importBroadcast(
+        signBroadcast({ id: `b${seq}`, seq, kind: 'info', payload: { message } }, hq),
+        'net',
+      );
+    expect(await announce(2, 'Woda na Puławskiej')).toBe('added');
+    await core.importEterPacket(encodeEter({ seq: 5, kind: 'info', text: 'Prąd' }, hq.secretKey));
+    expect(await core.lastBroadcastSeq()).toBe(2);
+    expect(await announce(5, 'Prąd wraca o 18:00')).toBe('added');
+    expect(await core.db.broadcasts.get('eter:5')).toBeUndefined();
+    expect(await core.lastBroadcastSeq()).toBe(5);
     await core.db.delete();
   });
 });
