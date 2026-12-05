@@ -147,7 +147,7 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
   app.addHook('onClose', async () => store.close());
 
   app.decorate('importOps', (raw: readonly unknown[]): ServerImportResult => {
-    const checked = partitionValidOps(raw);
+    const checked = partitionValidOps(raw, { now: Date.now() });
     const { valid, rejected } = checkSignatures(store, checked.valid);
     const ingest = store.ingest(valid);
     return {

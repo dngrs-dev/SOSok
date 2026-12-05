@@ -163,4 +163,27 @@ describe('partitionValidOps', () => {
     expect(valid).toEqual([good]);
     expect(rejected.map((r) => r.opId)).toEqual(['bad', '?']);
   });
+
+  it('rejects ops from a clock more than 24 h in the future when given the time', () => {
+    const now = 1_764_940_800_000;
+    const at = (wall: number): Op => ({
+      ...base,
+      opId: `op-${wall}`,
+      hlc: formatHlc({ wall, counter: 0, deviceId: 'dev-a' }),
+      entity: 'resource',
+      entityId: 'osm:node/1',
+      field: 'status',
+      kind: 'lww',
+      value: 'ok',
+    });
+    const soon = at(now + 60 * 60_000);
+    const year2030 = at(now + 4 * 365 * 24 * 60 * 60_000);
+    const checked = partitionValidOps([soon, year2030], { now });
+    expect(checked.valid).toEqual([soon]);
+    expect(checked.rejected).toEqual([
+      { opId: year2030.opId, reason: 'hlc is too far in the future' },
+    ]);
+    // Without a clock (pure merging), nothing is rejected for its time.
+    expect(partitionValidOps([year2030]).valid).toEqual([year2030]);
+  });
 });

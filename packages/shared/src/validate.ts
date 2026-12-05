@@ -4,6 +4,7 @@
  * and merge rule.
  */
 import type { z } from 'zod';
+import { HLC_MAX_DRIFT_MS, parseHlc } from './hlc.js';
 import { fieldKind } from './merge.js';
 import { incidentSchema, opSchema, reportSchema, resourceSchema, taskSchema } from './schemas.js';
 import type { EntityKind, Op } from './types.js';
@@ -78,15 +79,32 @@ export function validateOp(input: unknown): string | null {
   return checkFieldValue(op.entity, op.field, op.kind, op.value);
 }
 
-/** Split ops into valid ones and rejections. */
-export function partitionValidOps(inputs: readonly unknown[]): {
+/**
+ * Rejects an op stamped more than `HLC_MAX_DRIFT_MS` (24 h) ahead of the
+ * receiver's clock. Such an op (a phone with its clock set to 2030) would
+ * otherwise win every last-writer-wins field until real time caught up.
+ */
+export function checkClockSkew(op: Pick<Op, 'hlc'>, now: number): string | null {
+  return parseHlc(op.hlc).wall > now + HLC_MAX_DRIFT_MS ? 'hlc is too far in the future' : null;
+}
+
+/**
+ * Split ops into valid ones and rejections. With `now`, ops from a clock far
+ * in the future are rejected too (receivers pass their own clock).
+ */
+export function partitionValidOps(
+  inputs: readonly unknown[],
+  options: { now?: number } = {},
+): {
   valid: Op[];
   rejected: { opId: string; reason: string }[];
 } {
   const valid: Op[] = [];
   const rejected: { opId: string; reason: string }[] = [];
   for (const input of inputs) {
-    const reason = validateOp(input);
+    const reason =
+      validateOp(input) ??
+      (options.now === undefined ? null : checkClockSkew(input as Op, options.now));
     if (reason === null) valid.push(input as Op);
     else {
       const opId =

@@ -399,7 +399,7 @@ export class DataCore {
     input: readonly unknown[],
     channel: Exclude<OpSource, 'local'>,
   ): Promise<ApplyResult> {
-    const { valid, rejected } = partitionValidOps(input);
+    const { valid, rejected } = partitionValidOps(input, { now: this.now() });
     const result = await this.applyOps(valid, channel);
     result.rejected += rejected.length;
     return result;
