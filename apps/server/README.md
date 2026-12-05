@@ -17,6 +17,7 @@ pnpm --filter @sosok/server dev      # watch mode, http://localhost:8787
 | `STATIC_DIR`  | `apps/web/dist`                 | built PWA, served with SPA fallback if it exists                                        |
 | `HQ_SEED`     | –                               | base64 32-byte seed of the HQ Ed25519 key (otherwise generated once and kept in the DB) |
 | `STAFF_TOKEN` | –                               | required in `x-staff-token` for staff endpoints (unset = open, local demo only)         |
+| `SMS_SECRET`  | –                               | signing key of the SMS Gateway for Android webhook; enables `POST /api/sms/inbound`     |
 | `LOG_LEVEL`   | `info`                          | pino log level                                                                          |
 
 Generate an `HQ_SEED`: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
@@ -32,6 +33,7 @@ Generate an `HQ_SEED`: `node -e "console.log(require('crypto').randomBytes(32).t
 | `POST` | `/api/broadcast`            | staff: `{ kind, payload }` → signed `Broadcast`                                                                                                                                    |
 | `GET`  | `/api/verification`         | `{ computedAt, limitedReportCount, breakdowns }`: score breakdown per incident from the worker's last run, for the dashboard                                                       |
 | `POST` | `/api/demo/replay`          | staff: replays the "Blackout in Mokotów" scenario (200 report ops) and recomputes incidents → `{ reports, added, incidents, fakeReportIds }`                                       |
+| `POST` | `/api/sms/inbound`          | SMS gateway webhook (HMAC-SHA256 in `x-signature` over body + `x-timestamp`): an `SOS1:` message → a report op with a retry-stable id                                              |
 
 Signature policy: once a device has sent its `publicKey`, every op it authors must carry a valid Ed25519 signature. Ops relayed for unknown devices (QR courier, SMS) are accepted unsigned.
 
@@ -43,13 +45,7 @@ Signature policy: once a device has sent its `publicKey`, every op it authors mu
 - `replaceIncidents(incidents)` writes only the fields that changed, as HQ-signed ops, so incidents sync to every phone. It never overwrites a staff decision.
 - `setDemoSignals()` keeps the scenario's simulated history and author positions (only the replay uses it).
 
-**M4, SMS intake.** `app.importOps(ops)` validates, checks signatures and stores ops from any channel, idempotently:
-
-```ts
-await app.register(async (scope) =>
-  registerSmsInbound(scope, { secret, importOps: async (ops) => app.importOps(ops) }),
-);
-```
+**SMS intake (M4).** With `SMS_SECRET` set, [src/sms/inbound.ts](src/sms/inbound.ts) is registered in its own scope, because it reads the raw body to check the signature. It turns each `SOS1:` message into a report op and passes it to `app.importOps`, the path every channel uses. Other texts sent to the gateway number are ignored.
 
 **Anything else.** Create ops with the factories from `@sosok/shared` and `app.hq.commit(ops)`: it signs them with the HQ key and orders them after every op the server has seen, so they sync to all phones like any other change.
 
