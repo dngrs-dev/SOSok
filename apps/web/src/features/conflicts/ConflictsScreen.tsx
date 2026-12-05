@@ -21,6 +21,9 @@ import { cn } from '@/ui/cn';
 import { RESOURCE_ICONS } from '@/ui/icons';
 import { StatusBadge } from '@/ui/StatusBadge';
 
+/** Bookkeeping fields that always change together with one shown here. */
+const HIDDEN_FIELDS = new Set(['statusConfirmedAt']);
+
 /** Merge rules shown in the legend, in the order of PLAN.md §5.2. */
 const RULES = ['lww', 'counter', 'gset', 'state', 'append', 'manual'] as const;
 
@@ -43,7 +46,8 @@ function wallOf(hlc: string): number {
  */
 export function ConflictsScreen() {
   const { t } = useTranslation();
-  const conflicts = useConflicts(30);
+  const all = useConflicts(30);
+  const conflicts = useMemo(() => all?.filter((c) => !HIDDEN_FIELDS.has(c.field)), [all]);
   const counters = useCounterMerges();
   const resources = useResources();
   const byId = useMemo(() => new Map((resources ?? []).map((r) => [r.id, r])), [resources]);
