@@ -2,22 +2,38 @@
 
 ## Setup
 
-Prepare the resident phone, volunteer or HQ receiver phone, projector, and an Android SMS gateway with a separate number. Load the deployed HTTPS PWA on both demo phones while online. Use the simulated Mokotów scenario, a fixture report with a short message, and two conflicting offline water-status updates. Put the resident phone in airplane mode for the first half. For SMS, turn airplane mode off while keeping Wi-Fi and mobile data disabled so the phone can reach the cellular SMS service. Keep the gateway online.
+Devices: a resident phone, a volunteer phone, the HQ laptop on the projector, and an Android phone with a separate SIM as the SMS gateway.
 
-Present in Polish and switch the UI to English once near the end. Use the counts and credibility scores observed in the rehearsal build.
+1. Start HQ with a stable HTTPS URL. A PWA's offline data belongs to its URL, so use a named tunnel or Fly.io, not a quick tunnel ([apps/server/README.md](../apps/server/README.md#deploy-https)).
 
-| Time | Show | Speaking cue |
-|---|---|---|
-| 0:00–0:25 | Start with the map on the projector | When mobile data goes down, a resident still needs to know where to find water and how to get a report through. SOSok keeps the map and report queue on the phone. |
-| 0:25–1:05 | Reveal airplane mode, open nearest water and report a point empty | The phone can find nearby resources and save changes while it has no connection. This report is now in the queue. |
-| 1:05–1:45 | Replay the Mokotów scenario at HQ and open one incident | HQ groups reports that describe the same event. Open the source reports and show how independent observations affect credibility. |
-| 1:45–2:50 | Scan an animated QR offline, then restore cellular SMS only and send a separate SOS | The volunteer can carry operations on a phone. Show the receipt, then open a compact report in the SMS app. Read the byte count on the resident screen and show the delivered report at HQ. |
-| 2:50–3:35 | Reconnect the phones and show the resource conflict | The newest status update wins under the clock rule. Both volunteers' occupancy deltas contribute to the total. |
-| 3:35–4:30 | Assign a task, take it on the volunteer phone, mark it done | HQ can follow a report from verification through response. The resident sees the outcome after sync. |
-| 4:30–5:00 | Switch PL to EN and return to the HQ view | The PWA can be installed from the browser. HQ can run on a laptop and use a spare Android handset for SMS. |
+   ```sh
+   STAFF_TOKEN=… SMS_SECRET=<gateway signing key> VITE_SMS_NUMBER=+48… pnpm serve
+   ```
+
+2. In SMS Gateway for Android, register the `sms:received` webhook to `https://<hq>/api/sms/inbound` (see the README).
+3. Open the URL on both phones while online, go through onboarding and install the app. On the volunteer phone, open `/wolontariusz`.
+4. On the laptop, open `/sztab?demo`. Enter the staff token in the announcement form once; the laptop remembers it.
+5. Before the demo, put both phones in airplane mode. Change the status of the same water point on both: "empty" on one, "works" on the other. Add +5 people to the same shelter on both.
+
+Present in Polish. Switch to English once, near the end (Settings → Language). Use the counts and scores from the rehearsal.
+
+| Time      | Show                                                                                                                                                            | Speaking cue                                                                                                                                                      |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0:00–0:25 | The map on the resident phone, airplane mode visible                                                                                                            | When mobile data goes down, a resident still needs to know where to find water and how to get a report through. SOSok keeps the map and the queue on the phone.   |
+| 0:25–1:05 | "Nearest", then report "No water" in 2 taps; "My reports" shows "Queued"                                                                                        | No network, and the report is safe in the queue.                                                                                                                  |
+| 1:05–1:45 | Laptop: "Replay scenario" → 200 reports become ~36 incidents; open one and its score breakdown; the fakes stay "Unverified"                                     | HQ sees incidents, not 200 messages. Every score is explained: independent devices, reputation, photo, time.                                                      |
+| 1:45–2:50 | Resident: "Hand over by QR" → volunteer scans → "Received N changes". Then the resident turns on cellular only: SMS screen, "Your report weighs 21 bytes", send | Phone to phone, no network. The volunteer carries the reports to HQ. With cellular signal only, one SMS of 21 bytes reaches HQ: watch it appear on the dashboard. |
+| 2:50–3:35 | Both phones back online → `/konflikty`: "+5 and +5 → 10", and the status the later change set                                                                   | Two offline phones changed the same point. Numbers add up, statuses follow the clock, nothing is lost.                                                            |
+| 3:35–4:30 | HQ assigns a task to any volunteer → volunteer phone: "I'll take it" → "Done"; the incident turns "Confirmed"; the resident's report advances                   | The loop closes: report → verification → response → confirmation.                                                                                                 |
+| 4:30–5:00 | HQ broadcast "Water is back at …" → banner "Signed by HQ" on the phones; switch PL → EN                                                                         | Only messages signed by HQ are shown. No app store needed; HQ runs on a laptop, SMS on an old Android phone.                                                      |
 
 ## Backup recording
 
-Record the phone screens and HQ desktop from the same rehearsal. Capture the airplane-mode icon, offline nearest-water result, queued report, QR sender and receiver in the same shot, receipt count, SMS size and composer, HQ arrival, conflict resolution, and volunteer task completion. Hide real numbers, notification previews, and credentials before recording. Use the timed script as the voiceover and keep the exported MP4 available locally on the presentation laptop.
+Record the phone screens and the HQ laptop during the same rehearsal. Capture:
 
-Save screenshots from the recording for the README. Capture legible frames on the native phone screens and crop only unrelated browser or desktop chrome.
+- the airplane-mode icon, the offline "Nearest" result and the queued report;
+- the QR sender and receiver in one shot, and the received count;
+- the SMS weight and the SMS app, then the report arriving at HQ;
+- the conflicts screen, the volunteer task, and the signed banner.
+
+Hide real phone numbers, notification previews and tokens. Use the table as the voiceover, and keep the exported MP4 on the presentation laptop. Save legible frames as README screenshots.
