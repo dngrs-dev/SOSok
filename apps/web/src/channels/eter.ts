@@ -105,7 +105,15 @@ export async function listenForPackets(
     audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
   });
   const context = new AudioContext();
-  const decode = await createSoundDecoder(context.sampleRate);
+  let decode: Awaited<ReturnType<typeof createSoundDecoder>>;
+  try {
+    decode = await createSoundDecoder(context.sampleRate);
+  } catch (err) {
+    // The decoder did not load: release the microphone before reporting it.
+    for (const track of stream.getTracks()) track.stop();
+    void context.close();
+    throw err;
+  }
   const source = context.createMediaStreamSource(stream);
   // ScriptProcessor is deprecated but works everywhere ggwave runs, and the
   // decoder needs plain sample chunks on the main thread.

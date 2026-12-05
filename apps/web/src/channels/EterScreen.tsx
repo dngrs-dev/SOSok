@@ -25,12 +25,24 @@ export function EterScreen() {
   const [state, setState] = useState<State>({ kind: 'idle' });
   const [listening, setListening] = useState(false);
   const stop = useRef<(() => void) | undefined>(undefined);
+  const starting = useRef(false);
+  const mounted = useRef(true);
 
-  useEffect(() => () => stop.current?.(), []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      stop.current?.();
+      stop.current = undefined;
+    };
+  }, []);
 
   async function start() {
+    // One microphone at a time, also on a double tap during the permission prompt.
+    if (starting.current || stop.current) return;
+    starting.current = true;
     try {
-      stop.current = await listenForPackets((packet) => {
+      const release = await listenForPackets((packet) => {
         void importEterPacket(packet).then(({ result, message }) => {
           if (result === 'no-hq') setState({ kind: 'no-hq' });
           else if (result === 'rejected') setState({ kind: 'rejected' });
@@ -40,11 +52,17 @@ export function EterScreen() {
           }
         });
       });
+      // The screen was left while the permission prompt was open: let go of
+      // the microphone instead of listening in the background.
+      if (!mounted.current) return release();
+      stop.current = release;
       setState({ kind: 'listening' });
       setListening(true);
     } catch (err) {
       console.error(err);
-      setState({ kind: 'micError' });
+      if (mounted.current) setState({ kind: 'micError' });
+    } finally {
+      starting.current = false;
     }
   }
 
