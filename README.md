@@ -78,6 +78,7 @@ The service worker (and so offline start, camera and GPS on phones) only works o
 
 ```sh
 STAFF_TOKEN=… pnpm serve   # build the PWA and start the HQ server on :8787 (serves both)
+                           # add SMS_SECRET=… to accept SMS reports (see below)
 pnpm tunnel                # in a second terminal: public https://….trycloudflare.com URL
 ```
 
@@ -109,6 +110,20 @@ pnpm simulate --url http://localhost:8787        # replay on a running server (a
 ```
 
 The dashboard has the same "Replay scenario" button in dev builds and at `/sztab?demo`.
+
+## Channels without internet
+
+- **QR, phone to phone:** "Hand over by QR" plays the phone's queued changes as an animated QR code, and the other phone scans it. The receiver carries the changes on to HQ with its next sync.
+- **SMS:** a queued report can go as one SMS, `SOS1:…` (21 bytes without text), to the HQ gateway number. Set the number at build time with `VITE_SMS_NUMBER=+48…`, or enter it on the SMS screen.
+
+Connect the SMS gateway:
+
+1. Install [SMS Gateway for Android](https://sms-gate.app/) on a spare phone with an active SIM, and grant it access to incoming SMS.
+2. Copy the signing key from **Settings → Webhooks → Signing Key**, and start HQ with `SMS_SECRET=<that key>`. Keep the key out of the web bundle.
+3. Register an `sms:received` webhook pointing to `https://<hq-domain>/api/sms/inbound` ([webhook docs](https://docs.sms-gate.app/features/webhooks/)).
+4. Test: on a phone with Wi-Fi and mobile data off but cellular on, send a report by SMS. It shows up on `/sztab` once. A webhook retry gives the same report, and when the phone later syncs the same report online, HQ does not count it twice.
+
+Formats and limits: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Contributing
 
