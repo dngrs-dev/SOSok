@@ -28,6 +28,11 @@ import { Hq } from './hq.js';
 import { loadPoiFile } from './poi.js';
 import { OpStore } from './store.js';
 import { createVerificationStore, type VerificationStore } from './verification-store.js';
+import {
+  startVerificationWorker,
+  type VerificationWorker,
+  type WorkerOptions,
+} from './verification/worker.js';
 
 export const SERVER_VERSION = '0.1.0';
 
@@ -54,6 +59,8 @@ export interface AppOptions {
    * sees every shelter and hospital. Default: `<staticDir>/data/poi.geojson`.
    */
   poiPath?: string;
+  /** Verification worker settings; `false` turns it off (unit tests). */
+  verificationWorker?: WorkerOptions | false;
 }
 
 /** `GET /api/hq` response: the key phones pin to verify broadcasts. */
@@ -81,6 +88,8 @@ declare module 'fastify' {
     importOps(raw: readonly unknown[]): ServerImportResult;
     /** Data in / incidents out for the verification worker (M3). */
     verification: VerificationStore;
+    /** Recomputes incidents when ops arrive; undefined when turned off. */
+    verificationWorker?: VerificationWorker;
   }
 }
 
@@ -212,6 +221,9 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
   const poiPath = options.poiPath ?? (staticDir && resolve(staticDir, 'data/poi.geojson'));
   const resourceBases = poiPath ? loadPoiFile(poiPath) : [];
   app.decorate('verification', createVerificationStore(app, resourceBases));
+  if (options.verificationWorker !== false) {
+    app.decorate('verificationWorker', startVerificationWorker(app, options.verificationWorker));
+  }
 
   if (staticDir && existsSync(staticDir)) {
     // Files are looked up per request (not only those present at start), so
