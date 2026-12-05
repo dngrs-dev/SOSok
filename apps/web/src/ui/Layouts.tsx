@@ -63,7 +63,11 @@ function Frame({ badge, nav }: { badge?: string; nav: ReactNode }) {
       <AppBar badge={badge} />
       <ConnectionStrip />
       <BroadcastBanner />
-      <main className="relative min-h-0 flex-1 overflow-y-auto">
+      {/* Focusable, so keyboard users can scroll screens with no controls (WCAG 2.1.1). */}
+      <main
+        tabIndex={0}
+        className="relative min-h-0 flex-1 overflow-y-auto outline-none focus-visible:outline-3"
+      >
         <Outlet />
       </main>
       <InstallPrompt />
