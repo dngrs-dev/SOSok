@@ -34,11 +34,13 @@ describe('compat', () => {
       online: true,
       syncing: true,
       queued: 3,
+      testOffline: false,
     });
-    expect(toUiSyncStatus({ connection: 'offline', queued: 0 })).toEqual({
+    expect(toUiSyncStatus({ connection: 'offline', queued: 0, testOffline: true })).toEqual({
       online: false,
       syncing: false,
       queued: 0,
+      testOffline: true,
     });
   });
 
