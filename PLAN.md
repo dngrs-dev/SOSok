@@ -307,9 +307,8 @@ Without text ≈ 22 bytes → ~32 characters. With short text it still fits in a
 - [ ] "Hand data over to HQ" button → QR exchange (F5)
 
 ### F9. Energy saving and resilience
-- [ ] "Battery saver" mode: GPS on demand only, batched sync every N minutes, no map animations, dark theme
-- [ ] Battery level and tip (Battery API where available — Chrome/Android)
-- [ ] "Low data" mode: no photos, deltas only
+- [ ] "Battery and data saver" mode (one switch): GPS on demand only, batched sync every N minutes, no map animations, dark theme, no photos, deltas only
+- [ ] Battery level in the top bar and a tip (Battery API where available — Chrome/Android); the saver turns on by itself below 20% and off again when charging
 - [ ] Error handling: the app never shows a blank screen; error boundary + recovery from IndexedDB
 
 ### F10. Demo data and simulation
@@ -369,7 +368,7 @@ Functional parts: **F1, F2, F3, F9**, UI for **F8**.
 | P0 | Report flow ≤ 2 taps, SOS by long press, "My reports" |
 | P1 | Online/Offline/queue indicator, "No network → SMS / QR" screen (buttons lead to M4) |
 | P1 | Volunteer UI: task list, "I'll take it / Done", resource confirmation |
-| P1 | Battery saver, dark/light theme, "Low data" mode |
+| P1 | Battery and data saver, system/light/dark theme |
 | P1 | Language switch PL/EN; check every screen in both languages (no overflowing Polish labels) |
 | P2 | Micro-interactions, 3-screen onboarding, accessibility (screen reader labels) |
 

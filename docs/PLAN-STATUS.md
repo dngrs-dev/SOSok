@@ -59,7 +59,7 @@ What is done, where it lives, and why something differs from [PLAN.md](../PLAN.m
 | Dexie schema, HLC, applyOp, outbox, priorities, 32 KB, gzip | ✅     | [apps/web/src/data/](../apps/web/src/data/), [packages/shared/](../packages/shared/)                                                              |
 | Connectivity detector                                       | 🔀     | The sync request itself is the probe; `/api/health` is pinged only after a failure, with backoff. SSE hints instead of fast polling save battery. |
 | Delta sync by cursor, idempotent                            | ✅     | `store.opsSince`, `INSERT OR IGNORE`                                                                                                              |
-| Photos separately, on a good connection only                | ✅     | Photo is its own priority-3 op; held in "Low data" and on 2G/save-data                                                                            |
+| Photos separately, on a good connection only                | ✅     | Photo is its own priority-3 op; held by the battery and data saver and on 2G/save-data                                                            |
 | Device identity Ed25519                                     | ✅     | `crypto.ts`; unknown devices may still send unsigned ops (trust on first use)                                                                     |
 | Server Fastify + SQLite                                     | ✅     | [apps/server/](../apps/server/)                                                                                                                   |
 | Conflicts screen                                            | ✅     | Settings → "Changes from several phones"                                                                                                          |
@@ -99,8 +99,8 @@ What is done, where it lives, and why something differs from [PLAN.md](../PLAN.m
 | Item                                                      | Status | Where / why                                                                      |
 | --------------------------------------------------------- | ------ | -------------------------------------------------------------------------------- |
 | Tasks, take → done, on-site confirmation, hand over by QR | ✅     | [features/volunteer/](../apps/web/src/features/volunteer/)                       |
-| Battery saver                                             | ✅     | GPS on demand, no animations, dark, pull every 5 min, uploads batched except SOS |
-| Low data                                                  | ✅     | No new photos, held photos, other people's photos left out of downloads          |
+| Battery and data saver (one switch, auto below 20%)       | ✅ 🔀  | GPS on demand, no animations, dark, pull every 5 min, uploads batched except SOS |
+| ↳ data part (was a separate "Low data" switch)            | ✅ 🔀  | No new photos, held photos, other people's photos left out of downloads          |
 | Error boundary                                            | ✅     | `ui/ErrorBoundary.tsx`; data stays in IndexedDB                                  |
 | Scenario, simulator, replay button                        | ✅ 🔀  | Replay also at `/sztab?demo` so it works on a production build                   |
 | Conflict demo set                                         | 🔀     | Created live on two phones (DEMO.md step 5): more convincing than seeded data    |

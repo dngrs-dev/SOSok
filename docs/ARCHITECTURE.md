@@ -48,9 +48,9 @@ Conflicts the merge resolved are listed on the phone at `/konflikty` (for exampl
 
 Anyone may report, confirm a resource, count people, vote, take a task and finish it. Staff-only operations ([packages/shared/src/authz.ts](../packages/shared/src/authz.ts)): any write to an incident other than a vote, task creation and assignment, and cancelling a task. The server accepts them only from the HQ device (HQ-signed) or from devices registered as staff: a device that synced with the staff key. Phones drop staff-only operations that arrive over QR unless HQ signed them. Operations stamped more than 24 hours in the future are rejected, so a phone with a wrong clock cannot win every last-writer-wins field.
 
-## Photos and low data
+## Photos and the battery and data saver
 
-A report's photo (≤ 10 KB JPEG) is a separate operation at priority 3, so the report itself leaves first. The phone sends photos only when "Low data" is off and the connection is not 2G or "save data". In "Low data" mode the phone also asks the server to leave other people's photos out of the sync; those photos are not fetched later. Battery saver syncs in batches every 5 minutes, but an SOS (priority 0) still leaves at once.
+A report's photo (≤ 10 KB JPEG) is a separate operation at priority 3, so the report itself leaves first. The phone sends photos only when the battery and data saver is off and the connection is not 2G or "save data". With the saver on, the phone also asks the server to leave other people's photos out of the sync; those photos are not fetched later. The saver also syncs in batches every 5 minutes, but an SOS (priority 0) still leaves at once. It turns on by itself below 20% battery while discharging.
 
 ## HQ identity and broadcasts
 
