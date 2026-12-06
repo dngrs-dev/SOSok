@@ -90,6 +90,9 @@ export function SmsScreen() {
               </a>
               <p className="text-sm text-muted">{t('channels.smsAfter')}</p>
             </>
+          ) : !isSmsNumber(number) ? (
+            // Nothing failed yet: the number is still missing or incomplete.
+            <p className="text-[15px] text-muted">{t('channels.smsNeedNumber')}</p>
           ) : (
             poiIds && <p className="text-[15px]">{t('channels.smsError')}</p>
           )}

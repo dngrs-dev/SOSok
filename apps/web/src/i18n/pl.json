@@ -588,6 +588,7 @@
     "qrError": "Przesyłanie kodem QR nie powiodło się. Spróbuj ponownie.",
     "cameraError": "Nie udało się uruchomić aparatu. Sprawdź uprawnienia i spróbuj ponownie.",
     "sendSms": "Otwórz SMS ze zgłoszeniem",
+    "smsNeedNumber": "Wpisz numer SMS sztabu, aby przygotować wiadomość.",
     "smsError": "Nie udało się przygotować SMS-a. Sprawdź numer odbiorcy, dane zgłoszenia i długość wiadomości.",
     "qrIntro": "Kod QR przenosi zgłoszenia z telefonu do telefonu, bez internetu.",
     "nothingToSend": "Nie masz nic do przekazania: wszystko dotarło już do sztabu.",

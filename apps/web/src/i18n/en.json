@@ -580,6 +580,7 @@
     "qrError": "QR transfer failed. Try again.",
     "cameraError": "The camera could not start. Check camera access and try again.",
     "sendSms": "Open SMS with report",
+    "smsNeedNumber": "Enter the HQ SMS number to prepare the message.",
     "smsError": "This report could not be prepared for SMS. Check the recipient, report details and message length.",
     "qrIntro": "A QR code carries reports from phone to phone, without internet.",
     "nothingToSend": "Nothing to hand over: everything has already reached HQ.",
