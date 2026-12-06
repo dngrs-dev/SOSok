@@ -235,6 +235,8 @@ export interface SyncRequest {
   /** "Low data" mode: the server leaves other people's photos out (PLAN.md F9). */
   lowData?: boolean;
   volunteerPresence?: VolunteerPresence;
+  /** Data set this device holds (`SyncResponse.dataset`), when it knows one. */
+  dataset?: string;
 }
 
 /** `POST /api/sync` response. */
@@ -250,6 +252,11 @@ export interface SyncResponse {
   /** opIds the server rejected, with a reason. */
   rejected: { opId: string; reason: string }[];
   volunteerPresenceHlc?: string;
+  /**
+   * Id of the server's data set. It changes only when the demo data is reset;
+   * a phone that sees a new id drops its local copy and syncs from scratch.
+   */
+  dataset?: string;
 }
 
 /** `POST /api/sms/inbound` body from SMS Gateway for Android. */
