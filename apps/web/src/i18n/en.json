@@ -703,5 +703,25 @@
   "battery": {
     "level": "Battery: {{level}}%. Open settings",
     "charging": "Battery: {{level}}%, charging. Open settings"
+  },
+  "search": {
+    "placeholder": "Search for an address or place",
+    "report": "Type the address, e.g. Czerniakowska 12",
+    "staff": "Find an address on the map",
+    "clear": "Clear",
+    "results": "Search results",
+    "none": "Nothing found in Warsaw",
+    "unavailable": "Search is unavailable. Try again.",
+    "numberOffline": "Offline we show the street. We will find the house number when the network is back.",
+    "kind": {
+      "address": "Address",
+      "street": "Street",
+      "area": "Area",
+      "poi": "Place"
+    },
+    "around": "{{title}} · {{place}}",
+    "myLocation": "My location",
+    "chosen": "Address: {{place}}",
+    "remove": "Remove the pin"
   }
 }

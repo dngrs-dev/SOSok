@@ -249,3 +249,36 @@
 [data-theme='dark'] .maplibregl-ctrl-attrib a {
   color: #fff;
 }
+
+/* Searched address on a map: label above a red pin. */
+.place-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.place-pin__label {
+  max-width: 220px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--sos-surface);
+  color: var(--sos-text);
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+}
+
+.place-pin__icon path {
+  fill: #d70015;
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.place-pin__icon circle {
+  fill: #fff;
+}

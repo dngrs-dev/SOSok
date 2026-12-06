@@ -715,5 +715,25 @@
   "battery": {
     "level": "Bateria: {{level}}%. Otwórz ustawienia",
     "charging": "Bateria: {{level}}%, ładuje się. Otwórz ustawienia"
+  },
+  "search": {
+    "placeholder": "Szukaj adresu lub miejsca",
+    "report": "Wpisz adres, np. Czerniakowska 12",
+    "staff": "Szukaj adresu na mapie",
+    "clear": "Wyczyść",
+    "results": "Wyniki wyszukiwania",
+    "none": "Nic nie znaleziono w Warszawie",
+    "unavailable": "Wyszukiwarka niedostępna. Spróbuj ponownie.",
+    "numberOffline": "Bez internetu pokazujemy ulicę. Numer domu znajdziemy, gdy wróci sieć.",
+    "kind": {
+      "address": "Adres",
+      "street": "Ulica",
+      "area": "Okolica",
+      "poi": "Miejsce"
+    },
+    "around": "{{title}} · {{place}}",
+    "myLocation": "Moja lokalizacja",
+    "chosen": "Adres: {{place}}",
+    "remove": "Usuń pinezkę"
   }
 }
