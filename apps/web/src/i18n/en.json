@@ -8,7 +8,8 @@
     "loading": "Loading…",
     "showMore": "Show more",
     "showLess": "Show less",
-    "saveFailed": "Could not save. Please try again."
+    "saveFailed": "Could not save. Please try again.",
+    "cancel": "Cancel"
   },
   "nav": {
     "label": "Main menu",
@@ -524,5 +525,40 @@
     "rejected": "Rejected: this sound did not come from HQ.",
     "noHq": "Connect to the internet once so the phone learns the HQ signature.",
     "micError": "Could not turn on the microphone. Check the permissions."
+  },
+  "demo": {
+    "title": "Get the phone ready",
+    "lead": "Hidden page for the presentation. Check that everything is ready.",
+    "checks": "Ready",
+    "yes": "Yes",
+    "no": "No",
+    "server": "Connected to the server",
+    "lastSync": "Last sync: {{ago}}",
+    "neverSynced": "Not synced yet",
+    "hqKey": "HQ key saved",
+    "hqKeyHint": "Without it the phone cannot read an announcement sent as sound.",
+    "queue": "Nothing waiting to be sent",
+    "dataset": "Presentation data",
+    "noDataset": "None — restore it at HQ",
+    "reset": "Clear data and download the presentation state",
+    "resetHint": "Removes reports, tasks and announcements from this phone. The HQ key stays.",
+    "prepare": "Set up for recording and open the app",
+    "prepareHint": "Polish, light theme, resident mode, no welcome screen.",
+    "resetDone": "The phone has a fresh presentation state",
+    "resetFailed": "That did not work. Check the connection and try again.",
+    "staffTitle": "Presentation room",
+    "staffLead": "Brings the whole system back to a ready-to-show state.",
+    "whatYouGet": "After restoring",
+    "getReports": "200 reports from the Mokotów flood → 36 incidents",
+    "getResources": "Checked water points, shelters and a generator",
+    "getTasks": "4 tasks and 4 volunteers on duty",
+    "getAnnouncement": "One earlier HQ announcement",
+    "phonesFollow": "Phones clear their old data on their next sync.",
+    "restore": "Restore the presentation state",
+    "restoring": "Restoring…",
+    "confirm": "Are you sure? All current reports, tasks and announcements will be removed.",
+    "confirmYes": "Yes, restore",
+    "restored": "Done: {{reports}} reports → {{incidents}} incidents, {{volunteers}} volunteers.",
+    "openDashboard": "Open the HQ dashboard"
   }
 }

@@ -8,6 +8,8 @@ import { MyReportsScreen } from '@/features/report/MyReportsScreen';
 import { ReportConfirm } from '@/features/report/ReportConfirm';
 import { ReportScreen } from '@/features/report/ReportScreen';
 import { SettingsScreen } from '@/features/settings/SettingsScreen';
+import { DemoRoom } from '@/features/demo/DemoRoom';
+import { StaffDemoRoom } from '@/features/staff/StaffDemoRoom';
 import { StaffScreen } from '@/features/staff/StaffScreen';
 import { VolunteerScreen } from '@/features/volunteer/VolunteerScreen';
 import { ErrorScreen } from '@/ui/ErrorBoundary';
@@ -65,6 +67,9 @@ const router = createBrowserRouter([
       { path: 'eter', element: <EterScreen />, ...screen('screen.eter', true) },
     ],
   },
+  // Hidden presentation rooms (not linked anywhere).
+  { path: '/demo', element: <DemoRoom />, errorElement: <RouteError /> },
+  { path: '/sztab/demo', element: <StaffDemoRoom />, errorElement: <RouteError /> },
   { path: '/sztab/*', element: <StaffScreen />, errorElement: <RouteError /> },
   { path: '*', element: <Navigate to="/" replace /> },
 ]);

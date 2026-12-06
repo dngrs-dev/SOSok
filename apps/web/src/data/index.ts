@@ -30,6 +30,17 @@ export async function setVolunteerAvailable(available: boolean): Promise<void> {
 }
 
 export const hideMyReport = core.hideMyReport.bind(core);
+
+/** Demo room: forget this device's data and download the current data set. */
+export async function resetLocalData(): Promise<void> {
+  await core.resetLocalData();
+  await syncEngine.syncNow();
+}
+
+/** Id of the data set this device holds (after a demo reset), if any. */
+export async function currentDataset(): Promise<string | undefined> {
+  return core.db.getMeta<string>('sync.dataset');
+}
 export const submitReport = core.submitReport.bind(core);
 export const updateResourceStatus = core.updateResourceStatus.bind(core);
 export const changeOccupancy = core.changeOccupancy.bind(core);

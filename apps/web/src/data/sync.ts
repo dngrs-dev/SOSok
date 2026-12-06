@@ -384,8 +384,12 @@ export class SyncEngine {
    */
   private async switchedDataset(dataset: string): Promise<boolean> {
     const { db } = this.core;
-    const known = (await db.getMeta<string>(META_DATASET)) ?? readStoredDataset();
-    if (known === dataset) return false;
+    const held = await db.getMeta<string>(META_DATASET);
+    const known = held ?? readStoredDataset();
+    if (known === dataset) {
+      if (held !== dataset) await db.setMeta(META_DATASET, dataset);
+      return false;
+    }
     if (known !== undefined) {
       await this.core.resetLocalData();
       forgetDemoState();

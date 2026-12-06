@@ -8,7 +8,8 @@
     "loading": "Ładowanie…",
     "showMore": "Pokaż więcej",
     "showLess": "Pokaż mniej",
-    "saveFailed": "Nie udało się zapisać. Spróbuj jeszcze raz."
+    "saveFailed": "Nie udało się zapisać. Spróbuj jeszcze raz.",
+    "cancel": "Anuluj"
   },
   "nav": {
     "label": "Główne menu",
@@ -531,5 +532,40 @@
     "rejected": "Odrzucono: ten dźwięk nie pochodzi od sztabu.",
     "noHq": "Połącz się raz z internetem, aby telefon poznał podpis sztabu.",
     "micError": "Nie udało się włączyć mikrofonu. Sprawdź uprawnienia."
+  },
+  "demo": {
+    "title": "Przygotuj telefon",
+    "lead": "Ukryta strona do prezentacji. Sprawdź, czy wszystko gotowe.",
+    "checks": "Gotowość",
+    "yes": "Tak",
+    "no": "Nie",
+    "server": "Połączenie z serwerem",
+    "lastSync": "Ostatnia synchronizacja: {{ago}}",
+    "neverSynced": "Jeszcze nie było synchronizacji",
+    "hqKey": "Klucz sztabu zapisany",
+    "hqKeyHint": "Bez niego telefon nie odczyta komunikatu dźwiękiem.",
+    "queue": "Nic nie czeka na wysłanie",
+    "dataset": "Dane prezentacji",
+    "noDataset": "Brak — przywróć stan w sztabie",
+    "reset": "Wyczyść dane i pobierz stan prezentacji",
+    "resetHint": "Usuwa zgłoszenia, zadania i komunikaty z tego telefonu. Klucz sztabu zostaje.",
+    "prepare": "Ustaw do nagrania i otwórz aplikację",
+    "prepareHint": "Polski, jasny motyw, tryb mieszkańca, bez ekranu powitalnego.",
+    "resetDone": "Telefon ma świeży stan prezentacji",
+    "resetFailed": "Nie udało się. Sprawdź połączenie i spróbuj ponownie.",
+    "staffTitle": "Pokój prezentacji",
+    "staffLead": "Przywraca cały system do stanu gotowego do pokazu.",
+    "whatYouGet": "Po przywróceniu",
+    "getReports": "200 zgłoszeń z powodzi na Mokotowie → 36 zdarzeń",
+    "getResources": "Sprawdzone punkty wody, schronienia i agregat",
+    "getTasks": "4 zadania i 4 wolontariuszy na dyżurze",
+    "getAnnouncement": "Jeden wcześniejszy komunikat sztabu",
+    "phonesFollow": "Telefony same wyczyszczą stare dane przy następnej synchronizacji.",
+    "restore": "Przywróć stan prezentacji",
+    "restoring": "Przywracam…",
+    "confirm": "Na pewno? Wszystkie obecne zgłoszenia, zadania i komunikaty zostaną usunięte.",
+    "confirmYes": "Tak, przywróć",
+    "restored": "Gotowe: {{reports}} zgłoszeń → {{incidents}} zdarzeń, {{volunteers}} wolontariuszy.",
+    "openDashboard": "Otwórz panel sztabu"
   }
 }

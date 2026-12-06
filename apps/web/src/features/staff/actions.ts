@@ -67,3 +67,22 @@ export async function publishStaffBroadcast(
   if (response.status === 401) throw new StaffAuthError();
   if (!response.ok) throw new Error('Broadcast could not be published');
 }
+
+export interface PresentationReset {
+  reports: number;
+  incidents: number;
+  volunteers: number;
+}
+
+/** Hidden demo room: wipe the server and load the presentation data set. */
+export async function resetPresentation(
+  token = '',
+  fetchImpl: typeof fetch = fetch,
+): Promise<PresentationReset> {
+  const headers: Record<string, string> = {};
+  if (token) headers['x-staff-token'] = token;
+  const response = await fetchImpl(apiUrl('/api/demo/reset'), { method: 'POST', headers });
+  if (response.status === 401) throw new StaffAuthError();
+  if (!response.ok) throw new Error('Presentation data could not be restored');
+  return (await response.json()) as PresentationReset;
+}
