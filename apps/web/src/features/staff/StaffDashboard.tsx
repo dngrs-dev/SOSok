@@ -149,7 +149,7 @@ export function StaffDashboard(props: StaffDashboardProps) {
   const [filter, setFilter] = useState<QueueFilter>('all');
   const [pane, setPane] = useState<Pane>('queue');
   const [focus, setFocus] = useState<{ lat: number; lon: number }>();
-  const [heatmap, setHeatmap] = useState(false);
+  const [heatmap, setHeatmap] = useState(true);
   const [layers, setLayers] = useState<readonly ResourceType[]>([
     'water',
     'shelter',
