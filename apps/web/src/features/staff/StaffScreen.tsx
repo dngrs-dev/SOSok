@@ -11,13 +11,16 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   apiUrl,
+  cancelTask,
   createTask,
   decideIncident,
   putIncident,
   syncEngine,
+  useBroadcasts,
   useIncidents,
   useReports,
   useResources,
+  useSyncStatus,
   useTasks,
 } from '@/data';
 import { useEffectiveTheme } from '@/ui/settings';
@@ -25,12 +28,10 @@ import { buildStyle } from '@/features/map/mapStyle';
 import {
   loadStaffToken,
   StaffAuthError,
-  playLatestBroadcast,
+  playBroadcast,
   publishStaffBroadcast,
-  replayScenario,
   saveStaffToken,
 } from './actions';
-import { staffLanguage, staffMessages } from './i18n';
 import { knownVolunteers, staffView, type DemoSignals } from './model';
 import { StaffDashboard } from './StaffDashboard';
 
@@ -136,11 +137,25 @@ function useVolunteerRoster(token: string): string[] {
   return roster?.token === token ? roster.ids : NO_VOLUNTEERS;
 }
 
-export function StaffScreen() {
-  const { i18n } = useTranslation();
+/** HQ always runs in the dark theme (night shift, projectors). */
+function useDarkTheme(): void {
   const theme = useEffectiveTheme();
-  const language = staffLanguage(i18n.language);
-  const t = staffMessages[language];
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.theme = 'dark';
+    return () => {
+      root.dataset.theme = theme;
+    };
+  }, [theme]);
+}
+
+export function StaffScreen() {
+  const { i18n, t } = useTranslation();
+  useDarkTheme();
+  const theme = 'dark';
+  const broadcasts = useBroadcasts(10);
+  const sync = useSyncStatus();
+  const language = i18n.language.startsWith('en') ? 'en' : 'pl';
   const reports = useReports();
   const resources = useResources();
   const incidents = useIncidents();
@@ -175,12 +190,12 @@ export function StaffScreen() {
     [reports, resources, incidents, tasks, now, serverBreakdowns, demoSignals],
   );
   const volunteerIds = useVolunteerRoster(token);
+  const volunteerLabel = t('staff.volunteer');
   const volunteers = useMemo(
-    () => knownVolunteers(volunteerIds, t.volunteer),
-    [volunteerIds, t.volunteer],
+    () => knownVolunteers(volunteerIds, volunteerLabel),
+    [volunteerIds, volunteerLabel],
   );
-  const mapStyle = useMemo(() => buildStyle(theme, language, EMPTY, EMPTY), [language, theme]);
-  const demo = import.meta.env.DEV || new URLSearchParams(window.location.search).has('demo');
+  const mapStyle = useMemo(() => buildStyle(theme, language, EMPTY, EMPTY), [language]);
 
   /** A locally computed incident must exist on the server before staff act on it. */
   async function ensureSynced(incident: Incident): Promise<void> {
@@ -194,10 +209,12 @@ export function StaffScreen() {
       resources={resources ?? []}
       tasks={tasks ?? []}
       volunteers={volunteers}
-      language={language}
+      broadcasts={broadcasts ?? []}
+      online={sync.connection !== 'offline'}
+      lastSyncAt={sync.lastSyncAt}
+      now={now}
       mapStyle={mapStyle}
-      local={view.local && (reports?.length ?? 0) > 0}
-      staffToken={token}
+      local={view.local}
       keyMissing={!!key?.required && !key.staff}
       onSaveToken={async (next) => {
         const response = await fetch(apiUrl('/api/staff'), { headers: { 'x-staff-token': next } });
@@ -208,6 +225,7 @@ export function StaffScreen() {
       onReview={async (incident, status: IncidentReview) => {
         await ensureSynced(incident);
         await decideIncident(incident.id, status);
+        void syncEngine.syncNow();
       }}
       onAssign={async (incident, assigneeDeviceId, title) => {
         await ensureSynced(incident);
@@ -217,23 +235,20 @@ export function StaffScreen() {
           incidentId: incident.id,
           ...(assigneeDeviceId ? { assigneeDeviceId } : {}),
         });
+        void syncEngine.syncNow();
       }}
-      onBroadcast={async (kind, message, nextToken) => {
-        await publishStaffBroadcast(kind, message, nextToken);
-        saveStaffToken(nextToken);
-        setToken(nextToken);
+      onCancelTask={async (task) => {
+        await cancelTask(task.id);
+        void syncEngine.syncNow();
       }}
-      onPlaySound={async () => {
-        await playLatestBroadcast();
+      onBroadcast={async (kind, message) => {
+        const seq = await publishStaffBroadcast(kind, message, token);
+        void syncEngine.syncNow();
+        return seq;
       }}
-      onReplay={
-        demo
-          ? async () => {
-              await replayScenario(token);
-              await syncEngine.syncNow();
-            }
-          : undefined
-      }
+      onPlaySound={async (seq) => {
+        await playBroadcast(seq);
+      }}
     />
   );
 }

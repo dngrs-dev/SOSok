@@ -8,6 +8,8 @@
  */
 import {
   type DeviceHistory,
+  type IncidentStatus,
+  reportProgress,
   type GeoPoint,
   type Incident,
   type Report,
@@ -110,4 +112,136 @@ export function volunteerName(deviceId: string, label: string): string {
 /** Last 4 characters of a device id: enough to tell volunteers apart. */
 export function shortDeviceId(deviceId: string): string {
   return deviceId.slice(-4).toUpperCase();
+}
+
+// ---------------------------------------------------------------------------
+// What the dashboard shows for each incident (plain words, no raw scores).
+// ---------------------------------------------------------------------------
+
+/** Status shown to staff: the incident status, or "help on the way". */
+export type DisplayStatus = IncidentStatus | 'in_progress';
+
+export function displayStatus(incident: Incident, tasks: readonly Task[] = []): DisplayStatus {
+  if (incident.status === 'false_alarm') return incident.status;
+  const progress = reportProgress({ queued: false, incident, tasks });
+  return progress === 'in_progress' || progress === 'resolved' ? progress : incident.status;
+}
+
+export function isSos(incident: Pick<Incident, 'category'>): boolean {
+  return incident.category === 'sos_medical' || incident.category === 'sos_trapped';
+}
+
+export type QueueGroup = 'sos' | 'review' | 'confirmed' | 'help' | 'closed';
+export const QUEUE_GROUPS: readonly QueueGroup[] = ['sos', 'review', 'confirmed', 'help', 'closed'];
+
+/** Where an incident sits in the queue: open SOS always first, closed last. */
+export function queueGroup(incident: Incident, status: DisplayStatus): QueueGroup {
+  if (status === 'resolved' || status === 'false_alarm') return 'closed';
+  if (isSos(incident)) return 'sos';
+  if (status === 'in_progress') return 'help';
+  if (status === 'confirmed') return 'confirmed';
+  return 'review';
+}
+
+export type QueueFilter = 'all' | 'sos' | 'review' | 'help' | 'closed';
+
+/** Whether an incident matches a counter used as a queue filter. */
+export function matchesFilter(group: QueueGroup, filter: QueueFilter): boolean {
+  if (filter === 'all') return true;
+  if (filter === 'review') return group === 'review' || group === 'confirmed';
+  return group === filter;
+}
+
+export function groupQueue(
+  incidents: readonly Incident[],
+  statusOf: (incident: Incident) => DisplayStatus,
+): { group: QueueGroup; incidents: Incident[] }[] {
+  const groups = new Map<QueueGroup, Incident[]>(QUEUE_GROUPS.map((g) => [g, []]));
+  for (const incident of incidents)
+    groups.get(queueGroup(incident, statusOf(incident)))!.push(incident);
+  // SOS that still need a decision come before SOS already being handled.
+  const waiting = (incident: Incident) => (statusOf(incident) === 'in_progress' ? 1 : 0);
+  groups.get('sos')!.sort((a, b) => waiting(a) - waiting(b));
+  return QUEUE_GROUPS.map((group) => ({ group, incidents: groups.get(group)! })).filter(
+    (g) => g.incidents.length > 0,
+  );
+}
+
+export interface QueueCounts {
+  sos: number;
+  review: number;
+  help: number;
+  closed: number;
+}
+
+export function queueCounts(
+  incidents: readonly Incident[],
+  statusOf: (incident: Incident) => DisplayStatus,
+): QueueCounts {
+  const counts: QueueCounts = { sos: 0, review: 0, help: 0, closed: 0 };
+  for (const incident of incidents) {
+    const group = queueGroup(incident, statusOf(incident));
+    if (group === 'confirmed') counts.review += 1;
+    else counts[group] += 1;
+  }
+  return counts;
+}
+
+/** Credibility in words; "suspicious" when the evidence speaks against it. */
+export type CredibilityLevel = 'high' | 'medium' | 'low' | 'suspicious';
+
+export function credibilityLevel(
+  credibility: number,
+  breakdown?: ScoreBreakdown,
+): CredibilityLevel {
+  if (credibility > 0.7) return 'high';
+  if (credibility >= 0.3) return 'medium';
+  const against =
+    breakdown &&
+    (breakdown.reputation < -0.05 || breakdown.proximity < -0.05 || breakdown.spam < 0);
+  return against ? 'suspicious' : 'low';
+}
+
+export interface Reason {
+  /** i18n key under `staff.why`. */
+  key: string;
+  good: boolean;
+  count?: number;
+}
+
+/** The score breakdown as 2–5 plain sentences, strongest first. */
+export function explainScore(breakdown: ScoreBreakdown | undefined): Reason[] {
+  if (!breakdown) return [];
+  const reasons: Reason[] = [];
+  if (breakdown.review === 'volunteer') reasons.push({ key: 'volunteer', good: true });
+  if (breakdown.independentDevices > 1) {
+    reasons.push({ key: 'devices', good: true, count: breakdown.independentDevices });
+  } else {
+    reasons.push({ key: 'oneDevice', good: false });
+  }
+  if (breakdown.reputation > 0.02) reasons.push({ key: 'goodHistory', good: true });
+  if (breakdown.reputation < -0.02) reasons.push({ key: 'badHistory', good: false });
+  if (breakdown.proximity < -0.02) reasons.push({ key: 'far', good: false });
+  else if (breakdown.independentDevices > 0) reasons.push({ key: 'near', good: true });
+  if (breakdown.photo > 0) reasons.push({ key: 'photo', good: true });
+  if (breakdown.votes < 0) reasons.push({ key: 'votes', good: false });
+  if (breakdown.spam < 0) reasons.push({ key: 'spam', good: false });
+  if (breakdown.timeMultiplier < 0.6) reasons.push({ key: 'old', good: false });
+  return reasons;
+}
+
+/** The one thing staff should do next with an incident. */
+export type NextStep = 'decide' | 'dispatch' | 'follow' | 'close' | 'closed';
+
+export function nextStep(incident: Incident, tasks: readonly Task[]): NextStep {
+  if (incident.status === 'resolved' || incident.status === 'false_alarm') return 'closed';
+  const active = tasks.filter((task) => task.state !== 'cancelled');
+  if (active.length > 0 && active.every((task) => task.state === 'done')) return 'close';
+  if (active.length > 0) return 'follow';
+  return incident.status === 'confirmed' ? 'dispatch' : 'decide';
+}
+
+/** Distinct phones behind an incident's reports. */
+export function deviceCount(incident: Incident, reports: ReadonlyMap<string, Report>): number {
+  return new Set(incident.reportIds.map((id) => reports.get(id)?.deviceId ?? id)).size;
 }

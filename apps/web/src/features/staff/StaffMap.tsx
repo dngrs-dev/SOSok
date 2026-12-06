@@ -13,13 +13,14 @@ const emptyStyle: StyleSpecification = {
   ],
 };
 
+/** Incident fills; every one carries black text in the dashboard pills (≥ 7:1). */
 export const INCIDENT_COLORS = {
-  unverified: '#e991a0',
-  probable: '#e35b76',
-  confirmed: '#bf123a',
-  in_progress: '#800e36',
-  resolved: '#ad7a87',
-  false_alarm: '#856370',
+  unverified: '#a1a1a6',
+  probable: '#ffd60a',
+  confirmed: '#ff6961',
+  in_progress: '#64d2ff',
+  resolved: '#30d158',
+  false_alarm: '#6e6e73',
 } as const;
 
 type MapIncident = Incident & { mapStatus: keyof typeof INCIDENT_COLORS };
@@ -162,13 +163,13 @@ export function StaffMap(props: StaffMapProps) {
             'case',
             ['boolean', ['get', 'selected'], false],
             16,
-            ['interpolate', ['linear'], ['get', 'count'], 1, 7, 10, 15, 40, 24],
+            ['interpolate', ['linear'], ['get', 'count'], 1, 8, 10, 15, 40, 24],
           ],
           'circle-stroke-color': [
             'case',
             ['boolean', ['get', 'selected'], false],
-            '#1764d8',
-            '#43212d',
+            '#ffffff',
+            '#000000',
           ],
           'circle-stroke-width': ['case', ['boolean', ['get', 'selected'], false], 4, 1],
           'circle-color': [

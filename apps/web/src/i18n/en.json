@@ -362,12 +362,127 @@
       "layers": "Map layers",
       "status": "Incident status",
       "all": "All statuses",
-      "inProgress": "Response in progress",
+      "inProgress": "Help on the way",
       "hidden": "Incident hidden by filters",
       "show": "Show on map",
       "reviewSaved": "Saved on this device",
       "openPhoto": "Enlarge photo"
-    }
+    },
+    "subtitle": "Flood · Mokotów",
+    "summaryHint": "Similar reports from one place are joined into one incident.",
+    "connection": {
+      "online": "Connected",
+      "offline": "No connection: working with the data on this computer",
+      "synced": "synced {{ago}}",
+      "justNow": "synced just now"
+    },
+    "newBroadcast": "Announcement",
+    "filters": {
+      "label": "Show in the queue",
+      "all": "All",
+      "sos": "SOS",
+      "review": "To decide",
+      "help": "Help on the way",
+      "closed": "Closed"
+    },
+    "groups": {
+      "sos": "SOS first",
+      "review": "To check",
+      "confirmed": "Confirmed: send help",
+      "help": "Help on the way",
+      "closed": "Closed and false"
+    },
+    "level": {
+      "high": "Credible",
+      "medium": "Probable",
+      "low": "Little data",
+      "suspicious": "Suspicious"
+    },
+    "rowMeta": "Reports: {{count}} · {{ago}}",
+    "resources": {
+      "water": "Water: {{ok}} of {{total}} points work",
+      "shelters": "In shelters: {{count}} people"
+    },
+    "noSelection": "Pick an incident from the queue or the map.",
+    "reportedBy": "Reports: {{count}} · phones: {{devices}} · first at {{time}}",
+    "why": {
+      "title": "Why we rate it this way",
+      "oneDevice": "Only one phone has reported it so far",
+      "goodHistory": "These phones reported the truth before",
+      "badHistory": "These phones reported false things before",
+      "near": "The people reporting were on site",
+      "far": "The people reporting were far from the place",
+      "photo": "There is a photo from the site",
+      "votes": "Volunteers on site say it is outdated",
+      "spam": "Too many reports from one phone",
+      "old": "The reports are old",
+      "details": "Score details",
+      "devices_one": "Reported by {{count}} phone",
+      "devices_other": "Reported by {{count}} different phones"
+    },
+    "next": {
+      "title": "Next step",
+      "decide": "Check it and decide whether it is true.",
+      "confirm": "Confirm",
+      "falseAlarm": "It is a false alarm",
+      "falseConfirm": "Mark as a false alarm? The incident leaves the queue.",
+      "falseYes": "Yes, false alarm",
+      "dispatch": "Send a volunteer",
+      "dispatchHint": "The chosen volunteer, or everyone on duty, will see the task.",
+      "who": "Who should go",
+      "anyone": "First free volunteer",
+      "what": "What to do",
+      "send": "Send the task",
+      "follow": "Help is on the way",
+      "followHint": "A volunteer has the task. Close the case when it is over.",
+      "close": "Close the case",
+      "closeHint": "The volunteer reported it done.",
+      "closed": "Case closed.",
+      "cancelTask": "Cancel the task",
+      "onDuty": "On duty: {{count}}"
+    },
+    "steps": {
+      "open": "Sent",
+      "taken": "On the way",
+      "done": "Done",
+      "cancelled": "Cancelled"
+    },
+    "channel": {
+      "net": "Internet",
+      "qr": "QR code",
+      "sms": "SMS",
+      "sound": "Sound"
+    },
+    "phone": "Phone {{id}}",
+    "done": {
+      "confirmed": "Confirmed",
+      "false_alarm": "Marked as a false alarm",
+      "resolved": "Case closed",
+      "task": "Task sent",
+      "cancelled": "Task cancelled",
+      "broadcast": "Published",
+      "played": "Played as sound",
+      "keySaved": "Key saved"
+    },
+    "bc": {
+      "title": "New announcement",
+      "kind": "Type",
+      "text": "Text",
+      "bytes": "Fits in the sound signal: {{used}} of {{max}} B",
+      "tooLong": "Too long for the sound signal: {{used}} of {{max}} B. Shorten it to play it as sound.",
+      "preview": "This is how phones will show it",
+      "publish": "Publish",
+      "publishAndPlay": "Publish and play as sound",
+      "history": "Sent",
+      "none": "Nothing sent yet.",
+      "play": "Play as sound",
+      "playing": "Playing… (about 8 s)",
+      "soundHint": "Phones without internet read the sound from a speaker, radio or siren."
+    },
+    "reportsCount_one": "{{count}} report",
+    "reportsCount_other": "{{count}} reports",
+    "incidentsCount_one": "{{count}} incident",
+    "incidentsCount_other": "{{count}} incidents"
   },
   "error": {
     "title": "Something went wrong",

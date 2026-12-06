@@ -5,7 +5,19 @@ import {
   verifyIncidents,
 } from '@sosok/shared';
 import { describe, expect, it } from 'vitest';
-import { knownVolunteers, serverCaughtUp, shortDeviceId, staffView } from './model';
+import {
+  credibilityLevel,
+  displayStatus,
+  explainScore,
+  groupQueue,
+  knownVolunteers,
+  matchesFilter,
+  nextStep,
+  queueCounts,
+  serverCaughtUp,
+  shortDeviceId,
+  staffView,
+} from './model';
 
 const NOW = Date.UTC(2026, 11, 5, 14);
 const scenario = createMokotowScenario(NOW);
@@ -127,4 +139,77 @@ it('lists distinct roster devices by their short IDs', () => {
     { deviceId: 'dev-bbbb1234', name: 'Volunteer 1234' },
   ]);
   expect(shortDeviceId('abcdefgh')).toBe('EFGH');
+});
+
+describe('dashboard wording', () => {
+  const base: Incident = {
+    id: 'i1',
+    category: 'flood',
+    reportIds: ['r1'],
+    lat: 52.2,
+    lon: 21,
+    credibility: 0.5,
+    status: 'probable',
+    priority: 1,
+    firstSeen: NOW,
+    lastSeen: NOW,
+  };
+  const task = (state: 'open' | 'taken' | 'done' | 'cancelled') => ({
+    id: 't-' + state,
+    title: 'x',
+    priority: 1,
+    incidentId: 'i1',
+    state,
+  });
+
+  it('puts open SOS first and closed incidents last', () => {
+    const sos = { ...base, id: 's', category: 'sos_trapped' as const };
+    const closed = { ...base, id: 'c', status: 'resolved' as const };
+    const groups = groupQueue([closed, base, sos], (i) => displayStatus(i));
+    expect(groups.map((g) => g.group)).toEqual(['sos', 'review', 'closed']);
+  });
+
+  it('counts confirmed incidents as waiting for a decision on help', () => {
+    const confirmed = { ...base, id: 'k', status: 'confirmed' as const };
+    expect(queueCounts([base, confirmed], (i) => displayStatus(i))).toEqual({
+      sos: 0,
+      review: 2,
+      help: 0,
+      closed: 0,
+    });
+    expect(matchesFilter('confirmed', 'review')).toBe(true);
+  });
+
+  it('gives one next step per state', () => {
+    expect(nextStep(base, [])).toBe('decide');
+    expect(nextStep({ ...base, status: 'confirmed' }, [])).toBe('dispatch');
+    expect(nextStep({ ...base, status: 'confirmed' }, [task('open')])).toBe('follow');
+    expect(nextStep({ ...base, status: 'confirmed' }, [task('done')])).toBe('close');
+    expect(nextStep({ ...base, status: 'confirmed' }, [task('cancelled')])).toBe('dispatch');
+    expect(nextStep({ ...base, status: 'false_alarm' }, [])).toBe('closed');
+    expect(displayStatus(base, [task('taken')])).toBe('in_progress');
+  });
+
+  it('explains scores in words and flags suspicious ones', () => {
+    const fake: ScoreBreakdown = {
+      independentDevices: 1,
+      devices: 0.35,
+      reputation: -0.14,
+      proximity: -0.18,
+      photo: 0,
+      votes: 0,
+      spam: 0,
+      timeMultiplier: 0.98,
+    };
+    expect(explainScore(fake).map((r) => r.key)).toEqual(['oneDevice', 'badHistory', 'far']);
+    expect(credibilityLevel(0.1, fake)).toBe('suspicious');
+    expect(credibilityLevel(0.1)).toBe('low');
+    expect(credibilityLevel(0.9)).toBe('high');
+    const real = { ...fake, independentDevices: 4, reputation: 0.03, proximity: 0 };
+    expect(explainScore(real)).toEqual([
+      { key: 'devices', good: true, count: 4 },
+      { key: 'goodHistory', good: true },
+      { key: 'near', good: true },
+    ]);
+  });
 });
