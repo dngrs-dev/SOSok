@@ -56,17 +56,13 @@
   display: none;
 }
 
-.staff-tally {
+.staff-stat {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.35rem;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.staff-tally > span {
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 999px;
 }
 
 .staff-filters {
