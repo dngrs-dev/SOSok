@@ -69,6 +69,10 @@ type Listener = (status: SyncStatus) => void;
 
 const META_CURSOR = 'sync.cursor';
 const META_LAST_SYNC = 'sync.lastSyncAt';
+/** Data set id the server gave last; a new one means the demo data was reset. */
+const META_DATASET = 'sync.dataset';
+/** Remembered outside IndexedDB, because the reset clears every `sync.*` key. */
+const DATASET_STORAGE_KEY = 'sosok.dataset';
 
 class HttpError extends Error {
   constructor(readonly status: number) {
@@ -333,6 +337,8 @@ export class SyncEngine {
         ...(pendingPresence ? { volunteerPresence: pendingPresence } : {}),
         ...(this.lowData ? { lowData: true } : {}),
       };
+      const dataset = (await db.getMeta<string>(META_DATASET)) ?? readStoredDataset();
+      if (dataset) request.dataset = dataset;
       let response: SyncResponse;
       try {
         response = await this.post(request);
@@ -350,6 +356,11 @@ export class SyncEngine {
         throw err;
       }
 
+      if (response.dataset && (await this.switchedDataset(response.dataset))) {
+        // Start over: this device's copy belongs to the old data set.
+        cursor = 0;
+        continue;
+      }
       if (pendingPresence && response.volunteerPresenceHlc === pendingPresence.hlc) {
         await db.setMeta(META_VOLUNTEER_ACK, pendingPresence.hlc);
       }
@@ -365,6 +376,23 @@ export class SyncEngine {
       const outboxLeft = (await db.outbox.count()) > 0;
       if (!response.more && (!outboxLeft || batch.length === 0)) return;
     }
+  }
+
+  /**
+   * True when the server now has another data set than the one this device
+   * holds: the local copy is dropped. The first id seen is only remembered.
+   */
+  private async switchedDataset(dataset: string): Promise<boolean> {
+    const { db } = this.core;
+    const known = (await db.getMeta<string>(META_DATASET)) ?? readStoredDataset();
+    if (known === dataset) return false;
+    if (known !== undefined) {
+      await this.core.resetLocalData();
+      forgetDemoState();
+    }
+    await db.setMeta(META_DATASET, dataset);
+    storeDataset(dataset);
+    return known !== undefined;
   }
 
   /** Pin the HQ key on first contact, then fetch new signed broadcasts. */
@@ -414,5 +442,31 @@ export class SyncEngine {
     const parsed = syncResponseSchema.safeParse(await res.json());
     if (!parsed.success) throw new Error('invalid sync response');
     return parsed.data as SyncResponse;
+  }
+}
+
+function readStoredDataset(): string | undefined {
+  try {
+    return globalThis.localStorage?.getItem(DATASET_STORAGE_KEY) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function storeDataset(dataset: string): void {
+  try {
+    globalThis.localStorage?.setItem(DATASET_STORAGE_KEY, dataset);
+  } catch {
+    // Private mode: the id is still kept in IndexedDB.
+  }
+}
+
+/** Banner dismissals and cached demo scores belong to the old data set. */
+function forgetDemoState(): void {
+  try {
+    globalThis.localStorage?.removeItem('sosok.dismissedBroadcasts');
+    globalThis.localStorage?.removeItem('sosok.demoSignals');
+  } catch {
+    // Nothing to forget.
   }
 }

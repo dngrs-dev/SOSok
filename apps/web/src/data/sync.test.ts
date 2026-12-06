@@ -354,3 +354,34 @@ describe('photos and battery saver (PLAN.md F4, F9)', () => {
     expect(sync).toHaveBeenCalled();
   });
 });
+
+describe('demo reset (presentation data set)', () => {
+  it('a phone drops its copy when the server switches to a new data set', async () => {
+    app = await buildApp({ ...NO_WORKER, staffToken: 'staff-test' });
+    cleanup.push(() => app.close());
+    const resident = phone();
+    await resident.engine.syncNow();
+    const hq = await resident.core.getHq();
+    expect(hq).toBeDefined();
+
+    app.store.resetData('dataset-1');
+    await resident.engine.syncNow();
+    online = false;
+    await resident.core.submitReport({ category: 'no_water', severity: 1, lat: 52.2, lon: 21 });
+    online = true;
+    // The report from before the reset stays out of the new data set.
+    app.store.resetData('dataset-2');
+    await resident.engine.syncNow();
+
+    expect(await resident.core.db.reports.count()).toBe(0);
+    expect(await resident.core.db.outbox.count()).toBe(0);
+    expect(app.store.listRecords('report')).toHaveLength(0);
+    expect(await resident.core.getHq()).toEqual(hq);
+    expect(await resident.core.db.getMeta('sync.dataset')).toBe('dataset-2');
+
+    // After the switch it syncs normally again.
+    await resident.core.submitReport({ category: 'no_power', severity: 1, lat: 52.2, lon: 21 });
+    await resident.engine.syncNow();
+    expect(app.store.listRecords('report')).toHaveLength(1);
+  });
+});
