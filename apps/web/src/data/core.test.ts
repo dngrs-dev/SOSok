@@ -91,6 +91,34 @@ describe('DataCore', () => {
     ]);
   });
 
+  it('never shows a report going back to an earlier stage', async () => {
+    const core = newCore();
+    const report = await core.submitReport({ category: 'fire', severity: 3, lat: 52.2, lon: 21 });
+    const [op] = await core.exportOpsSince();
+    await core.applyOps([], 'net', [op!.opId]);
+    const incident = {
+      id: 'incident:1',
+      category: 'fire' as const,
+      reportIds: [report.id],
+      lat: 52.2,
+      lon: 21,
+      credibility: 0.8,
+      status: 'confirmed' as const,
+      priority: 2,
+      firstSeen: 0,
+      lastSeen: 0,
+    };
+    await core.putIncident(incident);
+    expect((await readMyReports(core.db, core.deviceId))[0]?.progress).toBe('verified');
+
+    await core.putIncident({ ...incident, credibility: 0.5, status: 'probable' });
+    expect((await readMyReports(core.db, core.deviceId))[0]?.progress).toBe('verified');
+
+    // A false alarm is a real outcome and always shows.
+    await core.putIncident({ ...incident, status: 'false_alarm' });
+    expect((await readMyReports(core.db, core.deviceId))[0]?.progress).toBe('dismissed');
+  });
+
   it('a report about a resource also updates its status', async () => {
     const core = newCore();
     await core.seedResources([water]);

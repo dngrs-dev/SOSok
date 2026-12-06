@@ -1,6 +1,7 @@
 import {
   parseHlc,
   isPhotoOp,
+  REPORT_PROGRESS,
   reportProgress,
   type Incident,
   type Report,
@@ -17,6 +18,18 @@ interface ReportState extends Report {
 interface ReportActivity {
   hidden?: boolean;
   statusAt?: number;
+  /** Highest stage this report has reached, so it never shows going back. */
+  reached?: ReportProgress;
+}
+
+/**
+ * The stage to show: never lower than one already reached (a resident who
+ * saw "help on the way" should not see "reached HQ" again). A false alarm
+ * always shows, since that is a real outcome.
+ */
+export function shownProgress(current: ReportProgress, reached?: ReportProgress): ReportProgress {
+  if (current === 'dismissed' || !reached || reached === 'dismissed') return current;
+  return REPORT_PROGRESS.indexOf(reached) > REPORT_PROGRESS.indexOf(current) ? reached : current;
 }
 
 export const reportActivityKey = (id: string) => `report.activity:${id}`;
@@ -62,32 +75,44 @@ export async function readMyReports(db: SosokDB, deviceId: string) {
     const local = activity[index]?.value as ReportActivity | undefined;
     return {
       ...report,
+      progress: shownProgress(report.progress, local?.reached),
       statusAt: local?.statusAt ?? parseHlc(report.createdHlc).wall,
       hidden: local?.hidden ?? false,
     };
   });
 }
 
-// Persist only visible status transitions. Call in the same transaction as the mutation.
+// Persist visible status transitions and the highest stage reached. Call in
+// the same transaction as the mutation.
 export async function saveReportTransitions(
   db: SosokDB,
   previous: readonly ReportState[],
   current: readonly ReportState[],
   at: number,
 ) {
-  const prior = new Map(previous.map((report) => [report.id, toUiProgress(report.progress)]));
-  const keys = current
-    .filter(
-      (report) => prior.has(report.id) && prior.get(report.id) !== toUiProgress(report.progress),
-    )
-    .map((report) => reportActivityKey(report.id));
+  const prior = new Map(previous.map((report) => [report.id, report.progress]));
+  const keys = current.map((report) => reportActivityKey(report.id));
   const activity = await db.meta.bulkGet(keys);
-  await db.meta.bulkPut(
-    keys.map((key, index) => ({
-      key,
-      value: { ...(activity[index]?.value as ReportActivity | undefined), statusAt: at },
-    })),
-  );
+  const updates: { key: string; value: ReportActivity }[] = [];
+  current.forEach((report, index) => {
+    const before = activity[index]?.value as ReportActivity | undefined;
+    const reached = before?.reached;
+    const next: ReportActivity = {
+      ...before,
+      reached: shownProgress(report.progress, reached),
+    };
+    const was = prior.get(report.id);
+    if (
+      was !== undefined &&
+      toUiProgress(shownProgress(was, reached)) !== toUiProgress(next.reached!)
+    ) {
+      next.statusAt = at;
+    }
+    if (next.reached !== reached || next.statusAt !== before?.statusAt) {
+      updates.push({ key: keys[index]!, value: next });
+    }
+  });
+  if (updates.length > 0) await db.meta.bulkPut(updates);
 }
 
 export async function hideReport(db: SosokDB, deviceId: string, reportId: string) {
