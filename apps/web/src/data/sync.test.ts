@@ -190,6 +190,26 @@ describe('SyncEngine with the real server', () => {
     expect(a.engine.getStatus()).toMatchObject({ connection: 'online', queued: 0 });
     expect(a.engine.getStatus().lastError).toBeUndefined();
   });
+
+  it('test offline keeps reports on the phone until it is switched off', async () => {
+    app = await buildApp(NO_WORKER);
+    cleanup.push(() => app.close());
+    const a = phone();
+    const requests = vi.fn(fetchViaApp);
+    const engine = new SyncEngine(a.core, { fetch: requests });
+    cleanup.push(async () => engine.stop());
+    engine.setTestOffline(true);
+    await a.core.submitReport({ category: 'fire', severity: 2, lat: 52.2, lon: 21 });
+    await engine.syncNow();
+    expect(requests).not.toHaveBeenCalled();
+    expect(engine.getStatus()).toMatchObject({ connection: 'offline', testOffline: true });
+    expect(app.store.countOps()).toBe(0);
+
+    engine.setTestOffline(false);
+    await engine.syncNow();
+    expect(engine.getStatus()).toMatchObject({ connection: 'online', queued: 0 });
+    expect(app.store.countOps()).toBe(1);
+  });
 });
 
 describe('broadcasts', () => {

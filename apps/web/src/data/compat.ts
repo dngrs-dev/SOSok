@@ -23,6 +23,8 @@ export interface UiSyncStatus {
   syncing: boolean;
   /** Ops waiting in the outbox. */
   queued: number;
+  /** The hidden test switch pretends there is no network. */
+  testOffline: boolean;
 }
 
 export function toUiProgress(progress: ReportProgress): UiReportProgress {
@@ -60,6 +62,7 @@ export function toUiSyncStatus(status: SyncStatus): UiSyncStatus {
     online: status.connection !== 'offline',
     syncing: status.connection === 'syncing',
     queued: status.queued,
+    testOffline: status.testOffline ?? false,
   };
 }
 

@@ -28,7 +28,15 @@
     "offlineInfo": "Brak internetu. Aplikacja działa dalej, zgłoszenia wyślemy później.",
     "offlineQueued": "Brak internetu. Czeka na wysłanie: {{count}}. Wyślemy samo.",
     "sending": "Wysyłam zgłoszenia ({{count}})…",
-    "waiting": "Czeka na wysłanie: {{count}}"
+    "waiting": "Czeka na wysłanie: {{count}}",
+    "testOffline": "Tryb testowy: bez internetu",
+    "testOfflineOn": "Tryb testowy: udajemy brak internetu",
+    "testOfflineOff": "Tryb testowy wyłączony, łączę się",
+    "testOfflineStrip_one": "Tryb testowy: udajemy brak internetu. Czeka na wysłanie: {{count}}. Przytrzymaj ikonę, aby wyłączyć.",
+    "testOfflineStrip_few": "Tryb testowy: udajemy brak internetu. Czeka na wysłanie: {{count}}. Przytrzymaj ikonę, aby wyłączyć.",
+    "testOfflineStrip_many": "Tryb testowy: udajemy brak internetu. Czeka na wysłanie: {{count}}. Przytrzymaj ikonę, aby wyłączyć.",
+    "testOfflineStrip_other": "Tryb testowy: udajemy brak internetu. Czeka na wysłanie: {{count}}. Przytrzymaj ikonę, aby wyłączyć.",
+    "testOfflineStrip_zero": "Tryb testowy: udajemy brak internetu. Przytrzymaj ikonę, aby wyłączyć."
   },
   "filter": {
     "water": "Woda",

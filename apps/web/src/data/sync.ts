@@ -30,6 +30,8 @@ export interface SyncStatus {
   /** Epoch ms of the last successful sync. */
   lastSyncAt?: number;
   lastError?: string;
+  /** Hidden test switch: the engine behaves as if there were no network. */
+  testOffline?: boolean;
 }
 
 export interface SyncEngineOptions {
@@ -189,7 +191,26 @@ export class SyncEngine {
     }
   }
 
+  /**
+   * Hidden test mode: act as if the phone had no network, without turning
+   * the network off (PLAN.md F1 demo of the offline flow). Not persisted, so
+   * a reload always brings the real connection back.
+   */
+  setTestOffline(on: boolean): void {
+    if (this.status.testOffline === on) return;
+    if (on) {
+      clearTimeout(this.timer);
+      this.closeLive();
+      this.setStatus({ connection: 'offline', testOffline: true });
+      return;
+    }
+    this.failures = 0;
+    this.setStatus({ testOffline: false });
+    void this.syncNow();
+  }
+
   private readonly onOnline = () => {
+    if (this.status.testOffline) return;
     this.failures = 0;
     void this.syncNow();
   };
@@ -207,6 +228,7 @@ export class SyncEngine {
   }
 
   private openLive(): void {
+    if (this.status.testOffline) return;
     if (this.live || !this.started || !this.opts.live || !this.opts.eventSource) return;
     const source = this.opts.eventSource(`${this.opts.baseUrl}/api/events`);
     const onHint = (event: { data: string }) => {
@@ -286,6 +308,7 @@ export class SyncEngine {
   }
 
   private isBrowserOffline(): boolean {
+    if (this.status.testOffline) return true;
     return typeof navigator !== 'undefined' && navigator.onLine === false;
   }
 
@@ -303,6 +326,8 @@ export class SyncEngine {
       this.failures = 0;
       const lastSyncAt = Date.now();
       await this.core.db.setMeta(META_LAST_SYNC, lastSyncAt);
+      // Test offline was switched on while this run was in flight.
+      if (this.status.testOffline) return this.setStatus({ connection: 'offline' });
       this.setStatus({ connection: 'online', lastSyncAt, lastError: undefined });
       this.openLive();
       this.schedule(this.pollInterval());

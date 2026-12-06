@@ -28,7 +28,13 @@
     "offlineInfo": "No internet. The app keeps working; reports will be sent later.",
     "offlineQueued": "No internet. Waiting to be sent: {{count}}. It will go by itself.",
     "sending": "Sending reports ({{count}})…",
-    "waiting": "Waiting to be sent: {{count}}"
+    "waiting": "Waiting to be sent: {{count}}",
+    "testOffline": "Test mode: no internet",
+    "testOfflineOn": "Test mode: pretending there is no internet",
+    "testOfflineOff": "Test mode off, connecting",
+    "testOfflineStrip_one": "Test mode: pretending there is no internet. Waiting to send: {{count}}. Hold the icon to turn it off.",
+    "testOfflineStrip_other": "Test mode: pretending there is no internet. Waiting to send: {{count}}. Hold the icon to turn it off.",
+    "testOfflineStrip_zero": "Test mode: pretending there is no internet. Hold the icon to turn it off."
   },
   "filter": {
     "water": "Water",

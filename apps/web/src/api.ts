@@ -248,6 +248,11 @@ export function useDeviceId(): string {
   return useDeviceIdCore() ?? '';
 }
 
+/** Hidden test switch on the connection icon: pretend there is no network. */
+export function setTestOffline(on: boolean): void {
+  syncEngine.setTestOffline(on);
+}
+
 export function useSyncStatus(): SyncStatus {
   const status = useSyncStatusCore();
   return useMemo(() => toUiSyncStatus(status), [status]);
