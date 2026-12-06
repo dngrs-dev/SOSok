@@ -44,6 +44,8 @@ import {
 import type { BroadcastRow } from '@/data';
 import { broadcastMessage } from '@/features/broadcast/broadcast';
 import { formatDistance } from '@/features/map/nearest';
+import { AddressSearch } from '@/features/map/AddressSearch';
+import { placeLabel, zoomFor, type Place } from '@/features/map/places';
 import { Button } from '@/ui/Button';
 import { cn } from '@/ui/cn';
 import { CATEGORY_ICONS, RESOURCE_ICONS } from '@/ui/icons';
@@ -151,7 +153,8 @@ export function StaffDashboard(props: StaffDashboardProps) {
   const [selectedId, setSelectedId] = useState<string>();
   const [filter, setFilter] = useState<QueueFilter>('all');
   const [pane, setPane] = useState<Pane>('queue');
-  const [focus, setFocus] = useState<{ lat: number; lon: number }>();
+  const [focus, setFocus] = useState<{ lat: number; lon: number; zoom?: number }>();
+  const [searched, setSearched] = useState<Place | null>(null);
   const [heatmap, setHeatmap] = useState(true);
   const [layers, setLayers] = useState<readonly ResourceType[]>([
     'water',
@@ -383,7 +386,24 @@ export function StaffDashboard(props: StaffDashboardProps) {
               (r) => layers.includes(r.type) && RESOURCE_TYPES.includes(r.type),
             )}
             selectedId={selected?.id}
+            overlay={
+              <AddressSearch
+                className="staff-map-search"
+                placeholder={t('search.staff')}
+                onPick={(place) => {
+                  setSearched(place);
+                  setFocus({ lat: place.lat, lon: place.lon, zoom: zoomFor(place.kind) });
+                  setPane('map');
+                }}
+                onClear={() => setSearched(null)}
+              />
+            }
             focus={focus}
+            pin={
+              searched
+                ? { lat: searched.lat, lon: searched.lon, label: placeLabel(searched) }
+                : null
+            }
             visible={pane === 'map' || pane === 'detail'}
             heatmap={heatmap}
             onSelect={(id) => {

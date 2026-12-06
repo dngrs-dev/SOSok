@@ -5,6 +5,8 @@
  * itself (`encodeEter` / `decodeEter`) is signed with the HQ key.
  */
 
+import type { BroadcastKind } from '@sosok/shared';
+
 interface GgwaveParameters {
   sampleRateInp: number;
   sampleRateOut: number;
@@ -124,10 +126,36 @@ export async function listenForPackets(
   };
   source.connect(processor);
   processor.connect(context.destination);
+  // Started without a tap (the app listens on its own), the browser may hold
+  // the audio context until the first touch anywhere on the screen.
+  const resume = () => {
+    if (context.state === 'suspended') void context.resume();
+  };
+  resume();
+  window.addEventListener('pointerdown', resume);
+  window.addEventListener('keydown', resume);
   return () => {
+    window.removeEventListener('pointerdown', resume);
+    window.removeEventListener('keydown', resume);
     processor.disconnect();
     source.disconnect();
     for (const track of stream.getTracks()) track.stop();
     void context.close();
   };
+}
+
+/** The microphone is open only with the setting on and the app on screen. */
+export function shouldListen({
+  enabled,
+  visible,
+}: {
+  enabled: boolean;
+  visible: boolean;
+}): boolean {
+  return enabled && visible;
+}
+
+/** A long, unmistakable pattern for warnings; a short buzz for the rest. */
+export function vibrationFor(kind: BroadcastKind): number[] {
+  return kind === 'alert' ? [600, 150, 600, 150, 900] : [300];
 }

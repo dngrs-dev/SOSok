@@ -9,12 +9,14 @@ import { useSettings } from '@/ui/settings';
 import { SnapSheet } from '@/ui/Sheet';
 import { formatAgo, useNow } from '@/ui/time';
 import { useHeight } from '@/ui/useHeight';
+import { AddressSearch } from './AddressSearch';
 import { FilterBar } from './FilterBar';
 import { FILTERS, type FilterKey } from './filters';
 import { IncidentSheet } from './IncidentSheet';
 import { MapView, type MapFocus } from './MapView';
 import { distanceMeters, formatDistance, nearestResources, type LatLon } from './nearest';
 import { NearestList } from './NearestList';
+import { placeLabel, type Place } from './places';
 import { problemPoints, type ProblemPoint } from './problems';
 import { ResourceCard } from './ResourceCard';
 
@@ -48,6 +50,8 @@ export function MapScreen({ onSite = false }: { onSite?: boolean }) {
   const [problemId, setProblemId] = useState<string | null>(null);
   const [focus, setFocus] = useState<MapFocus | null>(null);
   const [expanded, setExpanded] = useState(false);
+  // A searched address: the nearest lists are counted from there instead.
+  const [searched, setSearched] = useState<Place | null>(null);
   const [topRef, topHeight] = useHeight<HTMLDivElement>();
   const [bottomRef, bottomHeight] = useHeight<HTMLDivElement>();
 
@@ -60,7 +64,7 @@ export function MapScreen({ onSite = false }: { onSite?: boolean }) {
     });
   }, [saver]);
 
-  const origin = position ?? WARSAW_CENTER;
+  const origin = searched ?? position ?? WARSAW_CENTER;
   const showProblems = filter === 'problems';
   const types = showProblems ? NO_TYPES : FILTERS[filter];
   const visible = useMemo(
@@ -90,13 +94,15 @@ export function MapScreen({ onSite = false }: { onSite?: boolean }) {
   // Refit only when the filter, the position fix or the data set changes,
   // not when someone updates a status.
   const ready = resources !== null && resources.length > 0;
-  const fitKey = `${filter}|${position?.at ?? 'none'}|${ready ? 'ready' : 'loading'}`;
+  const searchKey = searched ? `${searched.lat},${searched.lon}` : 'none';
+  const fitKey = `${filter}|${position?.at ?? 'none'}|${searchKey}|${ready ? 'ready' : 'loading'}`;
   const fit = useMemo(() => {
     if (!ready) return null;
     const targets: LatLon[] = showProblems
       ? nearbyProblems.slice(0, 3).map((n) => n.point)
       : nearest.map((n) => n.resource);
-    return { key: fitKey, points: [...(position ? [position] : []), ...targets] };
+    const from = searched ?? position;
+    return { key: fitKey, points: [...(from ? [from] : []), ...targets] };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey]);
 
@@ -121,9 +127,21 @@ export function MapScreen({ onSite = false }: { onSite?: boolean }) {
     if (loc) setFocus({ lat: loc.lat, lon: loc.lon, zoom: 15, key: Date.now() });
   }
 
-  const title = showProblems
+  const baseTitle = showProblems
     ? t('problems.nearestTitle')
     : t('map.nearestTitle', { what: t(`filter.${filter}Nearest`) });
+  const title = searched
+    ? t('search.around', { title: baseTitle, place: placeLabel(searched) })
+    : baseTitle;
+
+  function onSearchPick(place: Place) {
+    setSelectedId(null);
+    setProblemId(null);
+    // No focus: the map frames the address together with the nearest points.
+    setFocus(null);
+    setExpanded(false);
+    setSearched(place);
+  }
   const denied = geoStatus === 'denied';
 
   return (
@@ -139,11 +157,22 @@ export function MapScreen({ onSite = false }: { onSite?: boolean }) {
         onSelectProblem={pickProblem}
         userLocation={position}
         focus={focus}
+        marker={
+          searched ? { lat: searched.lat, lon: searched.lon, label: placeLabel(searched) } : null
+        }
         fit={fit}
         insets={{ top: topHeight, bottom: bottomHeight + 8 }}
         ariaLabel={t('map.ariaLabel')}
       />
       <div ref={topRef} className="pointer-events-none absolute inset-x-0 top-0">
+        <div className="pointer-events-auto px-3 pt-2">
+          <AddressSearch
+            placeholder={t('search.placeholder')}
+            origin={position}
+            onPick={onSearchPick}
+            onClear={() => setSearched(null)}
+          />
+        </div>
         <div className="pointer-events-auto">
           <FilterBar<'problems'>
             value={filter}

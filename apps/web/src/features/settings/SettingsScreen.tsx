@@ -92,17 +92,26 @@ export function SettingsScreen({ volunteer = false }: { volunteer?: boolean }) {
         />
       </ListGroup>
 
+      <ListGroup title={t('settings.eterGroup')}>
+        <SwitchRow
+          icon={<Radio aria-hidden size={18} />}
+          title={t('settings.eter')}
+          subtitle={t('settings.eterHint')}
+          checked={settings.eterListen}
+          onChange={(eterListen) => setSettings({ eterListen })}
+        />
+        <LinkRow
+          to={`${base}/eter`}
+          icon={<Info aria-hidden size={18} />}
+          title={t('settings.eterHow')}
+        />
+      </ListGroup>
+
       <ListGroup title={t('settings.helpOthers')} footer={t('settings.relayHint')}>
         <LinkRow
           to={`${base}/kanaly/qr`}
           icon={<QrCode aria-hidden size={18} />}
           title={t('settings.relay')}
-        />
-        <LinkRow
-          to={`${base}/eter`}
-          icon={<Radio aria-hidden size={18} />}
-          title={t('settings.eter')}
-          subtitle={t('settings.eterHint')}
         />
       </ListGroup>
 

@@ -19,6 +19,7 @@ import { useEffectiveTheme, useSettings } from '@/ui/settings';
 import { useNow } from '@/ui/time';
 import { addAllIcons, resolveMissingImage } from './mapIcons';
 import { buildStyle, problemsToGeoJson, resourcesToGeoJson, WARSAW_BOUNDS } from './mapStyle';
+import { placePin } from './placePin';
 import type { ProblemPoint } from './problems';
 import type { LatLon } from './nearest';
 
@@ -46,6 +47,8 @@ export interface MapViewProps {
   /** Report location picker: shows a marker and moves it on tap. */
   pick?: { value: LatLon | null; onChange: (p: LatLon) => void };
   focus?: MapFocus | null;
+  /** A searched address, shown as a labelled pin. */
+  marker?: (LatLon & { label: string }) | null;
   /** Fit the view to these points (e.g. me + nearest water). Change the key to refit. */
   fit?: { points: LatLon[]; key: string } | null;
   /** Reported problems shown to everyone (incidents and unclustered reports). */
@@ -82,6 +85,7 @@ export function MapView({
   userLocation = null,
   pick,
   focus,
+  marker,
   fit,
   problems,
   onSelectProblem,
@@ -97,6 +101,7 @@ export function MapView({
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const markerRef = useRef<Marker | null>(null);
+  const placeRef = useRef<Marker | null>(null);
   const selectedRef = useRef<string | null>(null);
   const handlers = useRef({ onSelect, pick, onSelectProblem });
   const insetsRef = useRef(insets);
@@ -270,6 +275,20 @@ export function MapView({
     // Only react to a new fit request.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fit?.key, focus?.key]);
+
+  // Searched address pin.
+  const markLat = marker?.lat;
+  const markLon = marker?.lon;
+  const markLabel = marker?.label;
+  useEffect(() => {
+    const map = mapRef.current;
+    placeRef.current?.remove();
+    placeRef.current = null;
+    if (!map || markLat === undefined || markLon === undefined) return;
+    placeRef.current = new Marker({ element: placePin(markLabel ?? ''), anchor: 'bottom' })
+      .setLngLat([markLon, markLat])
+      .addTo(map);
+  }, [markLat, markLon, markLabel]);
 
   // Report location marker.
   const pickLat = pick?.value?.lat;

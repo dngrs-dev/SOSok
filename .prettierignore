@@ -4,6 +4,7 @@ dev-dist
 pnpm-lock.yaml
 *.pmtiles
 apps/web/public/data/poi.geojson
+apps/web/public/data/places.json
 apps/web/public/map/
 PLAN.md
 

@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Map as LibreMap, type GeoJSONSource, type StyleSpecification } from 'maplibre-gl';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Map as LibreMap, Marker, type GeoJSONSource, type StyleSpecification } from 'maplibre-gl';
 import { type Incident, orderedReports, type Report, type Resource } from '@sosok/shared';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { ensureProtocol } from '@/features/map/MapView';
+import { placePin } from '@/features/map/placePin';
 import { useSettings } from '@/ui/settings';
 
 const emptyStyle: StyleSpecification = {
@@ -59,7 +60,11 @@ interface StaffMapProps {
   unavailableLabel: string;
   style?: StyleSpecification;
   selectedId?: string;
-  focus?: { lat: number; lon: number };
+  focus?: { lat: number; lon: number; zoom?: number };
+  /** Controls drawn over the map (the address search). */
+  overlay?: ReactNode;
+  /** A searched address, shown as a labelled pin. */
+  pin?: { lat: number; lon: number; label: string } | null;
   visible: boolean;
 }
 
@@ -223,15 +228,28 @@ export function StaffMap(props: StaffMapProps) {
     if (map.getContainer().clientWidth > 0) map.resize();
     const camera = {
       center: [props.focus.lon, props.focus.lat] as [number, number],
-      zoom: Math.max(map.getZoom(), 15),
+      zoom: props.focus.zoom ?? Math.max(map.getZoom(), 15),
     };
     if (saver || matchMedia('(prefers-reduced-motion: reduce)').matches) map.jumpTo(camera);
     else map.easeTo({ ...camera, duration: 500 });
   }, [props.focus, props.visible, saver]);
 
+  const pinRef = useRef<Marker | null>(null);
+  const { lat: pinLat, lon: pinLon, label: pinLabel } = props.pin ?? {};
+  useEffect(() => {
+    pinRef.current?.remove();
+    pinRef.current = null;
+    const map = mapRef.current;
+    if (!map || pinLat === undefined || pinLon === undefined) return;
+    pinRef.current = new Marker({ element: placePin(pinLabel ?? ''), anchor: 'bottom' })
+      .setLngLat([pinLon, pinLat])
+      .addTo(map);
+  }, [pinLat, pinLon, pinLabel]);
+
   return (
     <div className="staff-map">
       <div className="staff-map__canvas" ref={containerRef} aria-label={props.label} />
+      {props.overlay}
       {unavailable && <p role="status">{props.unavailableLabel}</p>}
     </div>
   );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { decodeEter, encodeEter, generateDeviceKeys } from '@sosok/shared';
-import { createSoundDecoder, packetToSamples } from './eter';
+import { createSoundDecoder, packetToSamples, shouldListen, vibrationFor } from './eter';
 
 const hq = generateDeviceKeys();
 const RATE = 48_000;
@@ -37,4 +37,19 @@ describe('Eter over sound (ggwave)', () => {
     expect(heard).toEqual(forged);
     expect(decodeEter(heard!, hq.publicKey)).toBeNull();
   }, 30_000);
+});
+
+describe('Eter listening in the app', () => {
+  it('keeps the microphone open only with the setting on and the app on screen', () => {
+    expect(shouldListen({ enabled: true, visible: true })).toBe(true);
+    expect(shouldListen({ enabled: true, visible: false })).toBe(false);
+    expect(shouldListen({ enabled: false, visible: true })).toBe(false);
+  });
+
+  it('vibrates long for warnings and briefly for other announcements', () => {
+    const alert = vibrationFor('alert');
+    expect(alert.reduce((a, b) => a + b, 0)).toBeGreaterThan(2000);
+    expect(vibrationFor('info')).toEqual([300]);
+    expect(vibrationFor('resource_update')).toEqual([300]);
+  });
 });
