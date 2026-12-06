@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { useDeviceId } from '@/api';
 import { setVolunteerAvailable } from '@/data';
 import { VolunteerName } from '@/features/volunteer/VolunteerName';
-import { LOW_BATTERY, useBattery } from '@/ui/battery';
+import { LOW_BATTERY, saverLow, useBattery } from '@/ui/battery';
 import { promptInstall, useInstall } from '@/ui/install';
 import { ButtonRow, LinkRow, ListGroup, Row, Segmented, SwitchRow } from '@/ui/List';
 import { toast } from '@/ui/toast';
@@ -89,7 +89,15 @@ export function SettingsScreen({ volunteer = false }: { volunteer?: boolean }) {
           title={t('settings.batterySaver')}
           subtitle={t('settings.batterySaverDesc')}
           checked={settings.batterySaver}
-          onChange={(batterySaver) => setSettings({ batterySaver })}
+          onChange={(batterySaver) =>
+            // The user decides now: the automatic saver leaves it alone while
+            // the battery stays low (PLAN.md F9).
+            setSettings({
+              batterySaver,
+              saverAuto: false,
+              saverOptOut: !batterySaver && saverLow(battery),
+            })
+          }
         />
         <SwitchRow
           icon={<Gauge aria-hidden size={18} />}

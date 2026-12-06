@@ -18,6 +18,10 @@ export interface SettingsState {
   batterySaver: boolean;
   /** No photos, deltas only (M2). */
   lowData: boolean;
+  /** The battery saver was turned on automatically at low battery. */
+  saverAuto: boolean;
+  /** The user turned the saver off at low battery: do not turn it on again. */
+  saverOptOut: boolean;
   onboardingDone: boolean;
   installDismissed: boolean;
   lastLocation: LastLocation | null;
@@ -30,6 +34,8 @@ export const useSettings = create<SettingsState>()(
       theme: 'light',
       batterySaver: false,
       lowData: false,
+      saverAuto: false,
+      saverOptOut: false,
       onboardingDone: false,
       installDismissed: false,
       lastLocation: null,

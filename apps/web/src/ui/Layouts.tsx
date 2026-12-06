@@ -5,6 +5,7 @@ import { Link, Outlet, useMatches, useNavigate } from 'react-router';
 import { useMyReports } from '@/api';
 import { setVolunteerAvailable, updateVolunteerLocation } from '@/data';
 import { BroadcastBanner } from '@/features/broadcast/BroadcastBanner';
+import { useAutoSaver } from './battery';
 import { BatteryIndicator } from './BatteryIndicator';
 import { BottomNav } from './BottomNav';
 import { ConnectionIcon, ConnectionStrip } from './ConnectionIndicator';
@@ -93,6 +94,7 @@ function AppBar({ badge, home }: { badge?: string; home: string }) {
 }
 
 function Frame({ badge, home, nav }: { badge?: string; home: string; nav: ReactNode }) {
+  useAutoSaver();
   return (
     <div className="app-frame flex h-full flex-col bg-bg">
       <AppBar badge={badge} home={home} />

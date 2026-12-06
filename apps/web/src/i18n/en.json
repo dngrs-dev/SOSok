@@ -236,6 +236,8 @@
     "batteryTip": "Battery is low — turn on battery saver.",
     "batterySaver": "Battery saver",
     "batterySaverDesc": "Less GPS, sending less often, dark screen.",
+    "saverAutoOn": "Battery below 20% — battery saver is on.",
+    "saverAutoOff": "Battery is charging — battery saver is off.",
     "lowData": "Low data",
     "lowDataDesc": "No photos; uses less mobile data.",
     "mode": "Mode",

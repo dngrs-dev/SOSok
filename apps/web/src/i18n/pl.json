@@ -240,6 +240,8 @@
     "batteryTip": "Mało baterii — włącz oszczędzanie baterii.",
     "batterySaver": "Oszczędzanie baterii",
     "batterySaverDesc": "Mniej GPS, rzadsze wysyłanie, ciemny ekran.",
+    "saverAutoOn": "Bateria poniżej 20% — włączyliśmy oszczędzanie baterii.",
+    "saverAutoOff": "Bateria się ładuje — wyłączyliśmy oszczędzanie baterii.",
     "lowData": "Mało danych",
     "lowDataDesc": "Bez zdjęć, zużywa mniej danych komórkowych.",
     "mode": "Tryb",
