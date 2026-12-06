@@ -3,6 +3,8 @@ import { distanceMeters, type LatLon } from '@/features/map/nearest';
 
 export interface TaskView {
   task: Task;
+  /** The point to check, for a task HQ created from a resource. */
+  resource: Resource | null;
   location: LatLon | null;
   distanceM: number | null;
 }
@@ -23,13 +25,11 @@ export function sortTasks(
   const resById = new Map(resources.map((r) => [r.id, r]));
   return tasks
     .map((task) => {
-      const place =
-        (task.incidentId && incById.get(task.incidentId)) ||
-        (task.resourceId && resById.get(task.resourceId)) ||
-        null;
+      const resource = (task.resourceId && resById.get(task.resourceId)) || null;
+      const place = (task.incidentId && incById.get(task.incidentId)) || resource;
       const location = place ? { lat: place.lat, lon: place.lon } : null;
       const distanceM = location && origin ? distanceMeters(origin, location) : null;
-      return { task, location, distanceM };
+      return { task, resource, location, distanceM };
     })
     .sort(
       (a, b) =>

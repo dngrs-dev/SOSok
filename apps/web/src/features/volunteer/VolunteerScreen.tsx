@@ -2,6 +2,8 @@ import { Check, CircleCheck, Hand, Inbox, MapPin, QrCode } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  reportResourceStatus,
+  type ResourceStatus,
   setTaskState,
   useDeviceId,
   useIncidents,
@@ -13,6 +15,7 @@ import { useVolunteerAvailability } from '@/data';
 import { formatDistance } from '@/features/map/nearest';
 import { Button } from '@/ui/Button';
 import { cn } from '@/ui/cn';
+import { STATUS_ICONS } from '@/ui/icons';
 import { useGeo } from '@/ui/geolocation';
 import { LinkRow, ListGroup } from '@/ui/List';
 import { toast } from '@/ui/toast';
@@ -109,10 +112,13 @@ export function VolunteerScreen() {
   );
 }
 
+/** What a volunteer checking a point can see there. */
+const POINT_STATUSES = ['ok', 'queue', 'empty'] as const;
+
 function TaskCard({ view, onDone }: { view: TaskView; onDone?: () => void }) {
   const { t, i18n } = useTranslation();
   const deviceId = useDeviceId();
-  const { task, distanceM } = view;
+  const { task, resource, distanceM } = view;
   const mine = task.assigneeDeviceId === deviceId;
   const urgent = task.priority >= 8;
   const [busy, setBusy] = useState(false);
@@ -123,6 +129,21 @@ function TaskCard({ view, onDone }: { view: TaskView; onDone?: () => void }) {
     try {
       await voteIncident(task.incidentId, kind);
       toast('volunteer.voteToast');
+    } catch (err) {
+      console.error(err);
+      toast('common.saveFailed', 'warning');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirm(status: ResourceStatus) {
+    if (!resource) return;
+    setBusy(true);
+    try {
+      // Checked on site: a stronger signal than a passer-by (PLAN.md F8).
+      const sent = await reportResourceStatus(resource, status, { onSite: true });
+      toast(sent ? 'resource.reported' : 'resource.thanks');
     } catch (err) {
       console.error(err);
       toast('common.saveFailed', 'warning');
@@ -194,6 +215,28 @@ function TaskCard({ view, onDone }: { view: TaskView; onDone?: () => void }) {
         ) : (
           <p className="text-sm text-muted">{t('volunteer.takenByOther')}</p>
         ))}
+      {task.state === 'taken' && mine && resource && (
+        <div className="flex flex-col gap-1">
+          <p className="text-xs text-muted">{t('resource.askOnSite')}</p>
+          <div className="grid grid-cols-3 gap-2">
+            {POINT_STATUSES.map((status) => {
+              const Icon = STATUS_ICONS[status];
+              return (
+                <Button
+                  key={status}
+                  variant={status}
+                  disabled={busy}
+                  onClick={() => void confirm(status)}
+                  className="flex-col !gap-1 px-1 text-sm"
+                >
+                  <Icon aria-hidden size={20} strokeWidth={2.4} />
+                  {t(`resource.action.${status}`)}
+                </Button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       {task.state === 'taken' && mine && task.incidentId && (
         <div className="flex flex-col gap-1">
           <p className="text-xs text-muted">{t('volunteer.voteHint')}</p>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Incident, Task } from '@/api';
+import type { Incident, Resource, Task } from '@/api';
 import { sortTasks, tasksFor } from './sortTasks';
 
 function task(
@@ -48,6 +48,27 @@ describe('sortTasks', () => {
     expect(v!.distanceM).toBeLessThan(120);
     const [w] = sortTasks([task('b', 1)], incidents, [], origin);
     expect(w!.distanceM).toBeNull();
+  });
+
+  it('carries the point of a check task sent from HQ', () => {
+    const point: Resource = {
+      id: 'water-1',
+      type: 'water',
+      name: 'Studnia',
+      lat: 52.202,
+      lon: 21,
+      status: 'unknown',
+      statusConfirmedAt: 0,
+      confirmations: [],
+      source: 'osm',
+    };
+    const check: Task = { ...task('check', 1), resourceId: 'water-1' };
+    const [v] = sortTasks([check], incidents, [point], origin);
+    expect(v!.resource).toBe(point);
+    expect(v!.distanceM).toBeGreaterThan(200);
+    expect(
+      sortTasks([task('x', 1, 'open', 'near')], incidents, [point], origin)[0]!.resource,
+    ).toBeNull();
   });
 });
 
