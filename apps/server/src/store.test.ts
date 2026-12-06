@@ -1,5 +1,9 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import Database from 'better-sqlite3';
 import { afterEach, describe, expect, it } from 'vitest';
-import { projectReport, projectResource } from '@sosok/shared';
+import { formatHlc, projectReport, projectResource } from '@sosok/shared';
 import { OpStore } from './store.js';
 import { reportOp, statusOp, T } from './testing.js';
 
@@ -111,5 +115,32 @@ describe('OpStore', () => {
     }));
     expect(b2.seq).toBeGreaterThan(b1.seq);
     expect(store.broadcastsSince(b1.seq)).toEqual([b2]);
+  });
+});
+
+describe('OpStore migrations', () => {
+  it('adds the volunteer name and location to a database from before them', () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'sosok-store-')), 'old.sqlite');
+    const old = new Database(path);
+    old.exec(`CREATE TABLE volunteer_presence (
+      device_id TEXT PRIMARY KEY, hlc TEXT NOT NULL, available INTEGER NOT NULL)`);
+    old
+      .prepare('INSERT INTO volunteer_presence VALUES (?, ?, 1)')
+      .run('vol-1', formatHlc({ wall: 1000, counter: 0, deviceId: 'vol-1' }));
+    old.close();
+
+    store = new OpStore(path);
+    expect(store.volunteerRoster()).toEqual([{ deviceId: 'vol-1', at: 1000 }]);
+    store.setVolunteerPresence('vol-1', {
+      hlc: formatHlc({ wall: 2000, counter: 0, deviceId: 'vol-1' }),
+      available: true,
+      lat: 52.2,
+      lon: 21,
+      name: 'Anna',
+      sig: '',
+    });
+    expect(store.volunteerRoster()).toEqual([
+      { deviceId: 'vol-1', at: 2000, name: 'Anna', lat: 52.2, lon: 21 },
+    ]);
   });
 });

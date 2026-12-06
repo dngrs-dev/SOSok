@@ -8,6 +8,7 @@ import {
   signVolunteerPresence,
   fromBase64,
   HlcClock,
+  parseHlc,
   incidentDecisionOp,
   type Op,
   type SyncResponse,
@@ -37,11 +38,54 @@ describe('server api', () => {
     expect((await register({ ...active, available: false })).statusCode).toBe(400);
     expect((await register(active)).json()).toMatchObject({ volunteerPresenceHlc: active.hlc });
     expect((await app.inject({ url: '/api/volunteers' })).statusCode).toBe(401);
-    expect((await roster()).json()).toEqual({ deviceIds: [deviceId] });
+    expect((await roster()).json()).toEqual({
+      volunteers: [{ deviceId, at: parseHlc(active.hlc).wall }],
+    });
 
     expect((await register(inactive)).statusCode).toBe(200);
     expect((await register(active)).statusCode).toBe(200);
-    expect((await roster()).json()).toEqual({ deviceIds: [] });
+    expect((await roster()).json()).toEqual({ volunteers: [] });
+  });
+
+  it('lists the name and approximate position a volunteer shared', async () => {
+    app = await buildApp({ staffToken: 'secret' });
+    const keys = generateDeviceKeys();
+    const deviceId = deviceIdFromPublicKey(keys.publicKey);
+    const clock = new HlcClock(deviceId);
+    const presence = signVolunteerPresence(
+      { hlc: clock.next(), available: true, lat: 52.194, lon: 21.034, name: 'Anna' },
+      keys,
+    );
+    const res = await sync({
+      deviceId,
+      publicKey: keys.publicKey,
+      cursor: 0,
+      ops: [],
+      volunteerPresence: presence,
+    });
+    expect(res.statusCode).toBe(200);
+    const roster = await app.inject({
+      url: '/api/volunteers',
+      headers: { 'x-staff-token': 'secret' },
+    });
+    expect(roster.json()).toEqual({
+      volunteers: [
+        { deviceId, name: 'Anna', lat: 52.194, lon: 21.034, at: parseHlc(presence.hlc).wall },
+      ],
+    });
+    // A forged name fails the signature check.
+    const forged = { ...presence, hlc: clock.next(), name: 'Admin' };
+    expect(
+      (
+        await sync({
+          deviceId,
+          publicKey: keys.publicKey,
+          cursor: 0,
+          ops: [],
+          volunteerPresence: forged,
+        })
+      ).statusCode,
+    ).toBe(400);
   });
 
   it('GET /api/health', async () => {

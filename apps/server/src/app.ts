@@ -30,6 +30,7 @@ import {
   parseHlc,
   syncRequestSchema,
   verifyVolunteerPresence,
+  type VolunteersResponse,
   type SyncResponse,
   verifyOp,
 } from '@sosok/shared';
@@ -270,7 +271,8 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
 
   app.get('/api/volunteers', async (request, reply) => {
     if (!isStaff(request)) return reply.code(401).send({ error: 'staff token required' });
-    return { deviceIds: store.availableVolunteers() };
+    const response: VolunteersResponse = { volunteers: store.volunteerRoster() };
+    return response;
   });
 
   /** Lets the dashboard tell staff whether its key works. */

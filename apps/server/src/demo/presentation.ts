@@ -25,13 +25,24 @@ import { ulid } from 'ulid';
 
 const MINUTE = 60_000;
 
-/** Volunteers on duty. The dashboard names them by the last 4 characters. */
+/** Volunteers on duty, with names and positions in `DEMO_VOLUNTEER_PROFILES`. */
 export const DEMO_VOLUNTEERS = [
   'volunteer-anna',
   'volunteer-olek',
   'volunteer-kuba',
   'volunteer-emil',
 ] as const;
+
+/** Names and approximate positions (~100 m) HQ shows for the demo volunteers. */
+const DEMO_VOLUNTEER_PROFILES: Record<
+  (typeof DEMO_VOLUNTEERS)[number],
+  { name: string; lat: number; lon: number }
+> = {
+  'volunteer-anna': { name: 'Anna', lat: 52.188, lon: 21.012 },
+  'volunteer-olek': { name: 'Olek', lat: 52.195, lon: 21.024 },
+  'volunteer-kuba': { name: 'Kuba', lat: 52.178, lon: 21.005 },
+  'volunteer-emil': { name: 'Emil', lat: 52.201, lon: 21.041 },
+};
 
 /** Real points from `poi.geojson` with the state HQ knows about. */
 const RESOURCE_STATES: readonly {
@@ -173,6 +184,7 @@ export function resetToPresentation(app: FastifyInstance, now = Date.now()): Pre
     app.store.setVolunteerPresence(deviceId, {
       hlc: formatHlc({ wall: now, counter: 0, deviceId }),
       available: true,
+      ...DEMO_VOLUNTEER_PROFILES[deviceId],
       sig: '',
     });
   }

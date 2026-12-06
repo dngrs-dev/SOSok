@@ -16,6 +16,8 @@ import {
   type MergeConflict,
   mergeOp,
   type Op,
+  parseHlc,
+  type VolunteerEntry,
   type VolunteerPresence,
 } from '@sosok/shared';
 
@@ -105,16 +107,65 @@ export class OpStore {
     this.db.pragma('journal_mode = WAL');
     this.db.pragma('synchronous = NORMAL');
     this.db.exec(SCHEMA);
+    this.migrate();
+  }
+
+  /** Columns added after the first release; `CREATE TABLE IF NOT EXISTS` skips them. */
+  private migrate(): void {
+    const columns = new Set(
+      (this.db.prepare('PRAGMA table_info(volunteer_presence)').all() as { name: string }[]).map(
+        (c) => c.name,
+      ),
+    );
+    for (const [name, type] of [
+      ['lat', 'REAL'],
+      ['lon', 'REAL'],
+      ['name', 'TEXT'],
+    ] as const) {
+      if (!columns.has(name))
+        this.db.exec(`ALTER TABLE volunteer_presence ADD COLUMN ${name} ${type}`);
+    }
   }
 
   setVolunteerPresence(deviceId: string, presence: VolunteerPresence): void {
     this.db
       .prepare(
-        `INSERT INTO volunteer_presence (device_id, hlc, available) VALUES (?, ?, ?)
-       ON CONFLICT(device_id) DO UPDATE SET hlc = excluded.hlc, available = excluded.available
+        `INSERT INTO volunteer_presence (device_id, hlc, available, lat, lon, name)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(device_id) DO UPDATE SET hlc = excluded.hlc, available = excluded.available,
+         lat = excluded.lat, lon = excluded.lon, name = excluded.name
        WHERE excluded.hlc > volunteer_presence.hlc`,
       )
-      .run(deviceId, presence.hlc, Number(presence.available));
+      .run(
+        deviceId,
+        presence.hlc,
+        Number(presence.available),
+        presence.lat ?? null,
+        presence.lon ?? null,
+        presence.name ?? null,
+      );
+  }
+
+  /** Available volunteers with their name and approximate position, for HQ. */
+  volunteerRoster(): VolunteerEntry[] {
+    const rows = this.db
+      .prepare(
+        `SELECT device_id, hlc, lat, lon, name FROM volunteer_presence
+         WHERE available = 1 ORDER BY device_id`,
+      )
+      .all() as {
+      device_id: string;
+      hlc: string;
+      lat: number | null;
+      lon: number | null;
+      name: string | null;
+    }[];
+    return rows.map((row) => ({
+      deviceId: row.device_id,
+      at: parseHlc(row.hlc).wall,
+      ...(row.name ? { name: row.name } : {}),
+      ...(row.lat !== null && row.lon !== null ? { lat: row.lat, lon: row.lon } : {}),
+    }));
   }
 
   availableVolunteers(): string[] {

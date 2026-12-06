@@ -5,7 +5,7 @@
  * writes staff decisions and tasks as ops (they sync to every phone), asks
  * the server to sign announcements, and fetches score breakdowns.
  */
-import type { Incident, IncidentReview, ScoreBreakdown } from '@sosok/shared';
+import type { Incident, IncidentReview, ScoreBreakdown, VolunteersResponse } from '@sosok/shared';
 import type { FeatureCollection } from 'geojson';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -121,8 +121,9 @@ function useVolunteerRoster(token: string): string[] {
           headers: token ? { 'x-staff-token': token } : {},
         });
         if (!response.ok) return;
-        const { deviceIds } = (await response.json()) as { deviceIds: string[] };
-        if (!controller.signal.aborted) setRoster({ token, ids: deviceIds });
+        const { volunteers } = (await response.json()) as VolunteersResponse;
+        const ids = volunteers.map((v) => v.deviceId);
+        if (!controller.signal.aborted) setRoster({ token, ids });
       } catch {
         // Keep the last roster when the connection drops.
       }

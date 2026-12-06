@@ -228,6 +228,22 @@ export interface VolunteerPresence {
   sig: string;
 }
 
+/** One available volunteer as HQ sees it (`GET /api/volunteers`). */
+export interface VolunteerEntry {
+  deviceId: string;
+  name?: string;
+  /** Approximate position (~100 m), when the phone shared one. */
+  lat?: number;
+  lon?: number;
+  /** Epoch ms of the volunteer's last presence update. */
+  at: number;
+}
+
+/** `GET /api/volunteers` response (staff only). */
+export interface VolunteersResponse {
+  volunteers: VolunteerEntry[];
+}
+
 /** `POST /api/sync` request. */
 export interface SyncRequest {
   deviceId: string;
