@@ -4,7 +4,7 @@
 
 Devices: a resident phone, a volunteer phone, the HQ laptop on the projector, and an Android phone with a separate SIM as the SMS gateway.
 
-1. Start HQ with a stable HTTPS URL. A PWA's offline data belongs to its URL, so use a named tunnel or Fly.io, not a quick tunnel ([apps/server/README.md](../apps/server/README.md#deploy-https)).
+1. Start HQ with a stable HTTPS URL. A PWA's offline data belongs to its URL, so use Render, Fly.io or a named tunnel, not a quick tunnel ([apps/server/README.md](../apps/server/README.md#deploy-https)).
 
    ```sh
    STAFF_TOKEN=… SMS_SECRET=<gateway signing key> VITE_SMS_NUMBER=+48… pnpm serve

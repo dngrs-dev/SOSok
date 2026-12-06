@@ -68,7 +68,7 @@ The planned stack is described in [PLAN.md §3](PLAN.md#3-tech-stack). This sect
 | [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/)                                                                                                                                    | deployment                                   | `pnpm tunnel`: a quick public HTTPS URL for the laptop server (install separately)    |
 | Node.js crypto (HMAC-SHA256)                                                                                                                                                                                                               | `apps/server`                                | signed SMS webhook, deterministic SMS report ids                                      |
 | [SMS Gateway for Android](https://sms-gate.app/)                                                                                                                                                                                           | deployment                                   | forwards incoming SMS to HQ                                                           |
-| [Docker](https://www.docker.com/), [Fly.io](https://fly.io/), [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/)                                                                          | deployment                                   | HTTPS hosting of server + PWA (see [apps/server/README.md](apps/server/README.md))    |
+| [Docker](https://www.docker.com/), [Render](https://render.com/), [Fly.io](https://fly.io/), [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/)                                           | deployment                                   | HTTPS hosting of server + PWA (see [apps/server/README.md](apps/server/README.md))    |
 
 ## Development
 
@@ -106,7 +106,7 @@ pnpm tunnel                # in a second terminal: public https://….trycloudfl
 
 On Windows PowerShell set the token with `$env:STAFF_TOKEN = '…'` before `pnpm serve`.
 
-Open the printed URL on the phones, then try airplane mode. The quick-tunnel URL changes on every restart, and a PWA's offline data belongs to its URL, so for the demo use a stable URL (named Cloudflare tunnel or Fly.io): see [apps/server/README.md](apps/server/README.md#deploy-https).
+Open the printed URL on the phones, then try airplane mode. The quick-tunnel URL changes on every restart, and a PWA's offline data belongs to its URL, so for the demo use a stable URL (Render, Fly.io or a named Cloudflare tunnel): see [apps/server/README.md](apps/server/README.md#deploy-https).
 
 ## Crisis headquarters (`/sztab`)
 

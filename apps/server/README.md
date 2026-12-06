@@ -70,6 +70,7 @@ Phones only enable the Service Worker, camera and GPS over HTTPS. Whatever you p
 | Quick tunnel            | random, new on every restart | no, phones poll every 5 s | nothing (cloudflared)               |
 | Named Cloudflare tunnel | stable, your domain          | yes                       | Cloudflare account + a domain on it |
 | Fly.io                  | stable `*.fly.dev`           | yes                       | Fly account (card)                  |
+| Render                  | stable `*.onrender.com`      | yes                       | Render account (card for a disk)    |
 
 Recommendation: quick tunnel for development and testing on phones; a named tunnel (HQ laptop story: "the server runs on a laptop at HQ") or Fly.io for the demo itself.
 
@@ -100,6 +101,15 @@ fly volumes create sosok_data --region waw --size 1
 fly secrets set HQ_SEED=… STAFF_TOKEN=… SMS_SECRET=…
 fly deploy
 ```
+
+**Render** (Docker web service, `Dockerfile` in the repo root):
+
+1. Make the HQ key seed once and keep it: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
+2. New → Web Service → this GitHub repo. Runtime **Docker**, region **Frankfurt**, health check path `/api/health`.
+3. Environment: `HQ_SEED` (required, see below), `STAFF_TOKEN`, and `SMS_SECRET` if the SMS gateway is used. Render sets `PORT` itself.
+4. For data that survives restarts and deploys, use a paid instance and add a disk mounted at `/data` (the image keeps SQLite at `/data/sosok.sqlite`).
+
+On the free instance the server sleeps after 15 minutes without traffic (about a minute to wake: open the URL before presenting) and the database is lost on every restart and deploy. Each empty database starts a new data set, so phones drop their old copy and download again on their next sync; reports still queued on a phone from before the restart are dropped too. `HQ_SEED` is what keeps the HQ key the same across restarts: without it a new database makes a new key, and phones, which pin the first HQ key they see, would reject every later announcement.
 
 **Docker** (any host; the image builds the PWA and serves it with the API):
 
