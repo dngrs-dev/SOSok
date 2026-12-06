@@ -39,6 +39,20 @@
   margin-left: auto;
 }
 
+.staff-popup .maplibregl-popup-content {
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.6rem;
+  background: var(--sos-surface-2);
+  color: var(--sos-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.staff-popup .maplibregl-popup-tip {
+  display: none;
+}
+
 .staff-tally {
   display: inline-flex;
   align-items: center;

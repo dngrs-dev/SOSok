@@ -243,6 +243,15 @@ export function StaffScreen() {
         });
         void syncEngine.syncNow();
       }}
+      onAssignResource={async (resource, assigneeDeviceId, title) => {
+        await createTask({
+          title,
+          priority: 1,
+          resourceId: resource.id,
+          ...(assigneeDeviceId ? { assigneeDeviceId } : {}),
+        });
+        void syncEngine.syncNow();
+      }}
       onCancelTask={async (task) => {
         await cancelTask(task.id);
         void syncEngine.syncNow();

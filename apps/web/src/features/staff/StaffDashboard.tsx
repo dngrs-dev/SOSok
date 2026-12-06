@@ -44,6 +44,7 @@ import {
 import type { BroadcastRow } from '@/data';
 import { broadcastMessage } from '@/features/broadcast/broadcast';
 import { AddressSearch } from '@/features/map/AddressSearch';
+import { resourceName } from '@/features/map/labels';
 import { placeLabel, zoomFor, type Place } from '@/features/map/places';
 import { Button } from '@/ui/Button';
 import { cn } from '@/ui/cn';
@@ -51,6 +52,7 @@ import { CATEGORY_ICONS, RESOURCE_ICONS } from '@/ui/icons';
 import { Segmented } from '@/ui/List';
 import { formatAgo } from '@/ui/time';
 import { DispatchForm, TaskProgress, useAction } from './dispatch';
+import { ResourcePanel } from './ResourcePanel';
 import {
   credibilityLevel,
   deviceCount,
@@ -91,6 +93,8 @@ export interface StaffDashboardProps {
   onReview(incident: Incident, status: IncidentReview): Promise<void>;
   /** `deviceId` undefined: any volunteer may take the task. */
   onAssign(incident: Incident, deviceId: string | undefined, title: string): Promise<void>;
+  /** Send a volunteer to check a water, shelter, power or hospital point. */
+  onAssignResource(resource: Resource, deviceId: string | undefined, title: string): Promise<void>;
   onCancelTask(task: Task): Promise<void>;
   onBroadcast(kind: Broadcast['kind'], message: string): Promise<number | undefined>;
   /** "Eter": play an announcement as sound. */
@@ -130,6 +134,8 @@ export function StaffDashboard(props: StaffDashboardProps) {
   const { verification, reports, resources, tasks, volunteers, now } = props;
   const locale = i18n.language.startsWith('en') ? 'en-GB' : 'pl-PL';
   const [selectedId, setSelectedId] = useState<string>();
+  /** A point picked on the map; it replaces the incident in the detail column. */
+  const [resourceId, setResourceId] = useState<string>();
   const [filter, setFilter] = useState<QueueFilter>('open');
   const [pane, setPane] = useState<Pane>('queue');
   const [focus, setFocus] = useState<{ lat: number; lon: number; zoom?: number }>();
@@ -166,7 +172,10 @@ export function StaffDashboard(props: StaffDashboardProps) {
     .filter((r) => r.type === 'shelter')
     .reduce((sum, r) => sum + (r.occupancy ?? 0), 0);
 
+  const selectedResource = resourceId ? resources.find((r) => r.id === resourceId) : undefined;
+
   function pick(incident: Incident) {
+    setResourceId(undefined);
     setSelectedId(incident.id);
     setFocus({ lat: incident.lat, lon: incident.lon });
     setPane('detail');
@@ -303,7 +312,7 @@ export function StaffDashboard(props: StaffDashboardProps) {
                         status={statusOf(incident)}
                         breakdown={verification.breakdowns.get(incident.id)}
                         text={firstText(incident, reportsById)}
-                        selected={selected?.id === incident.id}
+                        selected={!selectedResource && selected?.id === incident.id}
                         now={now}
                         onPick={() => pick(incident)}
                       />
@@ -357,7 +366,15 @@ export function StaffDashboard(props: StaffDashboardProps) {
             resources={resources.filter(
               (r) => layers.includes(r.type) && RESOURCE_TYPES.includes(r.type),
             )}
-            selectedId={selected?.id}
+            selectedId={selectedResource ? undefined : selected?.id}
+            selectedResourceId={selectedResource?.id}
+            resourceLabel={(resource) =>
+              `${resourceName(resource, t)} · ${t(`status.${resource.status}`)}`
+            }
+            onSelectResource={(id) => {
+              setResourceId(id);
+              setPane('detail');
+            }}
             overlay={
               <AddressSearch
                 className="staff-map-search"
@@ -404,7 +421,19 @@ export function StaffDashboard(props: StaffDashboardProps) {
           >
             ‹ {t('staff.tabs.queue')}
           </button>
-          {selected ? (
+          {selectedResource ? (
+            <ResourcePanel
+              key={selectedResource.id}
+              resource={selectedResource}
+              reports={reports}
+              tasks={tasks}
+              volunteers={volunteers}
+              locale={locale}
+              now={now}
+              onAssign={props.onAssignResource}
+              onCancelTask={props.onCancelTask}
+            />
+          ) : selected ? (
             <IncidentPanel
               key={selected.id}
               incident={selected}

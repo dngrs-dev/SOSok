@@ -1,5 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Map as LibreMap, Marker, type GeoJSONSource, type StyleSpecification } from 'maplibre-gl';
+import {
+  Map as LibreMap,
+  Marker,
+  Popup,
+  type GeoJSONSource,
+  type MapMouseEvent,
+  type StyleSpecification,
+} from 'maplibre-gl';
 import { type Incident, orderedReports, type Report, type Resource } from '@sosok/shared';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { ensureProtocol } from '@/features/map/MapView';
@@ -32,6 +39,8 @@ type MapPoint = {
   status?: string;
   count?: number;
   selected?: boolean;
+  /** Shown when the pointer rests on the dot. */
+  label?: string;
 };
 function features(points: readonly MapPoint[]) {
   return {
@@ -45,6 +54,7 @@ function features(points: readonly MapPoint[]) {
         status: point.status ?? '',
         count: point.count ?? 1,
         selected: !!point.selected,
+        label: point.label ?? '',
       },
     })),
   };
@@ -56,6 +66,11 @@ interface StaffMapProps {
   resources: readonly Resource[];
   heatmap: boolean;
   onSelect(id: string): void;
+  /** A water, shelter, power or hospital point was clicked. */
+  onSelectResource(id: string): void;
+  selectedResourceId?: string;
+  /** Name and status of a point, for the hover label. */
+  resourceLabel(resource: Resource): string;
   label: string;
   unavailableLabel: string;
   style?: StyleSpecification;
@@ -78,6 +93,21 @@ function incidentFeatures(props: StaffMapProps) {
     })),
   );
 }
+
+function resourceFeatures(props: StaffMapProps) {
+  return features(
+    props.resources.map((resource) => ({
+      ...resource,
+      selected: resource.id === props.selectedResourceId,
+      label: props.resourceLabel(resource),
+    })),
+  );
+}
+
+/** Layers that open something when clicked, topmost first. */
+const CLICKABLE = ['staff-incidents', 'staff-resources'];
+/** Extra pixels around a dot that still count as a hit (fingers, small dots). */
+const HIT_SLOP = 8;
 
 export function StaffMap(props: StaffMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -126,7 +156,7 @@ export function StaffMap(props: StaffMapProps) {
         type: 'geojson',
         data: features(orderedReports(data.reports)),
       });
-      map.addSource('staff-resources', { type: 'geojson', data: features(data.resources) });
+      map.addSource('staff-resources', { type: 'geojson', data: resourceFeatures(data) });
       map.addSource('staff-incidents', { type: 'geojson', data: incidentFeatures(data) });
       map.addLayer({
         id: 'staff-heatmap',
@@ -139,9 +169,10 @@ export function StaffMap(props: StaffMapProps) {
         id: 'staff-resources',
         type: 'circle',
         source: 'staff-resources',
+        layout: { 'circle-sort-key': ['case', ['boolean', ['get', 'selected'], false], 1, 0] },
         paint: {
-          'circle-radius': 5,
-          'circle-stroke-width': 2,
+          'circle-radius': ['case', ['boolean', ['get', 'selected'], false], 10, 6],
+          'circle-stroke-width': ['case', ['boolean', ['get', 'selected'], false], 4, 2],
           'circle-stroke-color': '#fff',
           'circle-color': [
             'match',
@@ -195,10 +226,43 @@ export function StaffMap(props: StaffMapProps) {
         },
       });
     });
-    map.on('click', 'staff-incidents', (event) => {
-      const id = event.features?.[0]?.properties?.id;
-      if (typeof id === 'string') current.current.onSelect(id);
+    // One handler for both layers: an incident drawn over a point wins, and a
+    // click a few pixels off a small dot still counts.
+    const hitAt = (event: MapMouseEvent) => {
+      if (!CLICKABLE.every((layer) => map.getLayer(layer))) return undefined;
+      const { x, y } = event.point;
+      return map.queryRenderedFeatures(
+        [
+          [x - HIT_SLOP, y - HIT_SLOP],
+          [x + HIT_SLOP, y + HIT_SLOP],
+        ],
+        { layers: CLICKABLE },
+      )[0];
+    };
+    map.on('click', (event) => {
+      const hit = hitAt(event);
+      const id = hit?.properties?.id;
+      if (typeof id !== 'string') return;
+      if (hit?.layer.id === 'staff-incidents') current.current.onSelect(id);
+      else current.current.onSelectResource(id);
     });
+    const hover = new Popup({
+      closeButton: false,
+      closeOnClick: false,
+      offset: 12,
+      className: 'staff-popup',
+    });
+    map.on('mousemove', (event) => {
+      const hit = hitAt(event);
+      map.getCanvas().style.cursor = hit ? 'pointer' : '';
+      const label = hit?.layer.id === 'staff-resources' ? hit.properties?.label : undefined;
+      if (typeof label === 'string' && label) {
+        hover.setLngLat(event.lngLat).setText(label).addTo(map);
+      } else {
+        hover.remove();
+      }
+    });
+    map.on('mouseout', () => hover.remove());
     return () => {
       resize.disconnect();
       mapRef.current = null;
@@ -218,7 +282,7 @@ export function StaffMap(props: StaffMapProps) {
     if (!source) return;
     source.setData(incidentFeatures(props));
     map.getSource<GeoJSONSource>('staff-reports')?.setData(features(orderedReports(props.reports)));
-    map.getSource<GeoJSONSource>('staff-resources')?.setData(features(props.resources));
+    map.getSource<GeoJSONSource>('staff-resources')?.setData(resourceFeatures(props));
     map.setLayoutProperty('staff-heatmap', 'visibility', props.heatmap ? 'visible' : 'none');
   }, [props]);
 

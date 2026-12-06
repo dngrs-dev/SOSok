@@ -422,7 +422,7 @@
       "waterHint": "Punkty wody według ostatnich potwierdzeń z telefonów. Stare potwierdzenie liczy się jako brak danych.",
       "shelters": "W schronieniach: {{count}} os."
     },
-    "noSelection": "Wybierz zdarzenie z kolejki albo z mapy.",
+    "noSelection": "Wybierz zdarzenie z kolejki albo kropkę na mapie.",
     "reportedBy": "Zgłoszenia: {{count}} · telefony: {{devices}} · pierwsze o {{time}}",
     "why": {
       "title": "Dlaczego tak oceniamy",
@@ -505,7 +505,18 @@
     "reportsCount_many": "{{count}} zgłoszeń",
     "incidentsCount_one": "{{count}} zdarzenie",
     "incidentsCount_few": "{{count}} zdarzenia",
-    "incidentsCount_many": "{{count}} zdarzeń"
+    "incidentsCount_many": "{{count}} zdarzeń",
+    "point": {
+      "checkTitle": "Sprawdź punkt: {{name}}",
+      "checkHint": "Wyślij wolontariusza, żeby na miejscu sprawdził, czy punkt działa.",
+      "reports": "Zgłoszone problemy",
+      "noReports": "Nikt nie zgłaszał problemu z tym punktem.",
+      "source": {
+        "osm": "Punkt z mapy OpenStreetMap",
+        "user": "Punkt dodany przez mieszkańca",
+        "staff": "Punkt dodany przez sztab"
+      }
+    }
   },
   "error": {
     "title": "Coś poszło nie tak",

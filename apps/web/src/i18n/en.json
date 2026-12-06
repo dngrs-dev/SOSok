@@ -418,7 +418,7 @@
       "waterHint": "Water points by the latest checks from phones. An old check counts as unknown.",
       "shelters": "In shelters: {{count}} people"
     },
-    "noSelection": "Pick an incident from the queue or the map.",
+    "noSelection": "Pick an incident from the queue or a dot on the map.",
     "reportedBy": "Reports: {{count}} · phones: {{devices}} · first at {{time}}",
     "why": {
       "title": "Why we rate it this way",
@@ -498,7 +498,18 @@
     "reportsCount_one": "{{count}} report",
     "reportsCount_other": "{{count}} reports",
     "incidentsCount_one": "{{count}} incident",
-    "incidentsCount_other": "{{count}} incidents"
+    "incidentsCount_other": "{{count}} incidents",
+    "point": {
+      "checkTitle": "Check the point: {{name}}",
+      "checkHint": "Send a volunteer to check on site whether the point works.",
+      "reports": "Reported problems",
+      "noReports": "Nobody has reported a problem with this point.",
+      "source": {
+        "osm": "Point from OpenStreetMap",
+        "user": "Point added by a resident",
+        "staff": "Point added by HQ"
+      }
+    }
   },
   "error": {
     "title": "Something went wrong",
