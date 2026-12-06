@@ -58,7 +58,8 @@ export function DemoRoom() {
       language: 'pl',
       theme: 'light',
       batterySaver: false,
-      lowData: false,
+      saverAuto: false,
+      saverOptOut: false,
       onboardingDone: true,
       installDismissed: true,
     });

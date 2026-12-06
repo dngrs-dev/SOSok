@@ -1,14 +1,4 @@
-import {
-  Download,
-  Gauge,
-  GitMerge,
-  Info,
-  Leaf,
-  QrCode,
-  Radio,
-  UserRound,
-  Users,
-} from 'lucide-react';
+import { Download, GitMerge, Info, Leaf, QrCode, Radio, UserRound, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -98,13 +88,6 @@ export function SettingsScreen({ volunteer = false }: { volunteer?: boolean }) {
               saverOptOut: !batterySaver && saverLow(battery),
             })
           }
-        />
-        <SwitchRow
-          icon={<Gauge aria-hidden size={18} />}
-          title={t('settings.lowData')}
-          subtitle={t('settings.lowDataDesc')}
-          checked={settings.lowData}
-          onChange={(lowData) => setSettings({ lowData })}
         />
       </ListGroup>
 

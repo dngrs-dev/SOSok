@@ -82,8 +82,9 @@ function goodConnection(): boolean {
   return !connection.saveData && !['slow-2g', '2g'].includes(connection.effectiveType ?? '');
 }
 
-function applyPhotoPolicy(lowData: boolean): void {
-  syncEngine.setPhotoPolicy(() => !useSettings.getState().lowData && goodConnection(), lowData);
+/** The battery and data saver holds photos and asks the server to leave others' out. */
+function applyPhotoPolicy(saver: boolean): void {
+  syncEngine.setPhotoPolicy(() => !useSettings.getState().batterySaver && goodConnection(), saver);
 }
 
 function boot(): void {
@@ -95,15 +96,15 @@ function boot(): void {
     .catch((err: unknown) => console.error('Failed to load POIs', err))
     .finally(markSeeded);
 
-  applySyncProfile(useSettings.getState().batterySaver);
-  applyPhotoPolicy(useSettings.getState().lowData);
+  const { batterySaver } = useSettings.getState();
+  applySyncProfile(batterySaver);
+  applyPhotoPolicy(batterySaver);
   useSettings.subscribe((state, prev) => {
-    if (state.batterySaver !== prev.batterySaver) applySyncProfile(state.batterySaver);
-    if (state.lowData !== prev.lowData) {
-      applyPhotoPolicy(state.lowData);
-      // Held photos can leave now.
-      if (!state.lowData) void syncEngine.syncNow();
-    }
+    if (state.batterySaver === prev.batterySaver) return;
+    applySyncProfile(state.batterySaver);
+    applyPhotoPolicy(state.batterySaver);
+    // Held photos can leave now.
+    if (!state.batterySaver) void syncEngine.syncNow();
   });
   syncEngine.start();
 }

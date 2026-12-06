@@ -35,7 +35,7 @@ function ReportConfirmForm({
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const lowData = useSettings((s) => s.lowData);
+  const saver = useSettings((s) => s.batterySaver);
   const geoStatus = useGeo((s) => s.status);
   const position = useGeo((s) => s.position);
   const [manual, setManual] = useState<LatLon | null>(null);
@@ -84,7 +84,7 @@ function ReportConfirmForm({
           ? { authorLat: round4(position.lat), authorLon: round4(position.lon) }
           : {}),
         text: text.trim() || undefined,
-        photoThumb: !lowData && photo ? photo : undefined,
+        photoThumb: !saver && photo ? photo : undefined,
       });
       navigate(`${basePath}/moje?nowe=${report.id}`, { replace: true });
     } catch (err) {
@@ -176,8 +176,8 @@ function ReportConfirmForm({
                 {text.length}/{MAX_TEXT}
               </span>
             </label>
-            {lowData ? (
-              <p className="text-sm text-muted">{t('report.photoLowData')}</p>
+            {saver ? (
+              <p className="text-sm text-muted">{t('report.photoSaver')}</p>
             ) : photo ? (
               <div className="flex items-center gap-3">
                 <img src={photo} alt={t('report.photoAlt')} className="h-20 rounded-xl" />

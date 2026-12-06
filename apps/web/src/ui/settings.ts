@@ -14,10 +14,11 @@ export interface LastLocation {
 export interface SettingsState {
   language: Language;
   theme: Theme;
-  /** GPS on demand only, no map animations, forced dark theme, batched sync (M2). */
+  /**
+   * Battery and data saver (PLAN.md F9): GPS on demand only, no map
+   * animations, forced dark theme, batched sync, no photos, deltas only.
+   */
   batterySaver: boolean;
-  /** No photos, deltas only (M2). */
-  lowData: boolean;
   /** The battery saver was turned on automatically at low battery. */
   saverAuto: boolean;
   /** The user turned the saver off at low battery: do not turn it on again. */
@@ -33,16 +34,28 @@ export const useSettings = create<SettingsState>()(
       language: 'pl',
       theme: 'light',
       batterySaver: false,
-      lowData: false,
       saverAuto: false,
       saverOptOut: false,
       onboardingDone: false,
       installDismissed: false,
       lastLocation: null,
     }),
-    { name: 'sosok-settings', version: 1 },
+    { name: 'sosok-settings', version: 2, migrate: migrateSettings },
   ),
 );
+
+/**
+ * Upgrades settings stored by an older version of the app.
+ * v1 → v2: "Low data" became part of the battery saver.
+ */
+export function migrateSettings(persisted: unknown, version: number): SettingsState {
+  const state = { ...(persisted as Record<string, unknown>) };
+  if (version < 2) {
+    state.batterySaver = state.batterySaver === true || state.lowData === true;
+    delete state.lowData;
+  }
+  return state as unknown as SettingsState;
+}
 
 export function setSettings(patch: Partial<SettingsState>): void {
   useSettings.setState(patch);
