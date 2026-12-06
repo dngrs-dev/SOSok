@@ -111,14 +111,14 @@
   },
   "category": {
     "sos_medical": "SOS: pomoc medyczna",
-    "sos_trapped": "SOS: uwięzieni",
+    "sos_trapped": "SOS: osoba uwięziona",
     "fire": "Pożar",
     "flood": "Zalanie / powódź",
     "blocked_road": "Zablokowana droga",
-    "no_water": "Brak wody",
+    "no_water": "Brak wody w kranach",
     "no_power": "Brak prądu",
     "building_damage": "Uszkodzony budynek",
-    "resource_status": "Status punktu",
+    "resource_status": "Stan punktu",
     "other": "Inne",
     "need_water": "Potrzebuję wody",
     "need_meds": "Potrzebuję leków"
@@ -312,20 +312,6 @@
       "taken": "W trakcie",
       "done": "Wykonane",
       "cancelled": "Anulowane"
-    },
-    "category": {
-      "sos_medical": "SOS medyczne",
-      "sos_trapped": "SOS: osoba uwięziona",
-      "fire": "Pożar",
-      "flood": "Zalanie",
-      "blocked_road": "Zablokowana droga",
-      "no_water": "Brak wody",
-      "no_power": "Brak prądu",
-      "building_damage": "Uszkodzenie budynku",
-      "resource_status": "Stan zasobów",
-      "other": "Inne zgłoszenie",
-      "need_water": "Potrzebuję wody",
-      "need_meds": "Potrzebuję leków"
     },
     "score": {
       "title": "Składniki oceny",

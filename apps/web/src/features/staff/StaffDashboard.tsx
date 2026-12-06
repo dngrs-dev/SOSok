@@ -514,7 +514,7 @@ function QueueRow({
       </span>
       <span className="min-w-0 flex-1">
         <strong className="block text-[17px] leading-snug">
-          {t(`staff.category.${incident.category}`)}
+          {t(`category.${incident.category}`)}
         </strong>
         {text && <span className="block truncate text-[15px] text-muted">„{text}”</span>}
         <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
@@ -587,9 +587,7 @@ function IncidentPanel({
           <Icon aria-hidden size={28} />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-2xl leading-tight font-bold">
-            {t(`staff.category.${incident.category}`)}
-          </h2>
+          <h2 className="text-2xl leading-tight font-bold">{t(`category.${incident.category}`)}</h2>
           <p className="mt-1.5">
             <StatusPill status={status} large />
           </p>
@@ -782,7 +780,7 @@ function DispatchForm({
         const fields = new FormData(event.currentTarget);
         const deviceId = String(fields.get('volunteer') ?? '') || undefined;
         const title = String(fields.get('title') ?? '').trim();
-        void onSend(deviceId, title || t(`staff.category.${incident.category}`));
+        void onSend(deviceId, title || t(`category.${incident.category}`));
       }}
     >
       <p className="text-[17px]">{t('staff.next.dispatchHint')}</p>
@@ -807,7 +805,7 @@ function DispatchForm({
         <input
           name="title"
           className="staff-input"
-          defaultValue={t(`staff.category.${incident.category}`)}
+          defaultValue={t(`category.${incident.category}`)}
         />
       </label>
       <Button

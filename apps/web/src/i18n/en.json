@@ -107,11 +107,11 @@
   },
   "category": {
     "sos_medical": "SOS: medical help",
-    "sos_trapped": "SOS: trapped",
+    "sos_trapped": "SOS: person trapped",
     "fire": "Fire",
     "flood": "Flooding",
     "blocked_road": "Blocked road",
-    "no_water": "No water",
+    "no_water": "No tap water",
     "no_power": "No power",
     "building_damage": "Damaged building",
     "resource_status": "Point status",
@@ -308,20 +308,6 @@
       "taken": "Taken",
       "done": "Done",
       "cancelled": "Cancelled"
-    },
-    "category": {
-      "sos_medical": "Medical SOS",
-      "sos_trapped": "Trapped person SOS",
-      "fire": "Fire",
-      "flood": "Flood",
-      "blocked_road": "Blocked road",
-      "no_water": "No water",
-      "no_power": "Power outage",
-      "building_damage": "Building damage",
-      "resource_status": "Resource status",
-      "other": "Other report",
-      "need_water": "I need water",
-      "need_meds": "I need medication"
     },
     "score": {
       "title": "Score breakdown",
