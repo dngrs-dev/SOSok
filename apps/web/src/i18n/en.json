@@ -233,7 +233,6 @@
     "light": "Light",
     "themeLocked": "Battery saver always uses the dark theme.",
     "energy": "Battery and data",
-    "battery": "Battery: {{level}}%",
     "batteryTip": "Battery is low — turn on battery saver.",
     "batterySaver": "Battery saver",
     "batterySaverDesc": "Less GPS, sending less often, dark screen.",
@@ -683,5 +682,9 @@
     "confirmYes": "Yes, restore",
     "restored": "Done: {{reports}} reports → {{incidents}} incidents, {{volunteers}} volunteers.",
     "openDashboard": "Open the HQ dashboard"
+  },
+  "battery": {
+    "level": "Battery: {{level}}%. Open settings",
+    "charging": "Battery: {{level}}%, charging. Open settings"
   }
 }

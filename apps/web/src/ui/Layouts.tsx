@@ -5,6 +5,7 @@ import { Link, Outlet, useMatches, useNavigate } from 'react-router';
 import { useMyReports } from '@/api';
 import { setVolunteerAvailable, updateVolunteerLocation } from '@/data';
 import { BroadcastBanner } from '@/features/broadcast/BroadcastBanner';
+import { BatteryIndicator } from './BatteryIndicator';
 import { BottomNav } from './BottomNav';
 import { ConnectionIcon, ConnectionStrip } from './ConnectionIndicator';
 import { locate, useGeo } from './geolocation';
@@ -84,6 +85,7 @@ function AppBar({ badge, home }: { badge?: string; home: string }) {
             {badge}
           </span>
         )}
+        <BatteryIndicator settings={home === '/' ? '/ustawienia' : `${home}/ustawienia`} />
         <ConnectionIcon />
       </div>
     </header>

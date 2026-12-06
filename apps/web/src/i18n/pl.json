@@ -237,7 +237,6 @@
     "light": "Jasny",
     "themeLocked": "W trybie oszczędzania baterii motyw jest zawsze ciemny.",
     "energy": "Bateria i dane",
-    "battery": "Bateria: {{level}}%",
     "batteryTip": "Mało baterii — włącz oszczędzanie baterii.",
     "batterySaver": "Oszczędzanie baterii",
     "batterySaverDesc": "Mniej GPS, rzadsze wysyłanie, ciemny ekran.",
@@ -695,5 +694,9 @@
     "confirmYes": "Tak, przywróć",
     "restored": "Gotowe: {{reports}} zgłoszeń → {{incidents}} zdarzeń, {{volunteers}} wolontariuszy.",
     "openDashboard": "Otwórz panel sztabu"
+  },
+  "battery": {
+    "level": "Bateria: {{level}}%. Otwórz ustawienia",
+    "charging": "Bateria: {{level}}%, ładuje się. Otwórz ustawienia"
   }
 }

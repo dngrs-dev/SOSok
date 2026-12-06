@@ -1,7 +1,4 @@
 import {
-  BatteryCharging,
-  BatteryLow,
-  BatteryMedium,
   Download,
   Gauge,
   GitMerge,
@@ -34,7 +31,6 @@ export function SettingsScreen({ volunteer = false }: { volunteer?: boolean }) {
   const deviceId = useDeviceId();
   const canInstall = useInstall((s) => !!s.deferred && !s.installed);
   const low = battery && !battery.charging && battery.level < LOW_BATTERY;
-  const BatteryIcon = battery?.charging ? BatteryCharging : low ? BatteryLow : BatteryMedium;
   const base = volunteer ? '/wolontariusz' : '';
 
   async function changeMode() {
@@ -88,12 +84,6 @@ export function SettingsScreen({ volunteer = false }: { volunteer?: boolean }) {
         title={t('settings.energy')}
         footer={low && !settings.batterySaver ? t('settings.batteryTip') : undefined}
       >
-        {battery && (
-          <Row
-            icon={<BatteryIcon aria-hidden size={18} />}
-            title={t('settings.battery', { level: Math.round(battery.level * 100) })}
-          />
-        )}
         <SwitchRow
           icon={<Leaf aria-hidden size={18} />}
           title={t('settings.batterySaver')}
