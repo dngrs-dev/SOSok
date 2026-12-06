@@ -516,16 +516,8 @@ function QueueRow({
         <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
           <StatusPill status={status} />
           {!closed && level === 'suspicious' && (
-            <span
-              className={cn(
-                'font-semibold',
-                level === 'suspicious' && 'text-warn-fg',
-                level === 'high' && 'text-ok-fg',
-              )}
-            >
-              {level === 'suspicious' && (
-                <TriangleAlert aria-hidden size={14} className="mr-0.5 inline" />
-              )}
+            <span className="font-semibold text-warn-fg">
+              <TriangleAlert aria-hidden size={14} className="mr-0.5 inline" />
               {t(`staff.level.${level}`)}
             </span>
           )}
