@@ -201,20 +201,6 @@ function TaskCard({ view, onDone }: { view: TaskView; onDone?: () => void }) {
           {t('volunteer.take')}
         </Button>
       )}
-      {task.state === 'taken' &&
-        (mine ? (
-          <Button
-            variant="primary"
-            block
-            disabled={busy}
-            icon={<Check aria-hidden size={18} />}
-            onClick={() => void change('done')}
-          >
-            {t('volunteer.done')}
-          </Button>
-        ) : (
-          <p className="text-sm text-muted">{t('volunteer.takenByOther')}</p>
-        ))}
       {task.state === 'taken' && mine && resource && (
         <div className="flex flex-col gap-1">
           <p className="text-xs text-muted">{t('resource.askOnSite')}</p>
@@ -237,6 +223,20 @@ function TaskCard({ view, onDone }: { view: TaskView; onDone?: () => void }) {
           </div>
         </div>
       )}
+      {task.state === 'taken' &&
+        (mine ? (
+          <Button
+            variant="primary"
+            block
+            disabled={busy}
+            icon={<Check aria-hidden size={18} />}
+            onClick={() => void change('done')}
+          >
+            {t('volunteer.done')}
+          </Button>
+        ) : (
+          <p className="text-sm text-muted">{t('volunteer.takenByOther')}</p>
+        ))}
       {task.state === 'taken' && mine && task.incidentId && (
         <div className="flex flex-col gap-1">
           <p className="text-xs text-muted">{t('volunteer.voteHint')}</p>
