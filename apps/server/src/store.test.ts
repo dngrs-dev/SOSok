@@ -144,3 +144,18 @@ describe('OpStore migrations', () => {
     ]);
   });
 });
+
+describe('data set id', () => {
+  it('is created once and kept across restarts until a demo reset', () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'sosok-store-')), 'data.sqlite');
+    store = new OpStore(path);
+    expect(store.datasetEpoch()).toBeUndefined();
+    expect(store.ensureDatasetEpoch('first')).toBe('first');
+    store.close();
+
+    store = new OpStore(path);
+    expect(store.ensureDatasetEpoch('second')).toBe('first');
+    store.resetData('demo');
+    expect(store.ensureDatasetEpoch('third')).toBe('demo');
+  });
+});

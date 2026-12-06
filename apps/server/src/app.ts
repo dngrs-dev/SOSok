@@ -36,6 +36,7 @@ import {
 } from '@sosok/shared';
 import { registerEvents } from './events.js';
 import { registerGeocode, type GeocodeOptions } from './geocode.js';
+import { ulid } from 'ulid';
 import { Hq } from './hq.js';
 import { loadPoiFile } from './poi.js';
 import { OpStore } from './store.js';
@@ -163,6 +164,7 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     forceCloseConnections: true,
   });
   const store = new OpStore(options.dbPath ?? ':memory:');
+  store.ensureDatasetEpoch(ulid());
   app.decorate('store', store);
   app.decorate('hq', new Hq(store, options.hqSeed));
   app.addHook('onClose', async () => store.close());

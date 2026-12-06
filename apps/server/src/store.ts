@@ -299,9 +299,22 @@ export class OpStore {
     })();
   }
 
-  /** Id of the current data set (set by a demo reset), if any. */
+  /** Id of the current data set (set at first start or by a demo reset), if any. */
   datasetEpoch(): string | undefined {
     return this.getMeta<string>(META_DATASET);
+  }
+
+  /**
+   * Gives a database without a data set id one. A server that lost its
+   * database (a host without a disk, a deleted file) then starts a new data
+   * set, and phones that synced with the old one drop their copy and download
+   * again instead of waiting for op numbers the new database will not reach.
+   */
+  ensureDatasetEpoch(epoch: string): string {
+    const current = this.datasetEpoch();
+    if (current) return current;
+    this.setMeta(META_DATASET, epoch);
+    return epoch;
   }
 
   /** Rebuild `entities` from the op-log (e.g. after changing merge rules). */

@@ -375,6 +375,41 @@ describe('photos and battery saver (PLAN.md F4, F9)', () => {
   });
 });
 
+describe('server that lost its database', () => {
+  it('phones drop their copy and download the new data set', async () => {
+    // Same HQ key on both servers (HQ_SEED), as on a host without a disk.
+    const hqSeed = Buffer.alloc(32, 7).toString('base64');
+    app = await buildApp({ ...NO_WORKER, hqSeed });
+    const first = app;
+    cleanup.push(() => first.close());
+    const resident = phone();
+    await resident.core.submitReport({ category: 'no_water', severity: 1, lat: 52.2, lon: 21 });
+    await resident.engine.syncNow();
+    const hq = await resident.core.getHq();
+    expect(await resident.core.db.getMeta('sync.dataset')).toBe(app.store.datasetEpoch());
+
+    // Restart with an empty database: op numbers start from 1 again.
+    app = await buildApp({ ...NO_WORKER, hqSeed });
+    const second = app;
+    cleanup.push(() => second.close());
+    const other = phone();
+    await other.core.submitReport({ category: 'no_power', severity: 1, lat: 52.2, lon: 21 });
+    await other.engine.syncNow();
+    await resident.engine.syncNow();
+
+    expect(await resident.core.db.getMeta('sync.dataset')).toBe(app.store.datasetEpoch());
+    expect((await resident.core.db.reports.toArray()).map((r) => r.category)).toEqual(['no_power']);
+    expect(await resident.core.getHq()).toEqual(hq);
+
+    // Without the new id the phone would ask for ops after its old cursor
+    // and never see what the new server gets; now new reports arrive.
+    await other.core.submitReport({ category: 'flood', severity: 2, lat: 52.2, lon: 21 });
+    await other.engine.syncNow();
+    await resident.engine.syncNow();
+    expect(await resident.core.db.reports.count()).toBe(2);
+  });
+});
+
 describe('demo reset (presentation data set)', () => {
   it('a phone drops its copy when the server switches to a new data set', async () => {
     app = await buildApp({ ...NO_WORKER, staffToken: 'staff-test' });
