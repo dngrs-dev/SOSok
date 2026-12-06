@@ -375,6 +375,13 @@ export interface FloodScenario {
 
 const MINUTE = 60_000;
 
+/** Virtual phone id ending in a short code, like real ids ("Telefon K7Q2"). */
+function phoneId(n: number): string {
+  return (
+    'phone-' + ((n * 104_729 + 46_656) % 1_679_616).toString(36).toUpperCase().padStart(4, '0')
+  );
+}
+
 export function createFloodScenario(now: number, seed = 2026): FloodScenario {
   const random = seededRandom(seed);
   const reports: Report[] = [];
@@ -390,7 +397,7 @@ export function createFloodScenario(now: number, seed = 2026): FloodScenario {
       const step = site.count > 1 ? (site.spanMinutes * MINUTE * index) / (site.count - 1) : 0;
       const time = now - site.startMinutes * MINUTE + Math.round(step);
       // Four phones per place, each with at most two reports.
-      const deviceId = 'mokotow-phone-' + (siteIndex * 4 + (index % 4));
+      const deviceId = phoneId(siteIndex * 4 + (index % 4));
       const channel: Channel = isSos
         ? 'net'
         : index % 4 === 3
@@ -425,7 +432,7 @@ export function createFloodScenario(now: number, seed = 2026): FloodScenario {
 
   for (let index = 0; index < 6; index += 1) {
     const time = now - 6 * MINUTE - index * 40_000;
-    const deviceId = 'unknown-source-' + index;
+    const deviceId = phoneId(500 + index);
     const id = ulid(time, random);
     // Along the Trasa Siekierkowska, each far enough apart to stay separate.
     const lat = 52.1812 + index * 0.0021;
