@@ -24,7 +24,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { StyleSpecification } from 'maplibre-gl';
 import {
@@ -43,7 +43,6 @@ import {
 } from '@sosok/shared';
 import type { BroadcastRow } from '@/data';
 import { broadcastMessage } from '@/features/broadcast/broadcast';
-import { formatDistance } from '@/features/map/nearest';
 import { AddressSearch } from '@/features/map/AddressSearch';
 import { placeLabel, zoomFor, type Place } from '@/features/map/places';
 import { Button } from '@/ui/Button';
@@ -51,8 +50,7 @@ import { cn } from '@/ui/cn';
 import { CATEGORY_ICONS, RESOURCE_ICONS } from '@/ui/icons';
 import { Segmented } from '@/ui/List';
 import { formatAgo } from '@/ui/time';
-import { toast } from '@/ui/toast';
-import { StaffAuthError } from './actions';
+import { DispatchForm, TaskProgress, useAction } from './dispatch';
 import {
   credibilityLevel,
   deviceCount,
@@ -66,10 +64,8 @@ import {
   queueCounts,
   type QueueFilter,
   queueGroup,
-  rankVolunteers,
   shortDeviceId,
   type Volunteer,
-  volunteerName,
 } from './model';
 import { INCIDENT_COLORS, StaffMap } from './StaffMap';
 import './staff.css';
@@ -126,24 +122,6 @@ function StatusPill({ status, large }: { status: DisplayStatus; large?: boolean 
       {status === 'in_progress' ? t('staff.map.inProgress') : t(`staff.status.${status}`)}
     </span>
   );
-}
-
-function useAction() {
-  const [busy, setBusy] = useState<string>();
-  async function run(name: string, action: () => Promise<unknown>, done?: string) {
-    setBusy(name);
-    try {
-      await action();
-      if (done) toast(done);
-      return true;
-    } catch (error) {
-      toast(error instanceof StaffAuthError ? 'staff.unauthorized' : 'staff.error', 'warning');
-      return false;
-    } finally {
-      setBusy(undefined);
-    }
-  }
-  return { busy, run };
 }
 
 export function StaffDashboard(props: StaffDashboardProps) {
@@ -673,7 +651,8 @@ function IncidentPanel({
           ))}
         {step === 'dispatch' && (
           <DispatchForm
-            incident={incident}
+            place={incident}
+            defaultTitle={t(`category.${incident.category}`)}
             volunteers={volunteers}
             busy={!!busy}
             onSend={(deviceId, title) =>
@@ -780,128 +759,6 @@ function IncidentPanel({
         </ul>
       </section>
     </article>
-  );
-}
-
-function DispatchForm({
-  incident,
-  volunteers,
-  busy,
-  onSend,
-}: {
-  incident: Incident;
-  volunteers: readonly Volunteer[];
-  busy: boolean;
-  onSend(deviceId: string | undefined, title: string): Promise<boolean>;
-}) {
-  const { t, i18n } = useTranslation();
-  // Nearest first (PLAN.md F8): phones share a position rounded to ~100 m.
-  const ranked = useMemo(() => rankVolunteers(volunteers, incident), [volunteers, incident]);
-  return (
-    <form
-      className="flex flex-col gap-3"
-      onSubmit={(event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        const fields = new FormData(event.currentTarget);
-        const deviceId = String(fields.get('volunteer') ?? '') || undefined;
-        const title = String(fields.get('title') ?? '').trim();
-        void onSend(deviceId, title || t(`category.${incident.category}`));
-      }}
-    >
-      <p className="text-[17px]">{t('staff.next.dispatchHint')}</p>
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">
-          {t('staff.next.who')}{' '}
-          <span className="font-normal text-muted">
-            ({t('staff.next.onDuty', { count: volunteers.length })})
-          </span>
-        </span>
-        <select name="volunteer" defaultValue="" className="staff-input">
-          <option value="">{t('staff.next.anyone')}</option>
-          {ranked.map((volunteer) => (
-            <option key={volunteer.deviceId} value={volunteer.deviceId}>
-              {`${volunteer.name} · ${
-                volunteer.distanceM === undefined
-                  ? t('staff.next.noLocation')
-                  : formatDistance(volunteer.distanceM, i18n.language)
-              }`}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">{t('staff.next.what')}</span>
-        <input
-          name="title"
-          className="staff-input"
-          defaultValue={t(`category.${incident.category}`)}
-        />
-      </label>
-      <Button
-        type="submit"
-        variant="primary"
-        size="lg"
-        icon={<Truck aria-hidden size={20} />}
-        disabled={busy}
-      >
-        {t('staff.next.send')}
-      </Button>
-    </form>
-  );
-}
-
-const TASK_STEPS = ['open', 'taken', 'done'] as const;
-
-function TaskProgress({
-  task,
-  volunteers,
-  busy,
-  onCancel,
-}: {
-  task: Task;
-  volunteers: readonly Volunteer[];
-  busy: boolean;
-  onCancel(): void;
-}) {
-  const { t } = useTranslation();
-  const who = task.assigneeDeviceId
-    ? (volunteers.find((v) => v.deviceId === task.assigneeDeviceId)?.name ??
-      volunteerName(task.assigneeDeviceId, t('staff.volunteer')))
-    : t('staff.next.anyone');
-  const reached = task.state === 'cancelled' ? -1 : TASK_STEPS.indexOf(task.state);
-  return (
-    <li className="rounded-xl bg-surface-2 p-3">
-      <p className="font-semibold">{task.title}</p>
-      <p className="text-sm text-muted">{who}</p>
-      {task.state === 'cancelled' ? (
-        <p className="mt-1 text-sm">{t('staff.steps.cancelled')}</p>
-      ) : (
-        <ol className="mt-2 flex items-center gap-1 text-sm" aria-label={t('staff.tasks')}>
-          {TASK_STEPS.map((state, index) => (
-            <li
-              key={state}
-              aria-current={index === reached ? 'step' : undefined}
-              className={cn(
-                'flex-1 rounded-lg px-2 py-1 text-center font-semibold',
-                index <= reached ? 'bg-accent text-on-accent' : 'bg-surface text-muted',
-              )}
-            >
-              {t(`staff.steps.${state}`)}
-            </li>
-          ))}
-        </ol>
-      )}
-      {task.state !== 'done' && task.state !== 'cancelled' && (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={onCancel}
-          className="mt-2 min-h-touch text-sm font-semibold text-danger"
-        >
-          {t('staff.next.cancelTask')}
-        </button>
-      )}
-    </li>
   );
 }
 
