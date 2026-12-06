@@ -51,6 +51,7 @@ export function BroadcastBanner() {
       <div className="min-w-0 flex-1">
         <p className="text-xs font-semibold opacity-90">
           {t(`broadcast.${current.kind}`)} · {formatAgo(current.receivedAt, now, i18n.language)}
+          {current.channel === 'sound' && ` · ${t('broadcast.bySound')}`}
         </p>
         <p className="text-[15px] font-semibold break-words">{broadcastMessage(current.payload)}</p>
         <p className="mt-0.5 flex items-center gap-1 text-xs opacity-90">

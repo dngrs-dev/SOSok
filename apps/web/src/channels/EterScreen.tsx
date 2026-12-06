@@ -91,17 +91,13 @@ export function EterScreen() {
         </p>
       </div>
 
+      {/* The announcement itself is shown once, in the banner at the top,
+          like every other announcement; here only a short confirmation. */}
       {state.kind === 'heard' && (
-        <div role="alert" className="flex items-start gap-3 rounded-2xl bg-surface p-4">
-          <ShieldCheck aria-hidden size={26} className="shrink-0 text-ok-fg" />
-          <div>
-            <p className="text-xs font-semibold text-muted">
-              {t(`broadcast.${state.message.kind}`)}
-            </p>
-            <p className="text-[17px] font-semibold break-words">{state.message.text}</p>
-            <p className="text-xs text-muted">{t('broadcast.verified')}</p>
-          </div>
-        </div>
+        <p role="status" className="flex items-start gap-3 rounded-2xl bg-surface p-4 text-[15px]">
+          <ShieldCheck aria-hidden size={22} className="shrink-0 text-ok-fg" />
+          {t('eter.heard')}
+        </p>
       )}
       {state.kind === 'rejected' && (
         <p role="alert" className="flex items-start gap-3 rounded-2xl bg-surface p-4 text-[15px]">

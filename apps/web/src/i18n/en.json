@@ -556,7 +556,8 @@
     "resource_update": "Resource update",
     "info": "HQ announcement",
     "verified": "Signed by HQ",
-    "dismiss": "Close announcement"
+    "dismiss": "Close announcement",
+    "bySound": "by sound"
   },
   "channels": {
     "sendQr": "Show my code",
@@ -631,7 +632,8 @@
     "stop": "Stop listening",
     "rejected": "Rejected: this sound did not come from HQ.",
     "noHq": "Connect to the internet once so the phone learns the HQ signature.",
-    "micError": "Could not turn on the microphone. Check the permissions."
+    "micError": "Could not turn on the microphone. Check the permissions.",
+    "heard": "Announcement from HQ received. It is at the top of the screen."
   },
   "demo": {
     "title": "Get the phone ready",
