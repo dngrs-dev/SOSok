@@ -124,7 +124,7 @@
     "sosHoldHint": "Hold the button for 2 seconds and we will call for help.",
     "sosHolding": "Keep holding…",
     "sosSending": "Calling for help…",
-    "whatHappened": "What is happening?",
+    "whatHappened": "What do you want to report?",
     "whereTitle": "Where is it?",
     "mapAria": "Map: tap to mark the place of the event",
     "locationGps": "Your place (accurate to {{m}} m). Tap the map to change it.",
@@ -143,8 +143,7 @@
     "photoLowData": "Photos are off in “Low data” mode.",
     "send": "Send",
     "needLocation": "Mark the place on the map",
-    "lifeThreatHint": "Tick this if someone could die or get hurt.",
-    "needsTitle": "What do you need?"
+    "lifeThreatHint": "Tick this if someone could die or get hurt."
   },
   "myReports": {
     "title": "My reports",

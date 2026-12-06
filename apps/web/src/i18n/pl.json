@@ -128,7 +128,7 @@
     "sosHoldHint": "Przytrzymaj przycisk 2 sekundy, a wezwiemy pomoc.",
     "sosHolding": "Trzymaj dalej…",
     "sosSending": "Wzywam pomoc…",
-    "whatHappened": "Co się dzieje?",
+    "whatHappened": "Co chcesz zgłosić?",
     "whereTitle": "Gdzie to jest?",
     "mapAria": "Mapa: dotknij, aby wskazać miejsce zdarzenia",
     "locationGps": "Twoje miejsce (dokładność {{m}} m). Dotknij mapy, aby zmienić.",
@@ -147,8 +147,7 @@
     "photoLowData": "Zdjęcia są wyłączone w trybie „Mało danych”.",
     "send": "Wyślij",
     "needLocation": "Zaznacz miejsce na mapie",
-    "lifeThreatHint": "Zaznacz, jeśli ktoś może zginąć lub zostać ranny.",
-    "needsTitle": "Czego potrzebujesz?"
+    "lifeThreatHint": "Zaznacz, jeśli ktoś może zginąć lub zostać ranny."
   },
   "myReports": {
     "title": "Moje zgłoszenia",

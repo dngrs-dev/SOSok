@@ -6,7 +6,7 @@ import { cn } from '@/ui/cn';
 import { locate } from '@/ui/geolocation';
 import { CATEGORY_ICONS } from '@/ui/icons';
 import { toast } from '@/ui/toast';
-import { GRID_CATEGORIES, NEED_CATEGORIES, SOS_CATEGORIES, type SosCategory } from './categories';
+import { REPORT_GRID, SOS_CATEGORIES, type SosCategory } from './categories';
 import { bestEffortLocation } from './reportLocation';
 import { SosButton } from './SosButton';
 
@@ -45,9 +45,11 @@ export function ReportScreen({ basePath = '' }: { basePath?: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-6 p-4">
+    <div className="flex flex-col gap-4 p-4">
+      {/* One screen, no section titles: SOS on top, then one grid of buttons.
+          The headings stay for screen readers. */}
       <section aria-labelledby="sos-title" className="flex flex-col gap-2">
-        <h2 id="sos-title" className="text-[17px] font-semibold">
+        <h2 id="sos-title" className="sr-only">
           {t('report.sosTitle')}
         </h2>
         <div className="grid grid-cols-2 gap-3">
@@ -60,36 +62,14 @@ export function ReportScreen({ basePath = '' }: { basePath?: string }) {
         </p>
       </section>
 
-      <section aria-labelledby="needs-title" className="flex flex-col gap-2">
-        <h2 id="needs-title" className="text-[17px] font-semibold">
-          {t('report.needsTitle')}
-        </h2>
-        <div className="grid grid-cols-2 gap-3">
-          {NEED_CATEGORIES.map((category) => {
-            const Icon = CATEGORY_ICONS[category];
-            return (
-              <button
-                key={category}
-                type="button"
-                onClick={() => navigate(`${basePath}/zglos/${category}`)}
-                className="flex min-h-touch items-center gap-2 rounded-xl bg-surface px-3 py-2 text-left font-semibold text-accent-fg"
-              >
-                <Icon aria-hidden size={20} className="shrink-0" />
-                {t(`category.${category}`)}
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      <section aria-labelledby="cat-title" className="flex flex-col gap-2">
-        <h2 id="cat-title" className="text-[17px] font-semibold">
+      <section aria-labelledby="cat-title">
+        <h2 id="cat-title" className="sr-only">
           {t('report.whatHappened')}
         </h2>
         <ul className="grid grid-cols-2 gap-3">
-          {GRID_CATEGORIES.map(({ category }, i) => {
+          {REPORT_GRID.map((category, i) => {
             const Icon = CATEGORY_ICONS[category];
-            const last = i === GRID_CATEGORIES.length - 1 && GRID_CATEGORIES.length % 2 === 1;
+            const last = i === REPORT_GRID.length - 1 && REPORT_GRID.length % 2 === 1;
             return (
               <li key={category} className={cn(last && 'col-span-2')}>
                 <button
