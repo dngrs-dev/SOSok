@@ -9,7 +9,8 @@
     "showMore": "Show more",
     "showLess": "Show less",
     "saveFailed": "Could not save. Please try again.",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "toHome": "{{title}}: go to the home screen"
   },
   "nav": {
     "label": "Main menu",

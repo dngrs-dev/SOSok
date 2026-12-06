@@ -1,7 +1,7 @@
 import { ChevronLeft, ClipboardList, Inbox, Map, Plus, Settings } from 'lucide-react';
 import { type ReactNode, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Outlet, useMatches, useNavigate } from 'react-router';
+import { Link, Outlet, useMatches, useNavigate } from 'react-router';
 import { useMyReports } from '@/api';
 import { setVolunteerAvailable } from '@/data';
 import { BroadcastBanner } from '@/features/broadcast/BroadcastBanner';
@@ -24,8 +24,11 @@ function useScreen(): ScreenHandle {
   return {};
 }
 
-/** Compact native app bar: back button, screen title, connection icon. */
-function AppBar({ badge }: { badge?: string }) {
+/**
+ * Compact native app bar: back button, screen title, connection icon. The
+ * logo and title are one big tap target that leads to the layout's home.
+ */
+function AppBar({ badge, home }: { badge?: string; home: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const screen = useScreen();
@@ -41,12 +44,17 @@ function AppBar({ badge }: { badge?: string }) {
           >
             <ChevronLeft aria-hidden size={26} />
           </button>
-        ) : (
-          <img src="/favicon.svg" alt="" width={26} height={26} className="mx-2" />
-        )}
-        <h1 className="min-w-0 flex-1 truncate text-[17px] font-semibold">
-          {screen.title ? t(screen.title) : 'SOSok'}
-        </h1>
+        ) : null}
+        <Link
+          to={home}
+          aria-label={t('common.toHome', { title: screen.title ? t(screen.title) : 'SOSok' })}
+          className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 active:bg-surface-2"
+        >
+          {!screen.back && <img src="/favicon.svg" alt="" width={26} height={26} />}
+          <h1 className="min-w-0 truncate text-[17px] font-semibold">
+            {screen.title ? t(screen.title) : 'SOSok'}
+          </h1>
+        </Link>
         {badge && (
           <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-on-accent">
             {badge}
@@ -58,10 +66,10 @@ function AppBar({ badge }: { badge?: string }) {
   );
 }
 
-function Frame({ badge, nav }: { badge?: string; nav: ReactNode }) {
+function Frame({ badge, home, nav }: { badge?: string; home: string; nav: ReactNode }) {
   return (
     <div className="app-frame flex h-full flex-col bg-bg">
-      <AppBar badge={badge} />
+      <AppBar badge={badge} home={home} />
       <ConnectionStrip />
       <BroadcastBanner />
       {/* Focusable, so keyboard users can scroll screens with no controls (WCAG 2.1.1). */}
@@ -82,6 +90,7 @@ export function ResidentLayout() {
   const waiting = useMyReports().filter((r) => r.progress === 'queued').length;
   return (
     <Frame
+      home="/"
       nav={
         <BottomNav
           label={t('nav.label')}
@@ -107,6 +116,7 @@ export function VolunteerLayout() {
   return (
     <Frame
       badge={t('volunteer.badge')}
+      home="/wolontariusz"
       nav={
         <BottomNav
           label={t('nav.label')}

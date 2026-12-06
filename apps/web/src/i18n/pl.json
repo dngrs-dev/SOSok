@@ -9,7 +9,8 @@
     "showMore": "Pokaż więcej",
     "showLess": "Pokaż mniej",
     "saveFailed": "Nie udało się zapisać. Spróbuj jeszcze raz.",
-    "cancel": "Anuluj"
+    "cancel": "Anuluj",
+    "toHome": "{{title}}: przejdź do ekranu głównego"
   },
   "nav": {
     "label": "Główne menu",
