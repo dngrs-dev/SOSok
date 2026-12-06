@@ -393,11 +393,12 @@
     "newBroadcast": "Ogłoszenie",
     "filters": {
       "label": "Pokaż w kolejce",
-      "all": "Wszystkie",
+      "open": "Otwarte",
       "sos": "SOS",
       "review": "Do decyzji",
       "help": "Pomoc w drodze",
-      "closed": "Zamknięte"
+      "closed": "Zamknięte",
+      "all": "Wszystkie"
     },
     "groups": {
       "sos": "SOS — najpierw",

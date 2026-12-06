@@ -201,12 +201,25 @@ describe('dashboard wording', () => {
   it('counts confirmed incidents as waiting for a decision on help', () => {
     const confirmed = { ...base, id: 'k', status: 'confirmed' as const };
     expect(queueCounts([base, confirmed], (i) => displayStatus(i))).toEqual({
+      open: 2,
       sos: 0,
       review: 2,
       help: 0,
       closed: 0,
     });
     expect(matchesFilter('confirmed', 'review')).toBe(true);
+  });
+
+  it('leaves closed cases out of the default "open" filter', () => {
+    const resolved: Incident = { ...base, id: 'c', status: 'resolved' };
+    const counts = queueCounts([base, resolved], (i) => displayStatus(i));
+    expect(counts.open).toBe(1);
+    expect(counts.closed).toBe(1);
+    for (const group of ['sos', 'review', 'confirmed', 'help'] as const) {
+      expect(matchesFilter(group, 'open')).toBe(true);
+    }
+    expect(matchesFilter('closed', 'open')).toBe(false);
+    expect(matchesFilter('closed', 'all')).toBe(true);
   });
 
   it('gives one next step per state', () => {

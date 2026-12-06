@@ -129,7 +129,7 @@ export function StaffDashboard(props: StaffDashboardProps) {
   const { verification, reports, resources, tasks, volunteers, now } = props;
   const locale = i18n.language.startsWith('en') ? 'en-GB' : 'pl-PL';
   const [selectedId, setSelectedId] = useState<string>();
-  const [filter, setFilter] = useState<QueueFilter>('all');
+  const [filter, setFilter] = useState<QueueFilter>('open');
   const [pane, setPane] = useState<Pane>('queue');
   const [focus, setFocus] = useState<{ lat: number; lon: number; zoom?: number }>();
   const [searched, setSearched] = useState<Place | null>(null);
@@ -140,7 +140,6 @@ export function StaffDashboard(props: StaffDashboardProps) {
     'power',
     'hospital',
   ]);
-  const [showClosed, setShowClosed] = useState(false);
   const broadcastDialog = useRef<HTMLDialogElement>(null);
 
   const incidents = verification.incidents;
@@ -174,11 +173,12 @@ export function StaffDashboard(props: StaffDashboardProps) {
   }
 
   const filters: { value: QueueFilter; count?: number; tone?: 'sos' }[] = [
-    { value: 'all', count: incidents.length },
+    { value: 'open', count: counts.open },
     { value: 'sos', count: counts.sos, tone: 'sos' },
     { value: 'review', count: counts.review },
     { value: 'help', count: counts.help },
     { value: 'closed', count: counts.closed },
+    { value: 'all', count: incidents.length },
   ];
 
   return (
@@ -256,7 +256,6 @@ export function StaffDashboard(props: StaffDashboardProps) {
             aria-pressed={filter === f.value}
             onClick={() => {
               setFilter(f.value);
-              if (f.value === 'closed') setShowClosed(true);
               setPane('queue');
             }}
             className={cn(
@@ -278,44 +277,27 @@ export function StaffDashboard(props: StaffDashboardProps) {
         >
           {groups.length === 0 && <p className="p-4 text-muted">{t('staff.emptyQueue')}</p>}
           {groups.map(({ group, incidents: list }) => {
-            const collapsed = group === 'closed' && !showClosed && filter !== 'closed';
             return (
               <div key={group} className="staff-group">
                 <h2 className={cn('staff-group__title', group === 'sos' && 'text-danger')}>
-                  {group === 'closed' ? (
-                    <button
-                      type="button"
-                      aria-expanded={!collapsed}
-                      onClick={() => setShowClosed(!showClosed)}
-                      className="flex w-full items-center justify-between"
-                    >
-                      <span>{t(`staff.groups.${group}`)}</span>
-                      <span>{list.length}</span>
-                    </button>
-                  ) : (
-                    <>
-                      <span>{t(`staff.groups.${group}`)}</span>
-                      <span>{list.length}</span>
-                    </>
-                  )}
+                  <span>{t(`staff.groups.${group}`)}</span>
+                  <span>{list.length}</span>
                 </h2>
-                {!collapsed && (
-                  <ul>
-                    {list.map((incident) => (
-                      <li key={incident.id}>
-                        <QueueRow
-                          incident={incident}
-                          status={statusOf(incident)}
-                          breakdown={verification.breakdowns.get(incident.id)}
-                          text={firstText(incident, reportsById)}
-                          selected={selected?.id === incident.id}
-                          now={now}
-                          onPick={() => pick(incident)}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                <ul>
+                  {list.map((incident) => (
+                    <li key={incident.id}>
+                      <QueueRow
+                        incident={incident}
+                        status={statusOf(incident)}
+                        breakdown={verification.breakdowns.get(incident.id)}
+                        text={firstText(incident, reportsById)}
+                        selected={selected?.id === incident.id}
+                        now={now}
+                        onPick={() => pick(incident)}
+                      />
+                    </li>
+                  ))}
+                </ul>
               </div>
             );
           })}

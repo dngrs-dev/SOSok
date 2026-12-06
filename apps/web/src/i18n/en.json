@@ -389,11 +389,12 @@
     "newBroadcast": "Announcement",
     "filters": {
       "label": "Show in the queue",
-      "all": "All",
+      "open": "Open",
       "sos": "SOS",
       "review": "To decide",
       "help": "Help on the way",
-      "closed": "Closed"
+      "closed": "Closed",
+      "all": "All"
     },
     "groups": {
       "sos": "SOS first",

@@ -188,11 +188,13 @@ export function queueGroup(incident: Incident, status: DisplayStatus): QueueGrou
   return 'review';
 }
 
-export type QueueFilter = 'all' | 'sos' | 'review' | 'help' | 'closed';
+/** "open" (the default) is everything not finished yet: closed cases stay out of the way. */
+export type QueueFilter = 'open' | 'sos' | 'review' | 'help' | 'closed' | 'all';
 
 /** Whether an incident matches a counter used as a queue filter. */
 export function matchesFilter(group: QueueGroup, filter: QueueFilter): boolean {
   if (filter === 'all') return true;
+  if (filter === 'open') return group !== 'closed';
   if (filter === 'review') return group === 'review' || group === 'confirmed';
   return group === filter;
 }
@@ -213,6 +215,8 @@ export function groupQueue(
 }
 
 export interface QueueCounts {
+  /** Everything not closed. */
+  open: number;
   sos: number;
   review: number;
   help: number;
@@ -223,9 +227,10 @@ export function queueCounts(
   incidents: readonly Incident[],
   statusOf: (incident: Incident) => DisplayStatus,
 ): QueueCounts {
-  const counts: QueueCounts = { sos: 0, review: 0, help: 0, closed: 0 };
+  const counts: QueueCounts = { open: 0, sos: 0, review: 0, help: 0, closed: 0 };
   for (const incident of incidents) {
     const group = queueGroup(incident, statusOf(incident));
+    if (group !== 'closed') counts.open += 1;
     if (group === 'confirmed') counts.review += 1;
     else counts[group] += 1;
   }
