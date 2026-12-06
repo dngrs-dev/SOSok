@@ -286,7 +286,7 @@ export function StaffDashboard(props: StaffDashboardProps) {
         ))}
       </nav>
 
-      <div className="staff-main">
+      <main className="staff-main">
         <section
           className="staff-col staff-col--queue"
           data-pane-section="queue"
@@ -337,7 +337,11 @@ export function StaffDashboard(props: StaffDashboardProps) {
           })}
         </section>
 
-        <section className="staff-col staff-col--map" data-pane-section="map">
+        <section
+          className="staff-col staff-col--map"
+          data-pane-section="map"
+          aria-label={t('staff.incidentMap')}
+        >
           <div className="staff-map-tools">
             {(
               ['water', 'shelter', 'power', 'hospital'] as const satisfies readonly ResourceType[]
@@ -424,7 +428,7 @@ export function StaffDashboard(props: StaffDashboardProps) {
             <p className="p-4 text-muted">{t('staff.noSelection')}</p>
           )}
         </section>
-      </div>
+      </main>
 
       <nav
         className="staff-tabs border-t border-line bg-surface"
