@@ -213,7 +213,10 @@ export function StaffDashboard(props: StaffDashboardProps) {
         </p>
         <div className="staff-resources text-sm">
           {water.working + water.down + water.unknown > 0 && (
-            <span className="flex items-center gap-1.5" title={t('staff.resources.waterHint')}>
+            <span
+              className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
+              title={t('staff.resources.waterHint')}
+            >
               <RESOURCE_ICONS.water aria-hidden size={16} className="text-accent-fg" />
               <span>{t('staff.resources.water')}</span>
               <span className="staff-tally">

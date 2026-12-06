@@ -239,18 +239,19 @@ export function StaffMap(props: StaffMapProps) {
         { layers: CLICKABLE },
       )[0];
     };
-    map.on('click', (event) => {
-      const hit = hitAt(event);
-      const id = hit?.properties?.id;
-      if (typeof id !== 'string') return;
-      if (hit?.layer.id === 'staff-incidents') current.current.onSelect(id);
-      else current.current.onSelectResource(id);
-    });
     const hover = new Popup({
       closeButton: false,
       closeOnClick: false,
       offset: 12,
       className: 'staff-popup',
+    });
+    map.on('click', (event) => {
+      const hit = hitAt(event);
+      const id = hit?.properties?.id;
+      if (typeof id !== 'string') return;
+      hover.remove();
+      if (hit?.layer.id === 'staff-incidents') current.current.onSelect(id);
+      else current.current.onSelectResource(id);
     });
     map.on('mousemove', (event) => {
       const hit = hitAt(event);
