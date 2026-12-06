@@ -108,7 +108,10 @@ export function verifyBroadcast(b: Broadcast, hqPublicKey: string): boolean {
 }
 
 function volunteerPresencePayload(presence: Omit<VolunteerPresence, 'sig'>): string {
-  return `SOSok volunteer presence v1 ${canonicalJson({ hlc: presence.hlc, available: presence.available })}`;
+  // Unset fields drop out of canonical JSON, so a presence without a name or
+  // location signs the same bytes as before they existed.
+  const { hlc, available, lat, lon, name } = presence;
+  return `SOSok volunteer presence v1 ${canonicalJson({ hlc, available, lat, lon, name })}`;
 }
 
 export function signVolunteerPresence(

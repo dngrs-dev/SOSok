@@ -220,6 +220,11 @@ export const SYNC_PAGE_SIZE = 500;
 export interface VolunteerPresence {
   hlc: string;
   available: boolean;
+  /** Approximate position (3 decimals, ~100 m) so HQ can send the nearest volunteer. */
+  lat?: number;
+  lon?: number;
+  /** Name or nickname HQ shows (≤ 40 chars, see `cleanVolunteerName`). */
+  name?: string;
   sig: string;
 }
 

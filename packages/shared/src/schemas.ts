@@ -17,6 +17,7 @@ import {
   RESOURCE_TYPES,
   TASK_STATES,
 } from './types.js';
+import { cleanVolunteerName, VOLUNTEER_NAME_MAX } from './volunteer.js';
 
 /** Device id: URL-safe characters, e.g. a hex/base64url hash of a public key. */
 export const deviceIdSchema = z.string().regex(/^[A-Za-z0-9_-]{4,64}$/, 'invalid deviceId');
@@ -115,19 +116,27 @@ export const opSchema = z.object({
   sig: z.string().optional(),
 });
 
+export const volunteerPresenceSchema = z.object({
+  hlc: hlcSchema,
+  available: z.boolean(),
+  lat: latSchema.optional(),
+  lon: lonSchema.optional(),
+  name: z
+    .string()
+    .min(1)
+    .max(VOLUNTEER_NAME_MAX * 2) // UTF-16 units; the refine counts characters
+    .refine((name) => cleanVolunteerName(name) === name, 'invalid volunteer name')
+    .optional(),
+  sig: z.string().length(88),
+});
+
 export const syncRequestSchema = z.object({
   deviceId: deviceIdSchema,
   cursor: z.number().int().nonnegative(),
   ops: z.array(opSchema),
   publicKey: z.string().optional(),
   lowData: z.boolean().optional(),
-  volunteerPresence: z
-    .object({
-      hlc: hlcSchema,
-      available: z.boolean(),
-      sig: z.string().length(88),
-    })
-    .optional(),
+  volunteerPresence: volunteerPresenceSchema.optional(),
   dataset: z.string().min(1).max(64).optional(),
 });
 

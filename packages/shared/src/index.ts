@@ -13,4 +13,5 @@ export * from './codec.js';
 export * from './authz.js';
 export * from './votes.js';
 export * from './eter.js';
+export * from './volunteer.js';
 export * from './verification/index.js';
