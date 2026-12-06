@@ -44,6 +44,10 @@ import {
   type EterMessage,
   signOp,
   signVolunteerPresence,
+  cleanVolunteerName,
+  roundVolunteerCoord,
+  shouldSendVolunteerLocation,
+  parseHlc,
   type VolunteerPresence,
   type Task,
   taskStateOps,
@@ -275,15 +279,64 @@ export class DataCore {
     return result;
   }
 
-  async setVolunteerAvailable(available: boolean): Promise<void> {
+  /**
+   * Re-sign this phone's volunteer presence with the changes `patch` returns
+   * (`null`: nothing worth a new one). The next sync sends it.
+   */
+  private async updatePresence(
+    patch: (previous: VolunteerPresence | undefined) => Partial<VolunteerPresence> | null,
+  ): Promise<void> {
     await this.init();
     await this.db.transaction('rw', this.db.meta, async () => {
       const previous = await this.db.getMeta<VolunteerPresence>(META_VOLUNTEER_PRESENCE);
-      if ((previous?.available ?? false) === available) return;
+      const changes = patch(previous);
+      if (!changes) return;
       const hlc = this.opContext().nextHlc();
-      const presence = signVolunteerPresence({ hlc, available }, this.requireIdentity());
+      const { sig: _sig, ...fields } = previous ?? { available: false };
+      const presence = signVolunteerPresence(
+        { ...fields, ...changes, hlc } as Omit<VolunteerPresence, 'sig'>,
+        this.requireIdentity(),
+      );
       await this.db.setMeta(META_VOLUNTEER_PRESENCE, presence);
       await this.db.setMeta('hlc', hlc);
+    });
+  }
+
+  /** Join or leave HQ's assignment roster (volunteer mode on/off). */
+  async setVolunteerAvailable(available: boolean): Promise<void> {
+    // Leaving volunteer mode also stops sharing the position.
+    await this.updatePresence((previous) =>
+      (previous?.available ?? false) === available
+        ? null
+        : available
+          ? { available }
+          : { available, lat: undefined, lon: undefined },
+    );
+  }
+
+  /** Name or nickname HQ shows next to this volunteer; empty removes it. */
+  async setVolunteerName(raw: string): Promise<void> {
+    const name = cleanVolunteerName(raw);
+    await this.updatePresence((previous) =>
+      previous?.name === name ? null : { name, available: previous?.available ?? false },
+    );
+  }
+
+  /**
+   * Share the approximate position (~100 m) while in volunteer mode, so HQ
+   * can send the nearest volunteer. Sent again only after moving 200 m or
+   * after 5 minutes.
+   */
+  async updateVolunteerLocation(position: { lat: number; lon: number }): Promise<void> {
+    const lat = roundVolunteerCoord(position.lat);
+    const lon = roundVolunteerCoord(position.lon);
+    await this.updatePresence((previous) => {
+      if (!previous?.available) return null;
+      const last =
+        previous.lat !== undefined && previous.lon !== undefined
+          ? { lat: previous.lat, lon: previous.lon, at: parseHlc(previous.hlc).wall }
+          : undefined;
+      return shouldSendVolunteerLocation(last, { lat, lon }, this.now()) ? { lat, lon } : null;
     });
   }
 

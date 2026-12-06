@@ -128,6 +128,16 @@ export function useDeviceId(): string | undefined {
   return useLiveQuery(() => core.liveQuery(() => core.liveDeviceId()));
 }
 
+/** The name this volunteer gave HQ, `''` when none, `undefined` while loading. */
+export function useVolunteerName(): string | undefined {
+  return useLiveQuery(() =>
+    core.liveQuery(async (db) => {
+      const presence = await db.getMeta<VolunteerPresence>(META_VOLUNTEER_PRESENCE);
+      return presence?.name ?? '';
+    }),
+  );
+}
+
 export function useVolunteerAvailability() {
   return useLiveQuery(() =>
     core.liveQuery(async (db) => {

@@ -201,7 +201,6 @@
     "doneCount": "Wykonane zadania ({{count}})",
     "takenToast": "Zadanie jest Twoje.",
     "doneToast": "Zadanie oznaczone jako wykonane.",
-    "myId": "Twój numer: {{id}}",
     "handOverHint": "Pokaż kod komuś z internetem albo zeskanuj czyjś",
     "voteHint": "Na miejscu jest inaczej?",
     "voteOutdated": "Już nieaktualne",
@@ -210,6 +209,18 @@
     "availability": {
       "pending": "Dostępność czeka na synchronizację ze sztabem.",
       "registered": "Sztab może Ci przydzielić zadanie."
+    },
+    "name": {
+      "question": "Jak sztab ma Cię nazywać?",
+      "placeholder": "Imię lub pseudonim",
+      "save": "Zapisz",
+      "skip": "Pomiń",
+      "saved": "Zapisano",
+      "seenAs": "Sztab widzi Cię jako: {{name}}",
+      "none": "Sztab nie zna Twojego imienia",
+      "change": "Zmień",
+      "add": "Dodaj",
+      "location": "Sztab widzi Twoją przybliżoną lokalizację (ok. 100 m), żeby wysłać najbliższą osobę."
     }
   },
   "taskState": {

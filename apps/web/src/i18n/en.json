@@ -197,7 +197,6 @@
     "doneCount": "Completed tasks ({{count}})",
     "takenToast": "The task is yours.",
     "doneToast": "Task marked as done.",
-    "myId": "Your number: {{id}}",
     "handOverHint": "Show your code to someone with internet, or scan theirs",
     "voteHint": "Different on site?",
     "voteOutdated": "No longer true",
@@ -206,6 +205,18 @@
     "availability": {
       "pending": "Availability is waiting to sync with HQ.",
       "registered": "HQ can assign tasks to you."
+    },
+    "name": {
+      "question": "What should HQ call you?",
+      "placeholder": "First name or nickname",
+      "save": "Save",
+      "skip": "Skip",
+      "saved": "Saved",
+      "seenAs": "HQ sees you as: {{name}}",
+      "none": "HQ does not know your name",
+      "change": "Change",
+      "add": "Add",
+      "location": "HQ sees your approximate location (about 100 m), to send the nearest person."
     }
   },
   "taskState": {

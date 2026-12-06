@@ -11,13 +11,13 @@ import {
 } from '@/api';
 import { useVolunteerAvailability } from '@/data';
 import { formatDistance } from '@/features/map/nearest';
-import { shortDeviceId } from '@/features/staff/model';
 import { Button } from '@/ui/Button';
 import { cn } from '@/ui/cn';
 import { useGeo } from '@/ui/geolocation';
 import { LinkRow, ListGroup } from '@/ui/List';
 import { toast } from '@/ui/toast';
 import { sortTasks, tasksFor, type TaskView } from './sortTasks';
+import { VolunteerName } from './VolunteerName';
 
 /** Volunteer mode `/wolontariusz` (PLAN.md F8): nearby tasks, take → done. */
 export function VolunteerScreen() {
@@ -59,6 +59,8 @@ export function VolunteerScreen() {
         />
       </ListGroup>
 
+      <VolunteerName />
+
       {availability && (
         <p role="status" className="text-sm text-muted">
           {t(`volunteer.availability.${availability}`)}
@@ -66,14 +68,7 @@ export function VolunteerScreen() {
       )}
 
       <section className="flex flex-col gap-2">
-        <div className="flex items-baseline justify-between px-1">
-          <h2 className="text-[17px] font-semibold">{t('volunteer.tasksTitle')}</h2>
-          {deviceId && (
-            <span className="text-xs text-muted">
-              {t('volunteer.myId', { id: shortDeviceId(deviceId) })}
-            </span>
-          )}
-        </div>
+        <h2 className="px-1 text-[17px] font-semibold">{t('volunteer.tasksTitle')}</h2>
         {active.length === 0 ? (
           <p className="rounded-2xl bg-surface p-4 text-[15px] text-muted">
             {t('volunteer.noTasks')}

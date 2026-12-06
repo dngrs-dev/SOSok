@@ -6,8 +6,10 @@ import {
   generateDeviceKeys,
   type Resource,
   signBroadcast,
+  verifyVolunteerPresence,
+  type VolunteerPresence,
 } from '@sosok/shared';
-import { DataCore } from './core.js';
+import { DataCore, META_VOLUNTEER_PRESENCE } from './core.js';
 import { SosokDB } from './db.js';
 import { readMyReports } from './myReports.js';
 
@@ -117,6 +119,34 @@ describe('DataCore', () => {
     // A false alarm is a real outcome and always shows.
     await core.putIncident({ ...incident, status: 'false_alarm' });
     expect((await readMyReports(core.db, core.deviceId))[0]?.progress).toBe('dismissed');
+  });
+
+  it('signs the volunteer name and approximate position for HQ', async () => {
+    let now = Date.UTC(2026, 11, 6, 12);
+    const core = newCore(() => now);
+    const presence = () => core.db.getMeta<VolunteerPresence>(META_VOLUNTEER_PRESENCE);
+
+    await core.updateVolunteerLocation({ lat: 52.19376, lon: 21.03451 });
+    expect(await presence()).toBeUndefined(); // not a volunteer yet: nothing shared
+
+    await core.setVolunteerAvailable(true);
+    await core.setVolunteerName('  Anna ');
+    await core.updateVolunteerLocation({ lat: 52.19376, lon: 21.03451 });
+    const first = await presence();
+    expect(first).toMatchObject({ available: true, name: 'Anna', lat: 52.194, lon: 21.035 });
+    expect(verifyVolunteerPresence(first!, core.publicKey)).toBe(true);
+
+    now += 60_000;
+    await core.updateVolunteerLocation({ lat: 52.1945, lon: 21.035 }); // ~60 m: not worth it
+    expect((await presence())!.hlc).toBe(first!.hlc);
+    await core.updateVolunteerLocation({ lat: 52.198, lon: 21.035 }); // ~400 m
+    expect(await presence()).toMatchObject({ lat: 52.198, name: 'Anna' });
+
+    await core.setVolunteerAvailable(false);
+    const left = await presence();
+    expect(left).toMatchObject({ available: false, name: 'Anna' });
+    expect(left!.lat).toBeUndefined();
+    expect(verifyVolunteerPresence(left!, core.publicKey)).toBe(true);
   });
 
   it('a report about a resource also updates its status', async () => {

@@ -29,6 +29,19 @@ export async function setVolunteerAvailable(available: boolean): Promise<void> {
   void syncEngine.syncNow();
 }
 
+export async function setVolunteerName(name: string): Promise<void> {
+  await core.setVolunteerName(name);
+  void syncEngine.syncNow();
+}
+
+export async function updateVolunteerLocation(position: {
+  lat: number;
+  lon: number;
+}): Promise<void> {
+  await core.updateVolunteerLocation(position);
+  void syncEngine.syncNow();
+}
+
 export const hideMyReport = core.hideMyReport.bind(core);
 
 /** Demo room: forget this device's data and download the current data set. */

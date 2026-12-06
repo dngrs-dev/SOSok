@@ -3,11 +3,35 @@ import { type ReactNode, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useMatches, useNavigate } from 'react-router';
 import { useMyReports } from '@/api';
-import { setVolunteerAvailable } from '@/data';
+import { setVolunteerAvailable, updateVolunteerLocation } from '@/data';
 import { BroadcastBanner } from '@/features/broadcast/BroadcastBanner';
 import { BottomNav } from './BottomNav';
 import { ConnectionIcon, ConnectionStrip } from './ConnectionIndicator';
+import { locate, useGeo } from './geolocation';
 import { InstallPrompt } from './InstallPrompt';
+import { useSettings } from './settings';
+
+/** How often a volunteer's phone refreshes its position for HQ. */
+const VOLUNTEER_LOCATE_MS = 5 * 60_000;
+
+/**
+ * While in volunteer mode, share the approximate position (~100 m) with HQ so
+ * it can send the nearest volunteer. Battery saver: no extra GPS fixes, the
+ * last known position is used.
+ */
+function useShareVolunteerLocation() {
+  const position = useGeo((s) => s.position);
+  const saver = useSettings((s) => s.batterySaver);
+  useEffect(() => {
+    if (position) updateVolunteerLocation(position).catch((err: unknown) => console.error(err));
+  }, [position]);
+  useEffect(() => {
+    if (saver) return;
+    void locate();
+    const timer = setInterval(() => void locate(), VOLUNTEER_LOCATE_MS);
+    return () => clearInterval(timer);
+  }, [saver]);
+}
 
 /** Route `handle`: i18n key of the screen title, and whether it has a back button. */
 export interface ScreenHandle {
@@ -113,6 +137,7 @@ export function VolunteerLayout() {
   useEffect(() => {
     setVolunteerAvailable(true).catch((err: unknown) => console.error(err));
   }, []);
+  useShareVolunteerLocation();
   return (
     <Frame
       badge={t('volunteer.badge')}

@@ -17,6 +17,7 @@ import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useDeviceId } from '@/api';
 import { setVolunteerAvailable } from '@/data';
+import { VolunteerName } from '@/features/volunteer/VolunteerName';
 import { LOW_BATTERY, useBattery } from '@/ui/battery';
 import { promptInstall, useInstall } from '@/ui/install';
 import { ButtonRow, LinkRow, ListGroup, Row, Segmented, SwitchRow } from '@/ui/List';
@@ -50,6 +51,7 @@ export function SettingsScreen({ volunteer = false }: { volunteer?: boolean }) {
 
   return (
     <div className="flex flex-col gap-6 p-4 pb-10">
+      {volunteer && <VolunteerName />}
       <ListGroup title={t('settings.language')}>
         <div className="p-3">
           <Segmented<Language>
