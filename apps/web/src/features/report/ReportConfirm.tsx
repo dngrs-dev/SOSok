@@ -3,8 +3,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { submitReport } from '@/api';
-import { MapView } from '@/features/map/MapView';
+import { AddressSearch } from '@/features/map/AddressSearch';
+import { MapView, type MapFocus } from '@/features/map/MapView';
 import { distanceMeters, type LatLon } from '@/features/map/nearest';
+import { placeLabel, zoomFor, type Place } from '@/features/map/places';
 import { Button } from '@/ui/Button';
 import { locate, useGeo } from '@/ui/geolocation';
 import { CATEGORY_ICONS } from '@/ui/icons';
@@ -39,6 +41,9 @@ function ReportConfirmForm({
   const geoStatus = useGeo((s) => s.status);
   const position = useGeo((s) => s.position);
   const [manual, setManual] = useState<LatLon | null>(null);
+  // The address typed instead of tapping the map (cleared by a tap).
+  const [chosen, setChosen] = useState<Place | null>(null);
+  const [focus, setFocus] = useState<MapFocus | null>(null);
   const [lifeThreat, setLifeThreat] = useState(defaultSeverity(category) === 3);
   const [text, setText] = useState('');
   const [photo, setPhoto] = useState<string | null>(null);
@@ -96,7 +101,8 @@ function ReportConfirmForm({
   }
 
   let locationText: string;
-  if (manual) locationText = t('report.locationManual');
+  if (manual && chosen) locationText = t('search.chosen', { place: placeLabel(chosen) });
+  else if (manual) locationText = t('report.locationManual');
   else if (position) locationText = t('report.locationGps', { m: position.accuracyM ?? '?' });
   else if (geoStatus === 'locating') locationText = t('report.locationSearching');
   else locationText = t('report.locationTapMap');
@@ -115,9 +121,31 @@ function ReportConfirmForm({
           <h3 id="loc-title" className="text-[15px] font-semibold">
             {t('report.whereTitle')}
           </h3>
+          <AddressSearch
+            variant="inline"
+            placeholder={t('search.report')}
+            origin={position}
+            onPick={(place) => {
+              setManual({ lat: place.lat, lon: place.lon });
+              setChosen(place);
+              setFocus({
+                lat: place.lat,
+                lon: place.lon,
+                zoom: zoomFor(place.kind),
+                key: Date.now(),
+              });
+            }}
+          />
           <div className="relative h-56 overflow-hidden rounded-2xl">
             <MapView
-              pick={{ value: location ?? null, onChange: setManual }}
+              pick={{
+                value: location ?? null,
+                onChange: (p) => {
+                  setManual(p);
+                  setChosen(null);
+                },
+              }}
+              focus={focus}
               userLocation={position}
               initialZoom={16}
               ariaLabel={t('report.mapAria')}
@@ -134,7 +162,10 @@ function ReportConfirmForm({
           {manual && position && (
             <Button
               variant="ghost"
-              onClick={() => setManual(null)}
+              onClick={() => {
+                setManual(null);
+                setChosen(null);
+              }}
               icon={<Crosshair aria-hidden size={18} />}
               className="self-start px-0"
             >
