@@ -1,10 +1,12 @@
-import { ChevronLeft, ClipboardList, Inbox, Map, Plus, Settings } from 'lucide-react';
+import { ChevronLeft, ClipboardList, Inbox, Map, Mic, Plus, Settings } from 'lucide-react';
 import { type ReactNode, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useMatches, useNavigate } from 'react-router';
 import { useMyReports } from '@/api';
 import { setVolunteerAvailable, updateVolunteerLocation } from '@/data';
+import { useEter, useEterListener } from '@/channels/useEterListener';
 import { BroadcastBanner } from '@/features/broadcast/BroadcastBanner';
+import { EterAlert } from '@/features/broadcast/EterAlert';
 import { useAutoSaver } from './battery';
 import { BatteryIndicator } from './BatteryIndicator';
 import { BottomNav } from './BottomNav';
@@ -33,6 +35,26 @@ function useShareVolunteerLocation() {
     const timer = setInterval(() => void locate(), VOLUNTEER_LOCATE_MS);
     return () => clearInterval(timer);
   }, [saver]);
+}
+
+/**
+ * Shown while the microphone listens for HQ announcements (PLAN.md F5), so
+ * it is always clear that it is on. Tapping it opens the explanation.
+ */
+function EterIndicator({ to }: { to: string }) {
+  const { t } = useTranslation();
+  const listening = useEter((s) => s.state === 'listening');
+  if (!listening) return null;
+  return (
+    <Link
+      to={to}
+      aria-label={t('eter.indicator')}
+      title={t('eter.indicator')}
+      className="flex size-10 shrink-0 items-center justify-center rounded-full text-accent-fg active:bg-surface-2"
+    >
+      <Mic aria-hidden size={18} />
+    </Link>
+  );
 }
 
 /** Route `handle`: i18n key of the screen title, and whether it has a back button. */
@@ -86,6 +108,7 @@ function AppBar({ badge, home }: { badge?: string; home: string }) {
             {badge}
           </span>
         )}
+        <EterIndicator to={home === '/' ? '/eter' : `${home}/eter`} />
         <BatteryIndicator settings={home === '/' ? '/ustawienia' : `${home}/ustawienia`} />
         <ConnectionIcon />
       </div>
@@ -95,6 +118,7 @@ function AppBar({ badge, home }: { badge?: string; home: string }) {
 
 function Frame({ badge, home, nav }: { badge?: string; home: string; nav: ReactNode }) {
   useAutoSaver();
+  useEterListener();
   return (
     <div className="app-frame flex h-full flex-col bg-bg">
       <AppBar badge={badge} home={home} />
@@ -108,6 +132,7 @@ function Frame({ badge, home, nav }: { badge?: string; home: string; nav: ReactN
         <Outlet />
       </main>
       <InstallPrompt />
+      <EterAlert />
       {nav}
     </div>
   );

@@ -179,6 +179,34 @@
   animation: sheet-in 220ms ease-out;
 }
 
+/* Announcement heard by sound: the screen flashes three times, the icon pulses. */
+@keyframes eter-flash {
+  0%,
+  100% {
+    filter: none;
+  }
+  50% {
+    filter: brightness(1.6);
+  }
+}
+
+@keyframes eter-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 28px transparent;
+  }
+}
+
+.eter-alert {
+  animation: eter-flash 450ms ease-in-out 3;
+}
+
+.eter-alert__ring {
+  animation: eter-ring 1.2s ease-out infinite;
+}
+
 /* Battery saver and reduced motion: no animations or transitions. */
 .reduce-motion *,
 .reduce-motion *::before,
