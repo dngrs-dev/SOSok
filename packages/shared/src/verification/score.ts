@@ -21,6 +21,12 @@ export interface ScoreOptions {
   spammedDevices?: ReadonlySet<string>;
   volunteerConfirmed?: boolean;
   review?: IncidentReview;
+  /**
+   * The incident was already confirmed in the previous run. Time then no
+   * longer lowers its credibility: the event happened. Only new evidence
+   * (votes, spam) or a staff decision can demote it.
+   */
+  wasConfirmed?: boolean;
 }
 
 export interface ScoreBreakdown {
@@ -73,6 +79,8 @@ export function scoreIncident(
   credibility: number;
   status: IncidentStatus;
   breakdown: ScoreBreakdown;
+  /** Credibility with time decay, for priority: old events sink in HQ's queue. */
+  urgency: number;
 } {
   const devices = new Set<string>();
   const proximityByDevice = new Map<string, number>();
@@ -130,10 +138,17 @@ export function scoreIncident(
     breakdown.photo +
     breakdown.votes +
     breakdown.spam;
-  const automatic = clamp(evidence * breakdown.timeMultiplier, 0, 1);
+  const decayed = clamp(evidence * breakdown.timeMultiplier, 0, 1);
+  const automatic = options.wasConfirmed ? clamp(evidence, 0, 1) : decayed;
   const confirmed = options.review === 'confirmed' || options.volunteerConfirmed;
   const credibility = options.review === 'false_alarm' ? 0 : confirmed ? 1 : automatic;
-  return { credibility, status: options.review ?? statusForCredibility(credibility), breakdown };
+  const urgency = options.review === 'false_alarm' ? 0 : confirmed ? 1 : decayed;
+  return {
+    credibility,
+    status: options.review ?? statusForCredibility(credibility),
+    breakdown,
+    urgency,
+  };
 }
 
 export function incidentPriority(

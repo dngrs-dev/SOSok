@@ -73,11 +73,12 @@ export function verifyIncidents(input: VerificationInput): VerificationResult {
   const { accepted, limited, spammedDevices } = limitReports(dropSmsCopies(input.reports));
   const clusters = clusterReports(accepted);
   const ids = incidentIds(clusters, input.previousIncidents ?? []);
+  const previousStatus = new Map((input.previousIncidents ?? []).map((i) => [i.id, i.status]));
   const breakdowns = new Map<string, ScoreBreakdown>();
 
   const incidents = clusters.map((cluster, index): Incident => {
     const id = ids[index] ?? cluster.id;
-    const { credibility, status, breakdown } = scoreIncident(cluster, {
+    const { credibility, status, breakdown, urgency } = scoreIncident(cluster, {
       now: input.now,
       histories: input.histories,
       authorLocations: input.authorLocations,
@@ -85,6 +86,7 @@ export function verifyIncidents(input: VerificationInput): VerificationResult {
       spammedDevices,
       volunteerConfirmed: input.volunteerConfirmations?.has(id),
       review: input.reviews?.get(id),
+      wasConfirmed: previousStatus.get(id) === 'confirmed',
     });
     breakdowns.set(id, breakdown);
 
@@ -99,7 +101,7 @@ export function verifyIncidents(input: VerificationInput): VerificationResult {
       priority:
         status === 'false_alarm' || status === 'resolved'
           ? 0
-          : incidentPriority(cluster, credibility, input.resources ?? []),
+          : incidentPriority(cluster, urgency, input.resources ?? []),
       firstSeen: cluster.firstSeen,
       lastSeen: cluster.lastSeen,
     };

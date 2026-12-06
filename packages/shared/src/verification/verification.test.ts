@@ -211,6 +211,48 @@ describe('verification workflow', () => {
     });
   });
 
+  it('keeps a confirmed incident confirmed as time passes, while its priority sinks', () => {
+    const fire = (id: string) => report(id, { category: 'fire', severity: 3 });
+    const reports = [fire('a'), fire('b'), fire('c')];
+    const first = verifyIncidents({ reports, now: NOW });
+    expect(first.incidents[0]).toMatchObject({ status: 'confirmed', credibility: 0.8 });
+
+    const later = verifyIncidents({
+      reports,
+      now: NOW + 120 * MINUTE,
+      previousIncidents: first.incidents,
+    });
+    expect(later.incidents[0]).toMatchObject({ status: 'confirmed', credibility: 0.8 });
+    expect(later.incidents[0]!.priority).toBeLessThan(first.incidents[0]!.priority / 2);
+
+    // Without the earlier run the same reports would have decayed away.
+    expect(verifyIncidents({ reports, now: NOW + 120 * MINUTE }).incidents[0]!.status).not.toBe(
+      'confirmed',
+    );
+  });
+
+  it('still lets on-site votes demote a confirmed incident', () => {
+    const fire = (id: string) => report(id, { category: 'fire', severity: 3 });
+    const reports = [fire('a'), fire('b'), fire('c')];
+    const first = verifyIncidents({ reports, now: NOW });
+    const id = first.incidents[0]!.id;
+    const voted = verifyIncidents({
+      reports,
+      now: NOW + 10 * MINUTE,
+      previousIncidents: first.incidents,
+      votes: new Map([
+        [
+          id,
+          [
+            { deviceId: 'v1', kind: 'false_alarm' as const },
+            { deviceId: 'v2', kind: 'false_alarm' as const },
+          ],
+        ],
+      ]),
+    });
+    expect(voted.incidents[0]!.status).toBe('probable');
+  });
+
   it('replays 200 reports into 36 incidents with six unverified false reports and three SOS incidents', () => {
     const scenario = createMokotowScenario(NOW);
     const result = verifyIncidents({ ...scenario, now: NOW });
