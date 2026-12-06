@@ -35,6 +35,7 @@ import {
   verifyOp,
 } from '@sosok/shared';
 import { registerEvents } from './events.js';
+import { registerGeocode, type GeocodeOptions } from './geocode.js';
 import { Hq } from './hq.js';
 import { loadPoiFile } from './poi.js';
 import { OpStore } from './store.js';
@@ -77,6 +78,8 @@ export interface AppOptions {
    * Without it `POST /api/sms/inbound` is not registered.
    */
   smsSecret?: string;
+  /** Address search through Photon (`GET /api/geocode`); fetch is injected in tests. */
+  geocode?: GeocodeOptions;
   /** Verification worker settings; `false` turns it off (unit tests). */
   verificationWorker?: WorkerOptions | false;
 }
@@ -306,6 +309,7 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
   });
 
   registerEvents(app);
+  registerGeocode(app, options.geocode);
 
   const staticDir = options.staticDir && resolve(options.staticDir);
   const poiPath = options.poiPath ?? (staticDir && resolve(staticDir, 'data/poi.geojson'));
