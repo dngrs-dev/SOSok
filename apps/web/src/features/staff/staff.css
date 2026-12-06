@@ -39,6 +39,19 @@
   margin-left: auto;
 }
 
+.staff-tally {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+.staff-tally > span {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+}
+
 .staff-filters {
   display: flex;
   gap: 0.5rem;

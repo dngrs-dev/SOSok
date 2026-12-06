@@ -1,6 +1,7 @@
 import {
   createMokotowScenario,
   type Incident,
+  type Resource,
   type ScoreBreakdown,
   verifyIncidents,
 } from '@sosok/shared';
@@ -18,6 +19,7 @@ import {
   serverCaughtUp,
   shortDeviceId,
   staffView,
+  tallyPoints,
 } from './model';
 
 const NOW = Date.UTC(2026, 11, 5, 14);
@@ -253,5 +255,36 @@ describe('dashboard wording', () => {
       { key: 'goodHistory', good: true },
       { key: 'near', good: true },
     ]);
+  });
+});
+
+describe('tallyPoints', () => {
+  const point = (id: string, status: Resource['status'], ageMin: number): Resource => ({
+    id,
+    type: 'water',
+    name: id,
+    lat: 52.2,
+    lon: 21,
+    status,
+    statusConfirmedAt: status === 'unknown' ? 0 : NOW - ageMin * 60_000,
+    confirmations: status === 'unknown' ? [] : ['dev-a'],
+    source: 'osm',
+  });
+
+  it('counts working, down and unchecked water points', () => {
+    const tally = tallyPoints(
+      [
+        point('ok', 'ok', 10),
+        point('queue', 'queue', 10),
+        point('empty', 'empty', 10),
+        point('closed', 'closed', 10),
+        point('never', 'unknown', 0),
+        point('old', 'ok', 6 * 60), // a 6 h old "works" is no longer reliable
+        { ...point('shelter', 'ok', 10), type: 'shelter' },
+      ],
+      'water',
+      NOW,
+    );
+    expect(tally).toEqual({ working: 2, down: 2, unknown: 2 });
   });
 });

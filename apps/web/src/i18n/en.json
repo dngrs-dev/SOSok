@@ -411,7 +411,11 @@
     },
     "rowMeta": "Reports: {{count}} · {{ago}}",
     "resources": {
-      "water": "Water: {{ok}} of {{total}} points work",
+      "water": "Water:",
+      "working": "{{count}} working",
+      "down": "{{count}} down",
+      "unknown": "{{count}} unknown",
+      "waterHint": "Water points by the latest checks from phones. An old check counts as unknown.",
       "shelters": "In shelters: {{count}} people"
     },
     "noSelection": "Pick an incident from the queue or the map.",

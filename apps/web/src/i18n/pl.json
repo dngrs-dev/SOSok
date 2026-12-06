@@ -415,7 +415,11 @@
     },
     "rowMeta": "Zgłoszenia: {{count}} · {{ago}}",
     "resources": {
-      "water": "Woda: działa {{ok}} z {{total}} punktów",
+      "water": "Woda:",
+      "working": "działa {{count}}",
+      "down": "nie działa {{count}}",
+      "unknown": "bez danych {{count}}",
+      "waterHint": "Punkty wody według ostatnich potwierdzeń z telefonów. Stare potwierdzenie liczy się jako brak danych.",
       "shelters": "W schronieniach: {{count}} os."
     },
     "noSelection": "Wybierz zdarzenie z kolejki albo z mapy.",

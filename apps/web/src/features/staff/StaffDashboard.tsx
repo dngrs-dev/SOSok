@@ -65,6 +65,7 @@ import {
   type QueueFilter,
   queueGroup,
   shortDeviceId,
+  tallyPoints,
   type Volunteer,
 } from './model';
 import { INCIDENT_COLORS, StaffMap } from './StaffMap';
@@ -160,8 +161,7 @@ export function StaffDashboard(props: StaffDashboardProps) {
   const selected =
     incidents.find((i) => i.id === selectedId) ?? groups[0]?.incidents[0] ?? incidents[0];
 
-  const water = resources.filter((r) => r.type === 'water' && r.status !== 'unknown');
-  const waterOk = water.filter((r) => r.status === 'ok').length;
+  const water = tallyPoints(resources, 'water', now);
   const sheltered = resources
     .filter((r) => r.type === 'shelter')
     .reduce((sum, r) => sum + (r.occupancy ?? 0), 0);
@@ -203,10 +203,22 @@ export function StaffDashboard(props: StaffDashboardProps) {
           </strong>
         </p>
         <div className="staff-resources text-sm">
-          {water.length > 0 && (
-            <span className="flex items-center gap-1.5">
+          {water.working + water.down + water.unknown > 0 && (
+            <span className="flex items-center gap-1.5" title={t('staff.resources.waterHint')}>
               <RESOURCE_ICONS.water aria-hidden size={16} className="text-accent-fg" />
-              {t('staff.resources.water', { ok: waterOk, total: water.length })}
+              <span>{t('staff.resources.water')}</span>
+              <span className="staff-tally">
+                <span aria-hidden className="bg-ok" />
+                {t('staff.resources.working', { count: water.working })}
+              </span>
+              <span className="staff-tally">
+                <span aria-hidden className="bg-empty" />
+                {t('staff.resources.down', { count: water.down })}
+              </span>
+              <span className="staff-tally text-muted">
+                <span aria-hidden className="bg-unknown" />
+                {t('staff.resources.unknown', { count: water.unknown })}
+              </span>
             </span>
           )}
           <span className="flex items-center gap-1.5">

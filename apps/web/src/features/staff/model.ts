@@ -15,6 +15,7 @@ import {
   type Incident,
   type Report,
   type Resource,
+  type ResourceType,
   type ScoreBreakdown,
   type Task,
   type VerificationResult,
@@ -22,6 +23,7 @@ import {
   verifyIncidents,
   type VolunteerEntry,
 } from '@sosok/shared';
+import { statusConfidence } from '@/features/map/ageing';
 
 export interface StaffData {
   reports: readonly Report[];
@@ -92,6 +94,34 @@ export function staffView(data: StaffData): StaffView {
     },
     local: false,
   };
+}
+
+export interface PointTally {
+  /** Works (also with a queue), confirmed recently. */
+  working: number;
+  /** Empty or closed, confirmed recently. */
+  down: number;
+  /** Nobody checked, or the last check is too old to rely on. */
+  unknown: number;
+}
+
+/**
+ * Points of one type by what HQ can rely on now. An old confirmation counts
+ * as unknown, the same way the phones grey it out (PLAN.md F2).
+ */
+export function tallyPoints(
+  resources: readonly Resource[],
+  type: ResourceType,
+  now: number,
+): PointTally {
+  const tally: PointTally = { working: 0, down: 0, unknown: 0 };
+  for (const resource of resources) {
+    if (resource.type !== type) continue;
+    if (statusConfidence(resource, now).uncertain) tally.unknown += 1;
+    else if (resource.status === 'ok' || resource.status === 'queue') tally.working += 1;
+    else tally.down += 1;
+  }
+  return tally;
 }
 
 export interface Volunteer {
