@@ -1,8 +1,12 @@
+import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 export type Language = 'pl' | 'en';
+/** The theme the screen uses. */
 export type Theme = 'dark' | 'light';
+/** The theme the user picked; "system" follows the phone. */
+export type ThemeChoice = 'system' | Theme;
 
 export interface LastLocation {
   lat: number;
@@ -13,7 +17,7 @@ export interface LastLocation {
 
 export interface SettingsState {
   language: Language;
-  theme: Theme;
+  theme: ThemeChoice;
   /**
    * Battery and data saver (PLAN.md F9): GPS on demand only, no map
    * animations, forced dark theme, batched sync, no photos, deltas only.
@@ -32,7 +36,7 @@ export const useSettings = create<SettingsState>()(
   persist(
     (): SettingsState => ({
       language: 'pl',
-      theme: 'light',
+      theme: 'system',
       batterySaver: false,
       saverAuto: false,
       saverOptOut: false,
@@ -40,13 +44,14 @@ export const useSettings = create<SettingsState>()(
       installDismissed: false,
       lastLocation: null,
     }),
-    { name: 'sosok-settings', version: 2, migrate: migrateSettings },
+    { name: 'sosok-settings', version: 3, migrate: migrateSettings },
   ),
 );
 
 /**
  * Upgrades settings stored by an older version of the app.
  * v1 → v2: "Low data" became part of the battery saver.
+ * v2 → v3: the theme can follow the phone; the old default "light" becomes "system".
  */
 export function migrateSettings(persisted: unknown, version: number): SettingsState {
   const state = { ...(persisted as Record<string, unknown>) };
@@ -54,6 +59,7 @@ export function migrateSettings(persisted: unknown, version: number): SettingsSt
     state.batterySaver = state.batterySaver === true || state.lowData === true;
     delete state.lowData;
   }
+  if (version < 3 && state.theme === 'light') state.theme = 'system';
   return state as unknown as SettingsState;
 }
 
@@ -61,9 +67,28 @@ export function setSettings(patch: Partial<SettingsState>): void {
   useSettings.setState(patch);
 }
 
+const DARK_QUERY = '(prefers-color-scheme: dark)';
+
+function subscribeSystemTheme(onChange: () => void): () => void {
+  const query = window.matchMedia?.(DARK_QUERY);
+  query?.addEventListener('change', onChange);
+  return () => query?.removeEventListener('change', onChange);
+}
+
+/** The phone's own light/dark setting. */
+function useSystemTheme(): Theme {
+  return useSyncExternalStore(
+    subscribeSystemTheme,
+    () => (window.matchMedia?.(DARK_QUERY).matches ? 'dark' : 'light'),
+    () => 'light',
+  );
+}
+
 /** The theme actually applied: battery saver always uses the dark (OLED) theme. */
 export function useEffectiveTheme(): Theme {
-  const theme = useSettings((s) => s.theme);
+  const choice = useSettings((s) => s.theme);
   const saver = useSettings((s) => s.batterySaver);
-  return saver ? 'dark' : theme;
+  const system = useSystemTheme();
+  if (saver) return 'dark';
+  return choice === 'system' ? system : choice;
 }

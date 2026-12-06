@@ -56,7 +56,7 @@ export function DemoRoom() {
   async function prepare() {
     setSettings({
       language: 'pl',
-      theme: 'light',
+      theme: 'system',
       batterySaver: false,
       saverAuto: false,
       saverOptOut: false,

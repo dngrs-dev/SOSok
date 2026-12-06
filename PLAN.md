@@ -233,7 +233,7 @@ Without text ≈ 22 bytes → ~32 characters. With short text it still fits in a
 - [ ] `vite-plugin-pwa`: manifest, icons, precache (app, `warsaw.pmtiles`, `poi.geojson`, fonts)
 - [ ] Status indicator: "Online / Offline / Synchronizacja / N w kolejce" (EN: "Online / Offline / Syncing / N queued")
 - [ ] Design tokens: contrast ≥ WCAG AA (AAA for body text preferred), buttons ≥ 56 px, icon + label, no small grey text
-- [ ] Light theme by default for the app and HQ, with dark mode available in settings and battery saver
+- [ ] Theme follows the phone by default (System / Light / Dark in settings); battery saver and HQ always dark
 - [ ] i18n: **Polish (default)** and **English**; language switch in settings; every string via i18n keys
 - [ ] Install-to-home-screen prompt ("Zainstaluj SOSok" / "Install SOSok")
 

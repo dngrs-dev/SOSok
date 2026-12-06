@@ -15,8 +15,23 @@ describe('migrateSettings', () => {
     });
   });
 
+  it('turns the old default light theme into "follow the phone" (v2 → v3)', () => {
+    expect(migrateSettings({ batterySaver: false, theme: 'light' }, 2)).toEqual({
+      batterySaver: false,
+      theme: 'system',
+    });
+    expect(migrateSettings({ batterySaver: false, theme: 'dark' }, 1)).toEqual({
+      batterySaver: false,
+      theme: 'dark',
+    });
+  });
+
   it('leaves current settings alone', () => {
-    expect(migrateSettings({ batterySaver: false, theme: 'dark' }, 2)).toEqual({
+    expect(migrateSettings({ batterySaver: false, theme: 'light' }, 3)).toEqual({
+      batterySaver: false,
+      theme: 'light',
+    });
+    expect(migrateSettings({ batterySaver: false, theme: 'dark' }, 3)).toEqual({
       batterySaver: false,
       theme: 'dark',
     });

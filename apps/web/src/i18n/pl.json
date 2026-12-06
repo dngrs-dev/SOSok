@@ -233,6 +233,7 @@
     "title": "Ustawienia",
     "language": "Język",
     "theme": "Motyw",
+    "system": "Systemowy",
     "dark": "Ciemny",
     "light": "Jasny",
     "themeLocked": "W trybie oszczędzania baterii i danych motyw jest zawsze ciemny.",

@@ -229,6 +229,7 @@
     "title": "Settings",
     "language": "Language",
     "theme": "Theme",
+    "system": "System",
     "dark": "Dark",
     "light": "Light",
     "themeLocked": "The battery and data saver always uses the dark theme.",

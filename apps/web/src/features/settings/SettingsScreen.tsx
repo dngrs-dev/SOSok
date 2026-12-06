@@ -9,7 +9,7 @@ import { LOW_BATTERY, saverLow, useBattery } from '@/ui/battery';
 import { promptInstall, useInstall } from '@/ui/install';
 import { ButtonRow, LinkRow, ListGroup, Row, Segmented, SwitchRow } from '@/ui/List';
 import { toast } from '@/ui/toast';
-import { setSettings, useSettings, type Language, type Theme } from '@/ui/settings';
+import { setSettings, useSettings, type Language, type ThemeChoice } from '@/ui/settings';
 
 /** Settings (PLAN.md F1, F9): language, theme, battery saver, low data. */
 export function SettingsScreen({ volunteer = false }: { volunteer?: boolean }) {
@@ -57,14 +57,15 @@ export function SettingsScreen({ volunteer = false }: { volunteer?: boolean }) {
         footer={settings.batterySaver ? t('settings.themeLocked') : undefined}
       >
         <div className="p-3">
-          <Segmented<Theme>
+          <Segmented<ThemeChoice>
             label={t('settings.theme')}
             value={settings.batterySaver ? 'dark' : settings.theme}
             disabled={settings.batterySaver}
             onChange={(theme) => setSettings({ theme })}
             options={[
-              { value: 'dark', label: t('settings.dark') },
+              { value: 'system', label: t('settings.system') },
               { value: 'light', label: t('settings.light') },
+              { value: 'dark', label: t('settings.dark') },
             ]}
           />
         </div>
