@@ -63,9 +63,10 @@ export function QrScreen() {
         <QrPlayer frames={mode.frames} onFrame={(count, total) => setProgress({ count, total })} />
       )}
       {mode.kind === 'send' && (
-        <p className="text-center text-[15px] font-medium">
-          {t('channels.toSend', { count: mode.ops })}
-        </p>
+        <div className="text-center">
+          <p className="text-[15px] font-medium">{t('channels.toSend', { count: mode.ops })}</p>
+          <p className="text-sm text-muted">{t('channels.sendDoneHint')}</p>
+        </div>
       )}
       {mode.kind === 'empty' && (
         <p className="rounded-2xl bg-surface p-4 text-[15px]">{t('channels.nothingToSend')}</p>
@@ -95,9 +96,13 @@ export function QrScreen() {
       <p role="status" aria-live="polite" className="min-h-6 text-center text-[15px] font-medium">
         {error
           ? t(`channels.${error}`)
-          : progress && (mode.kind === 'send' || mode.kind === 'scan')
-            ? t('channels.progress', progress)
-            : ''}
+          : // The sender cannot know what the other phone read: it only says
+            // which part of a multi-part code is on screen.
+            progress && mode.kind === 'send' && progress.total > 1
+            ? t('channels.sendPart', progress)
+            : progress && mode.kind === 'scan'
+              ? t('channels.progress', progress)
+              : ''}
       </p>
 
       {idle ? (

@@ -564,7 +564,7 @@
     "receiveQr": "Scan a code",
     "stop": "Stop",
     "sendBack": "Show my code",
-    "progress": "Read {{count}} of {{total}}",
+    "progress": "Read {{count}} of {{total}} parts",
     "qrError": "QR transfer failed. Try again.",
     "cameraError": "The camera could not start. Check camera access and try again.",
     "sendSms": "Open SMS with report",
@@ -586,7 +586,9 @@
     "receiveQrHint": "Scan the code of someone without internet and we send their data.",
     "receivedNothingNew": "This data was already on the phone.",
     "deliveredToHq": "Delivered to HQ.",
-    "willDeliver": "We will send it to HQ when there is internet."
+    "willDeliver": "We will send it to HQ when there is internet.",
+    "sendPart": "The code changes by itself: part {{count}} of {{total}}",
+    "sendDoneHint": "When the other phone shows \"Received\", you can stop."
   },
   "screen": {
     "map": "Help map",

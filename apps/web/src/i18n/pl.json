@@ -572,7 +572,7 @@
     "stop": "Zatrzymaj",
     "sendBack": "Pokaż mój kod",
     "received": "Odebrano zmian: {{count}}",
-    "progress": "Wczytano {{count}} z {{total}}",
+    "progress": "Wczytano {{count}} z {{total}} części",
     "qrError": "Przesyłanie kodem QR nie powiodło się. Spróbuj ponownie.",
     "cameraError": "Nie udało się uruchomić aparatu. Sprawdź uprawnienia i spróbuj ponownie.",
     "sendSms": "Otwórz SMS ze zgłoszeniem",
@@ -596,7 +596,9 @@
     "receiveQrHint": "Zeskanuj kod kogoś bez internetu, a wyślemy jego dane.",
     "receivedNothingNew": "Te dane były już w telefonie.",
     "deliveredToHq": "Dostarczone do sztabu.",
-    "willDeliver": "Wyślemy je do sztabu, gdy będzie internet."
+    "willDeliver": "Wyślemy je do sztabu, gdy będzie internet.",
+    "sendPart": "Kod zmienia się sam: część {{count}} z {{total}}",
+    "sendDoneHint": "Gdy drugi telefon pokaże „Odebrano”, możesz zakończyć."
   },
   "screen": {
     "map": "Mapa pomocy",
