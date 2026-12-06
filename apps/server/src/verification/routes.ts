@@ -5,6 +5,8 @@
  *   dashboard can explain every credibility value ("3 devices +60%…").
  * - `POST /api/demo/replay` (staff): replays the "Blackout in Mokotów"
  *   scenario as ordinary report ops, as if 200 phones had synced.
+ * - `POST /api/demo/reset` (staff): wipes the data and loads the presentation
+ *   data set ("Flood in Mokotów"); phones clear their copy on the next sync.
  */
 import {
   createMokotowScenario,
@@ -13,6 +15,7 @@ import {
   type ScoreBreakdown,
 } from '@sosok/shared';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { resetToPresentation } from '../demo/presentation.js';
 import type { StoredDemoSignals } from '../verification-store.js';
 
 export interface VerificationResponse {
@@ -73,5 +76,12 @@ export function registerVerificationRoutes(
       fakeReportIds: scenario.fakeReportIds,
     };
     return reply.code(201).send(response);
+  });
+
+  app.post('/api/demo/reset', async (request, reply) => {
+    if (!isStaff(request)) return reply.code(401).send({ error: 'staff token required' });
+    const result = resetToPresentation(app);
+    request.log.info(result, 'presentation data restored');
+    return reply.code(201).send(result);
   });
 }

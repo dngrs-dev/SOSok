@@ -39,7 +39,15 @@ export async function playLatestBroadcast(fetchImpl: typeof fetch = fetch): Prom
   const { broadcasts } = (await list.json()) as { broadcasts: { seq: number }[] };
   const latest = broadcasts.at(-1);
   if (!latest) return false;
-  const res = await fetchImpl(apiUrl(`/api/broadcasts/${latest.seq}/eter`));
+  return playBroadcast(latest.seq, fetchImpl);
+}
+
+/** Play one announcement (by seq) as a signed sound packet. */
+export async function playBroadcast(
+  seq: number,
+  fetchImpl: typeof fetch = fetch,
+): Promise<boolean> {
+  const res = await fetchImpl(apiUrl(`/api/broadcasts/${seq}/eter`));
   if (!res.ok) throw new Error('Sound packet could not be loaded');
   const { packet } = (await res.json()) as { packet: string };
   const { playPacket } = await import('@/channels/eter');
@@ -56,7 +64,7 @@ export async function publishStaffBroadcast(
   message: string,
   token = '',
   fetchImpl: typeof fetch = fetch,
-): Promise<void> {
+): Promise<number | undefined> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (token) headers['x-staff-token'] = token;
   const response = await fetchImpl(apiUrl('/api/broadcast'), {
@@ -66,4 +74,25 @@ export async function publishStaffBroadcast(
   });
   if (response.status === 401) throw new StaffAuthError();
   if (!response.ok) throw new Error('Broadcast could not be published');
+  const created = (await response.json().catch(() => undefined)) as { seq?: number } | undefined;
+  return created?.seq;
+}
+
+export interface PresentationReset {
+  reports: number;
+  incidents: number;
+  volunteers: number;
+}
+
+/** Hidden demo room: wipe the server and load the presentation data set. */
+export async function resetPresentation(
+  token = '',
+  fetchImpl: typeof fetch = fetch,
+): Promise<PresentationReset> {
+  const headers: Record<string, string> = {};
+  if (token) headers['x-staff-token'] = token;
+  const response = await fetchImpl(apiUrl('/api/demo/reset'), { method: 'POST', headers });
+  if (response.status === 401) throw new StaffAuthError();
+  if (!response.ok) throw new Error('Presentation data could not be restored');
+  return (await response.json()) as PresentationReset;
 }

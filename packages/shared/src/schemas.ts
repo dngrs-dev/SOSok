@@ -128,6 +128,7 @@ export const syncRequestSchema = z.object({
       sig: z.string().length(88),
     })
     .optional(),
+  dataset: z.string().min(1).max(64).optional(),
 });
 
 export const syncResponseSchema = z.object({
@@ -137,6 +138,7 @@ export const syncResponseSchema = z.object({
   accepted: z.array(z.string()),
   rejected: z.array(z.object({ opId: z.string(), reason: z.string() })),
   volunteerPresenceHlc: hlcSchema.optional(),
+  dataset: z.string().min(1).max(64).optional(),
 });
 
 export const smsInboundSchema = z.object({

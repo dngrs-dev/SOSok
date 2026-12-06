@@ -25,7 +25,7 @@ SOSok works fully on the phone: an offline map of Warsaw with the nearest workin
 | ---------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------- | --------------------------------------- |
 | ![Offline map](docs/screenshots/map.png) | ![No network: SMS, QR or wait](docs/screenshots/my-reports-offline.png) | ![Animated QR](docs/screenshots/qr-send.png) | ![SMS report](docs/screenshots/sms.png) |
 
-![HQ dashboard: incident queue, map with clusters, credibility](docs/screenshots/sztab.png)
+![HQ dashboard: queue grouped by what needs attention, map, and the next step with the score explained in words](docs/screenshots/sztab.png)
 
 ## Technologies
 

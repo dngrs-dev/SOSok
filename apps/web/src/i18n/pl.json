@@ -8,7 +8,8 @@
     "loading": "Ładowanie…",
     "showMore": "Pokaż więcej",
     "showLess": "Pokaż mniej",
-    "saveFailed": "Nie udało się zapisać. Spróbuj jeszcze raz."
+    "saveFailed": "Nie udało się zapisać. Spróbuj jeszcze raz.",
+    "cancel": "Anuluj"
   },
   "nav": {
     "label": "Główne menu",
@@ -363,12 +364,130 @@
       "layers": "Warstwy mapy",
       "status": "Status zdarzenia",
       "all": "Wszystkie statusy",
-      "inProgress": "Pomoc w trakcie",
+      "inProgress": "Pomoc w drodze",
       "hidden": "Zdarzenie ukryte przez filtr",
       "show": "Pokaż na mapie",
       "reviewSaved": "Zapisano na tym urządzeniu",
       "openPhoto": "Powiększ zdjęcie"
-    }
+    },
+    "subtitle": "Powódź · Mokotów",
+    "summaryHint": "Podobne zgłoszenia z jednego miejsca łączymy w jedno zdarzenie.",
+    "connection": {
+      "online": "Połączono",
+      "offline": "Brak połączenia — pracujesz na danych z tego komputera",
+      "synced": "synchronizacja {{ago}}",
+      "justNow": "synchronizacja przed chwilą"
+    },
+    "newBroadcast": "Ogłoszenie",
+    "filters": {
+      "label": "Pokaż w kolejce",
+      "all": "Wszystkie",
+      "sos": "SOS",
+      "review": "Do decyzji",
+      "help": "Pomoc w drodze",
+      "closed": "Zamknięte"
+    },
+    "groups": {
+      "sos": "SOS — najpierw",
+      "review": "Do sprawdzenia",
+      "confirmed": "Potwierdzone — wyślij pomoc",
+      "help": "Pomoc w drodze",
+      "closed": "Zamknięte i fałszywe"
+    },
+    "level": {
+      "high": "Wiarygodne",
+      "medium": "Prawdopodobne",
+      "low": "Mało danych",
+      "suspicious": "Podejrzane"
+    },
+    "rowMeta": "Zgłoszenia: {{count}} · {{ago}}",
+    "resources": {
+      "water": "Woda: działa {{ok}} z {{total}} punktów",
+      "shelters": "W schronieniach: {{count}} os."
+    },
+    "noSelection": "Wybierz zdarzenie z kolejki albo z mapy.",
+    "reportedBy": "Zgłoszenia: {{count}} · telefony: {{devices}} · pierwsze o {{time}}",
+    "why": {
+      "title": "Dlaczego tak oceniamy",
+      "oneDevice": "Na razie zgłosił to tylko jeden telefon",
+      "goodHistory": "Te telefony wcześniej zgłaszały prawdę",
+      "badHistory": "Te telefony wcześniej zgłaszały nieprawdę",
+      "near": "Zgłaszający byli na miejscu",
+      "far": "Zgłaszający byli daleko od tego miejsca",
+      "photo": "Jest zdjęcie z miejsca",
+      "votes": "Wolontariusze na miejscu mówią, że to nieaktualne",
+      "spam": "Za dużo zgłoszeń z jednego telefonu",
+      "old": "Zgłoszenia są już stare",
+      "details": "Szczegóły oceny",
+      "devices_one": "Zgłosił {{count}} telefon",
+      "devices_few": "Zgłosiły {{count}} różne telefony",
+      "devices_many": "Zgłosiło {{count}} różnych telefonów"
+    },
+    "next": {
+      "title": "Następny krok",
+      "decide": "Sprawdź i zdecyduj, czy to prawda.",
+      "confirm": "Potwierdź",
+      "falseAlarm": "To fałszywy alarm",
+      "falseConfirm": "Oznaczyć jako fałszywy alarm? Zdarzenie zniknie z kolejki.",
+      "falseYes": "Tak, fałszywy alarm",
+      "dispatch": "Wyślij wolontariusza",
+      "dispatchHint": "Zadanie zobaczy wybrany wolontariusz albo każdy na dyżurze.",
+      "who": "Kto ma pojechać",
+      "anyone": "Pierwszy wolny wolontariusz",
+      "what": "Co ma zrobić",
+      "send": "Wyślij zadanie",
+      "follow": "Pomoc w drodze",
+      "followHint": "Wolontariusz ma zadanie. Zamknij sprawę, gdy będzie po wszystkim.",
+      "close": "Zamknij sprawę",
+      "closeHint": "Wolontariusz zgłosił wykonanie.",
+      "closed": "Sprawa zamknięta.",
+      "cancelTask": "Anuluj zadanie",
+      "onDuty": "Na dyżurze: {{count}}"
+    },
+    "steps": {
+      "open": "Wysłane",
+      "taken": "W drodze",
+      "done": "Wykonane",
+      "cancelled": "Anulowane"
+    },
+    "channel": {
+      "net": "Internet",
+      "qr": "Kod QR",
+      "sms": "SMS",
+      "sound": "Dźwięk"
+    },
+    "phone": "Telefon {{id}}",
+    "done": {
+      "confirmed": "Potwierdzone",
+      "false_alarm": "Oznaczone jako fałszywy alarm",
+      "resolved": "Sprawa zamknięta",
+      "task": "Zadanie wysłane",
+      "cancelled": "Zadanie anulowane",
+      "broadcast": "Opublikowano",
+      "played": "Nadano dźwiękiem",
+      "keySaved": "Klucz zapisany"
+    },
+    "bc": {
+      "title": "Nowe ogłoszenie",
+      "kind": "Rodzaj",
+      "text": "Treść",
+      "bytes": "Zmieści się w sygnale dźwiękowym: {{used}} z {{max}} B",
+      "tooLong": "Za długie na sygnał dźwiękowy: {{used}} z {{max}} B. Skróć, jeśli chcesz nadać dźwiękiem.",
+      "preview": "Tak zobaczą to telefony",
+      "publish": "Opublikuj",
+      "publishAndPlay": "Opublikuj i nadaj dźwiękiem",
+      "history": "Wysłane",
+      "none": "Jeszcze nic nie wysłano.",
+      "play": "Nadaj dźwiękiem",
+      "playing": "Nadaję… (ok. 8 s)",
+      "soundHint": "Dźwięk z głośnika, radia albo syreny odczytają telefony bez internetu."
+    },
+    "reportsCount_one": "{{count}} zgłoszenie",
+    "reportsCount_few": "{{count}} zgłoszenia",
+    "reportsCount_many": "{{count}} zgłoszeń",
+    "incidentsCount_one": "{{count}} zdarzenie",
+    "incidentsCount_few": "{{count}} zdarzenia",
+    "incidentsCount_many": "{{count}} zdarzeń"
   },
   "error": {
     "title": "Coś poszło nie tak",
@@ -531,5 +650,40 @@
     "rejected": "Odrzucono: ten dźwięk nie pochodzi od sztabu.",
     "noHq": "Połącz się raz z internetem, aby telefon poznał podpis sztabu.",
     "micError": "Nie udało się włączyć mikrofonu. Sprawdź uprawnienia."
+  },
+  "demo": {
+    "title": "Przygotuj telefon",
+    "lead": "Ukryta strona do prezentacji. Sprawdź, czy wszystko gotowe.",
+    "checks": "Gotowość",
+    "yes": "Tak",
+    "no": "Nie",
+    "server": "Połączenie z serwerem",
+    "lastSync": "Ostatnia synchronizacja: {{ago}}",
+    "neverSynced": "Jeszcze nie było synchronizacji",
+    "hqKey": "Klucz sztabu zapisany",
+    "hqKeyHint": "Bez niego telefon nie odczyta komunikatu dźwiękiem.",
+    "queue": "Nic nie czeka na wysłanie",
+    "dataset": "Dane prezentacji",
+    "noDataset": "Brak — przywróć stan w sztabie",
+    "reset": "Wyczyść dane i pobierz stan prezentacji",
+    "resetHint": "Usuwa zgłoszenia, zadania i komunikaty z tego telefonu. Klucz sztabu zostaje.",
+    "prepare": "Ustaw do nagrania i otwórz aplikację",
+    "prepareHint": "Polski, jasny motyw, tryb mieszkańca, bez ekranu powitalnego.",
+    "resetDone": "Telefon ma świeży stan prezentacji",
+    "resetFailed": "Nie udało się. Sprawdź połączenie i spróbuj ponownie.",
+    "staffTitle": "Pokój prezentacji",
+    "staffLead": "Przywraca cały system do stanu gotowego do pokazu.",
+    "whatYouGet": "Po przywróceniu",
+    "getReports": "200 zgłoszeń z powodzi na Mokotowie → 36 zdarzeń",
+    "getResources": "Sprawdzone punkty wody, schronienia i agregat",
+    "getTasks": "4 zadania i 4 wolontariuszy na dyżurze",
+    "getAnnouncement": "Jeden wcześniejszy komunikat sztabu",
+    "phonesFollow": "Telefony same wyczyszczą stare dane przy następnej synchronizacji.",
+    "restore": "Przywróć stan prezentacji",
+    "restoring": "Przywracam…",
+    "confirm": "Na pewno? Wszystkie obecne zgłoszenia, zadania i komunikaty zostaną usunięte.",
+    "confirmYes": "Tak, przywróć",
+    "restored": "Gotowe: {{reports}} zgłoszeń → {{incidents}} zdarzeń, {{volunteers}} wolontariuszy.",
+    "openDashboard": "Otwórz panel sztabu"
   }
 }

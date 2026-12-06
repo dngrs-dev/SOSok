@@ -206,7 +206,12 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     if (!parsed.success) {
       return reply.code(400).send({ error: 'invalid sync request' });
     }
-    const { deviceId, cursor, publicKey, lowData, volunteerPresence } = parsed.data;
+    const { deviceId, cursor, publicKey, lowData, dataset: held } = parsed.data;
+    // Ops and presence from an older data set (before a demo reset) are not
+    // taken: the phone drops them when it sees the new `dataset` below.
+    const dataset = store.datasetEpoch();
+    const stale = Boolean(held && dataset && held !== dataset);
+    const volunteerPresence = stale ? undefined : parsed.data.volunteerPresence;
     const rawOps = (request.body as { ops: unknown[] }).ops;
     if (Buffer.byteLength(JSON.stringify(rawOps)) > SYNC_MAX_BATCH_BYTES) {
       return reply.code(413).send({ error: 'ops batch exceeds 32 KB' });
@@ -230,7 +235,7 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     // A device that syncs with the staff token is HQ staff from now on, so its
     // decisions are accepted also when another phone relays them later.
     if (options.staffToken && isStaff(request)) store.markStaffDevice(deviceId);
-    const imported = app.importOps(rawOps);
+    const imported = app.importOps(stale ? [] : rawOps);
     if (imported.added > 0) {
       request.log.info({ deviceId, added: imported.added }, 'ops ingested');
     }
@@ -246,6 +251,7 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
       rejected: imported.rejectedOps,
       ...(volunteerPresence ? { volunteerPresenceHlc: volunteerPresence.hlc } : {}),
     };
+    if (dataset) response.dataset = dataset;
     return response;
   });
 

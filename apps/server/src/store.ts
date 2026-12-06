@@ -21,6 +21,10 @@ import {
 
 /** Device ids registered as staff (meta key; avoids a schema migration). */
 const META_STAFF_DEVICES = 'staff.devices';
+/** Highest broadcast seq ever given out, so seqs keep growing after a reset. */
+const META_BROADCAST_SEQ = 'broadcast.lastSeq';
+/** Id of the current data set; changes when the demo data is reset. */
+const META_DATASET = 'dataset.epoch';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS ops (
@@ -223,6 +227,32 @@ export class OpStore {
     return rows.map((r) => JSON.parse(r.record) as EntityRecord);
   }
 
+  /**
+   * Demo reset: forget every op, record, announcement and volunteer, and start
+   * a new data set. Op and broadcast seqs keep growing (phones' cursors stay
+   * valid), and the HQ key, staff devices and device keys are kept. Phones
+   * see the new `dataset` id in their next sync and clear their own copy.
+   */
+  resetData(epoch: string): void {
+    this.db.transaction(() => {
+      const row = this.db.prepare('SELECT MAX(seq) AS seq FROM broadcasts').get() as {
+        seq: number | null;
+      };
+      const lastBroadcast = Math.max(row.seq ?? 0, this.getMeta<number>(META_BROADCAST_SEQ) ?? 0);
+      this.db.exec(
+        'DELETE FROM ops; DELETE FROM entities; DELETE FROM broadcasts; DELETE FROM volunteer_presence;',
+      );
+      this.db.prepare("DELETE FROM meta WHERE key = 'verification.demoSignals'").run();
+      this.setMeta(META_BROADCAST_SEQ, lastBroadcast);
+      this.setMeta(META_DATASET, epoch);
+    })();
+  }
+
+  /** Id of the current data set (set by a demo reset), if any. */
+  datasetEpoch(): string | undefined {
+    return this.getMeta<string>(META_DATASET);
+  }
+
   /** Rebuild `entities` from the op-log (e.g. after changing merge rules). */
   rebuildEntities(): void {
     const rows = this.db.prepare('SELECT body FROM ops ORDER BY seq').all() as { body: string }[];
@@ -294,7 +324,9 @@ export class OpStore {
       const row = this.db.prepare('SELECT MAX(seq) AS seq FROM broadcasts').get() as {
         seq: number | null;
       };
-      const b = build((row.seq ?? 0) + 1);
+      const last = Math.max(row.seq ?? 0, this.getMeta<number>(META_BROADCAST_SEQ) ?? 0);
+      const b = build(last + 1);
+      this.setMeta(META_BROADCAST_SEQ, b.seq);
       this.db
         .prepare(
           'INSERT INTO broadcasts (seq, id, kind, payload, sig, created_at) VALUES (?, ?, ?, ?, ?, ?)',

@@ -22,8 +22,10 @@ function memoryStorage(): Storage {
 }
 
 it('sends an announcement to the signing endpoint with the staff token', async () => {
-  const fetch = vi.fn().mockResolvedValue({ ok: true, status: 201 });
-  await publishStaffBroadcast('alert', 'Exercise announcement', 'secret', fetch);
+  const fetch = vi
+    .fn()
+    .mockResolvedValue({ ok: true, status: 201, json: async () => ({ seq: 7 }) });
+  expect(await publishStaffBroadcast('alert', 'Exercise announcement', 'secret', fetch)).toBe(7);
   expect(fetch).toHaveBeenCalledWith('/api/broadcast', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-staff-token': 'secret' },
@@ -32,7 +34,9 @@ it('sends an announcement to the signing endpoint with the staff token', async (
 });
 
 it('omits the token header when none is set', async () => {
-  const fetch = vi.fn().mockResolvedValue({ ok: true, status: 201 });
+  const fetch = vi
+    .fn()
+    .mockResolvedValue({ ok: true, status: 201, json: async () => ({ seq: 7 }) });
   await publishStaffBroadcast('info', 'Water is back', '', fetch);
   expect(fetch.mock.calls[0]?.[1].headers).toEqual({ 'Content-Type': 'application/json' });
 });
@@ -58,7 +62,9 @@ it('remembers the staff token and forgets an empty one', () => {
 });
 
 it('replays the scenario with the staff token', async () => {
-  const fetch = vi.fn().mockResolvedValue({ ok: true, status: 201 });
+  const fetch = vi
+    .fn()
+    .mockResolvedValue({ ok: true, status: 201, json: async () => ({ seq: 7 }) });
   await replayScenario('secret', fetch);
   expect(fetch).toHaveBeenCalledWith('/api/demo/replay', {
     method: 'POST',

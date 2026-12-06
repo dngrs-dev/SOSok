@@ -22,7 +22,8 @@ export function Onboarding() {
   }, [done, i]);
 
   // Resident onboarding; HQ laptops open /sztab directly and skip it.
-  if (done || window.location.pathname.startsWith('/sztab')) return null;
+  const path = window.location.pathname;
+  if (done || path.startsWith('/sztab') || path === '/demo') return null;
   const slide = SLIDES[i]!;
   const last = i === SLIDES.length - 1;
   const finish = () => {

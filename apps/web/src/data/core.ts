@@ -287,6 +287,42 @@ export class DataCore {
     });
   }
 
+  /**
+   * Demo reset: forget every op, entity and announcement this device holds
+   * and start over from the server (the server switched to a new data set).
+   * The device identity, its clock and the pinned HQ key stay.
+   */
+  async resetLocalData(): Promise<void> {
+    await this.init();
+    const db = this.db;
+    await db.transaction('rw', [...db.mergeTables, db.broadcasts], async () => {
+      for (const table of [
+        db.oplog,
+        db.outbox,
+        db.records,
+        db.reports,
+        db.incidents,
+        db.tasks,
+        db.conflicts,
+        db.broadcasts,
+      ]) {
+        await table.clear();
+      }
+      await db.resources.clear();
+      await db.resources.bulkPut(await db.resourceBases.toArray());
+      const stale = (await db.meta.toCollection().primaryKeys()).filter(
+        (key) =>
+          key.startsWith('sync.') ||
+          key.startsWith('report.activity:') ||
+          key === META_VOLUNTEER_ACK,
+      );
+      await db.meta.bulkDelete(stale);
+    });
+    for (const listener of this.listeners) {
+      listener({ added: 0, duplicates: 0, rejected: 0, conflicts: [] }, 'net');
+    }
+  }
+
   async hideMyReport(reportId: string): Promise<void> {
     await this.init();
     await hideReport(this.db, this.deviceId, reportId);
