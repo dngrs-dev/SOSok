@@ -442,7 +442,8 @@
       "closeHint": "The volunteer reported it done.",
       "closed": "Case closed.",
       "cancelTask": "Cancel the task",
-      "onDuty": "On duty: {{count}}"
+      "onDuty": "On duty: {{count}}",
+      "noLocation": "no location"
     },
     "steps": {
       "open": "Sent",

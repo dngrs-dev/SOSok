@@ -5,7 +5,13 @@
  * writes staff decisions and tasks as ops (they sync to every phone), asks
  * the server to sign announcements, and fetches score breakdowns.
  */
-import type { Incident, IncidentReview, ScoreBreakdown, VolunteersResponse } from '@sosok/shared';
+import type {
+  Incident,
+  IncidentReview,
+  ScoreBreakdown,
+  VolunteerEntry,
+  VolunteersResponse,
+} from '@sosok/shared';
 import type { FeatureCollection } from 'geojson';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -107,10 +113,10 @@ function useStaffKey(token: string): { required: boolean; staff: boolean } | und
   return state;
 }
 
-const NO_VOLUNTEERS: string[] = [];
+const NO_VOLUNTEERS: VolunteerEntry[] = [];
 
-function useVolunteerRoster(token: string): string[] {
-  const [roster, setRoster] = useState<{ token: string; ids: string[] }>();
+function useVolunteerRoster(token: string): VolunteerEntry[] {
+  const [roster, setRoster] = useState<{ token: string; volunteers: VolunteerEntry[] }>();
   useEffect(() => {
     const controller = new AbortController();
     async function refresh() {
@@ -122,8 +128,7 @@ function useVolunteerRoster(token: string): string[] {
         });
         if (!response.ok) return;
         const { volunteers } = (await response.json()) as VolunteersResponse;
-        const ids = volunteers.map((v) => v.deviceId);
-        if (!controller.signal.aborted) setRoster({ token, ids });
+        if (!controller.signal.aborted) setRoster({ token, volunteers });
       } catch {
         // Keep the last roster when the connection drops.
       }
@@ -135,7 +140,7 @@ function useVolunteerRoster(token: string): string[] {
       controller.abort();
     };
   }, [token]);
-  return roster?.token === token ? roster.ids : NO_VOLUNTEERS;
+  return roster?.token === token ? roster.volunteers : NO_VOLUNTEERS;
 }
 
 /** HQ always runs in the dark theme (night shift, projectors). */
@@ -190,11 +195,11 @@ export function StaffScreen() {
       }),
     [reports, resources, incidents, tasks, now, serverBreakdowns, demoSignals],
   );
-  const volunteerIds = useVolunteerRoster(token);
+  const roster = useVolunteerRoster(token);
   const volunteerLabel = t('staff.volunteer');
   const volunteers = useMemo(
-    () => knownVolunteers(volunteerIds, volunteerLabel),
-    [volunteerIds, volunteerLabel],
+    () => knownVolunteers(roster, volunteerLabel),
+    [roster, volunteerLabel],
   );
   const mapStyle = useMemo(() => buildStyle(theme, language, EMPTY, EMPTY), [language]);
 

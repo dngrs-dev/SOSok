@@ -8,6 +8,7 @@
  */
 import {
   type DeviceHistory,
+  distanceMeters,
   type IncidentStatus,
   reportProgress,
   type GeoPoint,
@@ -19,6 +20,7 @@ import {
   type VerificationResult,
   verificationSignals,
   verifyIncidents,
+  type VolunteerEntry,
 } from '@sosok/shared';
 
 export interface StaffData {
@@ -94,15 +96,58 @@ export function staffView(data: StaffData): StaffView {
 
 export interface Volunteer {
   deviceId: string;
+  /** The volunteer's own name, or "Volunteer Q94N"; the short id is added on a clash. */
   name: string;
+  lat?: number;
+  lon?: number;
 }
 
-/** Display the assignment roster by short device ID. */
-export function knownVolunteers(deviceIds: readonly string[], label: string): Volunteer[] {
-  return [...new Set(deviceIds)].sort().map((deviceId) => ({
-    deviceId,
-    name: volunteerName(deviceId, label),
+/**
+ * The roster as HQ shows it: one entry per phone, by name. Phones without a
+ * name get "Volunteer Q94N"; two phones with the same name get the short id
+ * after it, so staff can tell them apart.
+ */
+export function knownVolunteers(entries: readonly VolunteerEntry[], label: string): Volunteer[] {
+  const byDevice = new Map(entries.map((entry) => [entry.deviceId, entry]));
+  const named = [...byDevice.values()].map((entry) => ({
+    entry,
+    name: entry.name ?? volunteerName(entry.deviceId, label),
   }));
+  const counts = new Map<string, number>();
+  for (const { name } of named) counts.set(name, (counts.get(name) ?? 0) + 1);
+  return named
+    .map(({ entry, name }) => ({
+      deviceId: entry.deviceId,
+      name: counts.get(name)! > 1 ? `${name} · ${shortDeviceId(entry.deviceId)}` : name,
+      ...(entry.lat !== undefined && entry.lon !== undefined
+        ? { lat: entry.lat, lon: entry.lon }
+        : {}),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name) || a.deviceId.localeCompare(b.deviceId));
+}
+
+export interface RankedVolunteer extends Volunteer {
+  /** Metres to the incident; undefined when the phone shares no location. */
+  distanceM?: number;
+}
+
+/** Volunteers nearest to the incident first; those without a location last. */
+export function rankVolunteers(
+  volunteers: readonly Volunteer[],
+  incident: GeoPoint,
+): RankedVolunteer[] {
+  const ranked: RankedVolunteer[] = volunteers.map((volunteer) =>
+    volunteer.lat !== undefined && volunteer.lon !== undefined
+      ? {
+          ...volunteer,
+          distanceM: distanceMeters({ lat: volunteer.lat, lon: volunteer.lon }, incident),
+        }
+      : { ...volunteer },
+  );
+  const far = Number.POSITIVE_INFINITY;
+  return ranked.sort(
+    (a, b) => (a.distanceM ?? far) - (b.distanceM ?? far) || a.name.localeCompare(b.name),
+  );
 }
 
 export function volunteerName(deviceId: string, label: string): string {

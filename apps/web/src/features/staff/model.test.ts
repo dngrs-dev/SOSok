@@ -14,6 +14,7 @@ import {
   matchesFilter,
   nextStep,
   queueCounts,
+  rankVolunteers,
   serverCaughtUp,
   shortDeviceId,
   staffView,
@@ -133,12 +134,40 @@ it('stays on the server result when some reports are rate-limited', () => {
   expect(view.local).toBe(false);
 });
 
-it('lists distinct roster devices by their short IDs', () => {
-  expect(knownVolunteers(['dev-bbbb1234', 'dev-aaaa9z9z', 'dev-bbbb1234'], 'Volunteer')).toEqual([
-    { deviceId: 'dev-aaaa9z9z', name: 'Volunteer 9Z9Z' },
+it('lists distinct roster devices by name, with the short id when needed', () => {
+  expect(
+    knownVolunteers(
+      [
+        { deviceId: 'dev-bbbb1234', at: 1 },
+        { deviceId: 'dev-aaaa9z9z', name: 'Anna', lat: 52.2, lon: 21, at: 1 },
+        { deviceId: 'dev-bbbb1234', at: 2 },
+        { deviceId: 'dev-cccc5678', name: 'Anna', at: 1 },
+      ],
+      'Volunteer',
+    ),
+  ).toEqual([
+    { deviceId: 'dev-cccc5678', name: 'Anna · 5678' },
+    { deviceId: 'dev-aaaa9z9z', name: 'Anna · 9Z9Z', lat: 52.2, lon: 21 },
     { deviceId: 'dev-bbbb1234', name: 'Volunteer 1234' },
   ]);
   expect(shortDeviceId('abcdefgh')).toBe('EFGH');
+});
+
+it('ranks volunteers nearest to the incident first, unknown locations last', () => {
+  const incident = { lat: 52.2, lon: 21 };
+  const ranked = rankVolunteers(
+    [
+      { deviceId: 'a', name: 'Zofia' },
+      { deviceId: 'b', name: 'Far', lat: 52.21, lon: 21 },
+      { deviceId: 'c', name: 'Near', lat: 52.201, lon: 21 },
+      { deviceId: 'd', name: 'Adam' },
+    ],
+    incident,
+  );
+  expect(ranked.map((v) => v.name)).toEqual(['Near', 'Far', 'Adam', 'Zofia']);
+  expect(ranked[0]!.distanceM).toBeGreaterThan(100);
+  expect(ranked[0]!.distanceM).toBeLessThan(120);
+  expect(ranked[2]!.distanceM).toBeUndefined();
 });
 
 describe('dashboard wording', () => {

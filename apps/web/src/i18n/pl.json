@@ -447,7 +447,8 @@
       "closeHint": "Wolontariusz zgłosił wykonanie.",
       "closed": "Sprawa zamknięta.",
       "cancelTask": "Anuluj zadanie",
-      "onDuty": "Na dyżurze: {{count}}"
+      "onDuty": "Na dyżurze: {{count}}",
+      "noLocation": "brak lokalizacji"
     },
     "steps": {
       "open": "Wysłane",

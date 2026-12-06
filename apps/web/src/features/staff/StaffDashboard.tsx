@@ -43,6 +43,7 @@ import {
 } from '@sosok/shared';
 import type { BroadcastRow } from '@/data';
 import { broadcastMessage } from '@/features/broadcast/broadcast';
+import { formatDistance } from '@/features/map/nearest';
 import { Button } from '@/ui/Button';
 import { cn } from '@/ui/cn';
 import { CATEGORY_ICONS, RESOURCE_ICONS } from '@/ui/icons';
@@ -63,7 +64,9 @@ import {
   queueCounts,
   type QueueFilter,
   queueGroup,
+  rankVolunteers,
   shortDeviceId,
+  type Volunteer,
   volunteerName,
 } from './model';
 import { INCIDENT_COLORS, StaffMap } from './StaffMap';
@@ -74,7 +77,7 @@ export interface StaffDashboardProps {
   reports: readonly Report[];
   resources: readonly Resource[];
   tasks: readonly Task[];
-  volunteers: readonly { deviceId: string; name: string }[];
+  volunteers: readonly Volunteer[];
   broadcasts: readonly BroadcastRow[];
   /** Server reachable and when this laptop last synced. */
   online: boolean;
@@ -555,7 +558,7 @@ function IncidentPanel({
   breakdown?: ScoreBreakdown;
   reportsById: ReadonlyMap<string, Report>;
   tasks: readonly Task[];
-  volunteers: readonly { deviceId: string; name: string }[];
+  volunteers: readonly Volunteer[];
   locale: string;
   now: number;
   onReview: StaffDashboardProps['onReview'];
@@ -767,11 +770,13 @@ function DispatchForm({
   onSend,
 }: {
   incident: Incident;
-  volunteers: readonly { deviceId: string; name: string }[];
+  volunteers: readonly Volunteer[];
   busy: boolean;
   onSend(deviceId: string | undefined, title: string): Promise<boolean>;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  // Nearest first (PLAN.md F8): phones share a position rounded to ~100 m.
+  const ranked = useMemo(() => rankVolunteers(volunteers, incident), [volunteers, incident]);
   return (
     <form
       className="flex flex-col gap-3"
@@ -793,9 +798,13 @@ function DispatchForm({
         </span>
         <select name="volunteer" defaultValue="" className="staff-input">
           <option value="">{t('staff.next.anyone')}</option>
-          {volunteers.map((volunteer) => (
+          {ranked.map((volunteer) => (
             <option key={volunteer.deviceId} value={volunteer.deviceId}>
-              {volunteer.name}
+              {`${volunteer.name} · ${
+                volunteer.distanceM === undefined
+                  ? t('staff.next.noLocation')
+                  : formatDistance(volunteer.distanceM, i18n.language)
+              }`}
             </option>
           ))}
         </select>
@@ -830,7 +839,7 @@ function TaskProgress({
   onCancel,
 }: {
   task: Task;
-  volunteers: readonly { deviceId: string; name: string }[];
+  volunteers: readonly Volunteer[];
   busy: boolean;
   onCancel(): void;
 }) {
