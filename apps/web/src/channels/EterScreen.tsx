@@ -1,137 +1,72 @@
-import { CircleX, Mic, MicOff, ShieldCheck, WifiOff } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Lock, Mic, MicOff, Radio, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { EterMessage } from '@sosok/shared';
-import { importEterPacket } from '@/data';
-import { Button } from '@/ui/Button';
+import { useEter } from '@/channels/useEterListener';
 import { cn } from '@/ui/cn';
-import { listenForPackets } from './eter';
-
-type State =
-  | { kind: 'idle' }
-  | { kind: 'listening' }
-  | { kind: 'heard'; message: EterMessage }
-  | { kind: 'rejected' }
-  | { kind: 'no-hq' }
-  | { kind: 'micError' };
+import { ListGroup, SwitchRow } from '@/ui/List';
+import { setSettings, useSettings } from '@/ui/settings';
 
 /**
- * "Eter" (PLAN.md F5, P2): listen to HQ announcements played as sound, e.g.
- * from a loudspeaker or a radio, with no network at all. Only announcements
- * signed by HQ are shown; anything else is rejected.
+ * "Eter" (PLAN.md F5): how HQ announcements reach the phone as sound, with
+ * the switch for listening. The listening itself runs in the app layout, so
+ * an announcement is caught on any screen, without pressing anything.
  */
 export function EterScreen() {
   const { t } = useTranslation();
-  const [state, setState] = useState<State>({ kind: 'idle' });
-  const [listening, setListening] = useState(false);
-  const stop = useRef<(() => void) | undefined>(undefined);
-  const starting = useRef(false);
-  const mounted = useRef(true);
-
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      stop.current?.();
-      stop.current = undefined;
-    };
-  }, []);
-
-  async function start() {
-    // One microphone at a time, also on a double tap during the permission prompt.
-    if (starting.current || stop.current) return;
-    starting.current = true;
-    try {
-      const release = await listenForPackets((packet) => {
-        void importEterPacket(packet).then(({ result, message }) => {
-          if (result === 'no-hq') setState({ kind: 'no-hq' });
-          else if (result === 'rejected') setState({ kind: 'rejected' });
-          else if (message) {
-            navigator.vibrate?.(200);
-            setState({ kind: 'heard', message });
-          }
-        });
-      });
-      // The screen was left while the permission prompt was open: let go of
-      // the microphone instead of listening in the background.
-      if (!mounted.current) return release();
-      stop.current = release;
-      setState({ kind: 'listening' });
-      setListening(true);
-    } catch (err) {
-      console.error(err);
-      if (mounted.current) setState({ kind: 'micError' });
-    } finally {
-      starting.current = false;
-    }
-  }
-
-  function end() {
-    stop.current?.();
-    stop.current = undefined;
-    setListening(false);
-    setState({ kind: 'idle' });
-  }
+  const enabled = useSettings((s) => s.eterListen);
+  const state = useEter((s) => s.state);
+  const listening = state === 'listening';
+  const status = listening
+    ? t('eter.listening')
+    : state === 'paused'
+      ? t('eter.paused')
+      : state === 'starting'
+        ? t('eter.starting')
+        : t('eter.off');
 
   return (
-    <div className="flex flex-col gap-4 p-4">
+    <div className="flex flex-col gap-6 p-4 pb-10">
       <p className="text-[15px] text-muted">{t('eter.intro')}</p>
 
       <div className="flex flex-col items-center gap-3 rounded-2xl bg-surface p-6 text-center">
         <span
           className={cn(
             'flex size-20 items-center justify-center rounded-full',
-            listening ? 'animate-pulse bg-accent text-on-accent' : 'bg-surface-2 text-muted',
+            listening ? 'eter-alert__ring bg-accent text-on-accent' : 'bg-surface-2 text-muted',
           )}
         >
           {listening ? <Mic aria-hidden size={36} /> : <MicOff aria-hidden size={36} />}
         </span>
         <p className="text-[15px] font-medium" role="status" aria-live="polite">
-          {listening ? t('eter.listening') : t('eter.idle')}
+          {status}
         </p>
       </div>
 
-      {/* The announcement itself is shown once, in the banner at the top,
-          like every other announcement; here only a short confirmation. */}
-      {state.kind === 'heard' && (
-        <p role="status" className="flex items-start gap-3 rounded-2xl bg-surface p-4 text-[15px]">
-          <ShieldCheck aria-hidden size={22} className="shrink-0 text-ok-fg" />
-          {t('eter.heard')}
-        </p>
-      )}
-      {state.kind === 'rejected' && (
-        <p role="alert" className="flex items-start gap-3 rounded-2xl bg-surface p-4 text-[15px]">
-          <CircleX aria-hidden size={22} className="shrink-0 text-danger" />
-          {t('eter.rejected')}
-        </p>
-      )}
-      {state.kind === 'no-hq' && (
-        <p role="alert" className="flex items-start gap-3 rounded-2xl bg-surface p-4 text-[15px]">
-          <WifiOff aria-hidden size={22} className="shrink-0 text-warn-fg" />
-          {t('eter.noHq')}
-        </p>
-      )}
-      {state.kind === 'micError' && (
-        <p role="alert" className="rounded-2xl bg-surface p-4 text-[15px]">
-          {t('eter.micError')}
-        </p>
-      )}
+      <ListGroup footer={t('eter.switchFooter')}>
+        <SwitchRow
+          icon={<Radio aria-hidden size={18} />}
+          title={t('settings.eter')}
+          subtitle={t('settings.eterHint')}
+          checked={enabled}
+          onChange={(eterListen) => setSettings({ eterListen })}
+        />
+      </ListGroup>
 
-      {listening ? (
-        <Button block size="lg" onClick={end} icon={<MicOff aria-hidden size={20} />}>
-          {t('eter.stop')}
-        </Button>
-      ) : (
-        <Button
-          variant="primary"
-          block
-          size="lg"
-          onClick={() => void start()}
-          icon={<Mic aria-hidden size={20} />}
-        >
-          {t('eter.start')}
-        </Button>
-      )}
+      <ListGroup title={t('eter.safeTitle')}>
+        <div className="flex flex-col gap-4 p-4 text-[15px]">
+          <p className="flex items-start gap-3">
+            <Lock aria-hidden size={20} className="mt-0.5 shrink-0 text-accent-fg" />
+            {t('eter.safeLocal')}
+          </p>
+          <p className="flex items-start gap-3">
+            <ShieldCheck aria-hidden size={20} className="mt-0.5 shrink-0 text-ok-fg" />
+            {t('eter.safeSigned')}
+          </p>
+          <p className="flex items-start gap-3">
+            <Mic aria-hidden size={20} className="mt-0.5 shrink-0 text-muted" />
+            {t('eter.safeVisible')}
+          </p>
+        </div>
+      </ListGroup>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { Map, Megaphone, WifiOff, type LucideIcon } from 'lucide-react';
+import { Map, Megaphone, Radio, WifiOff, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from './cn';
@@ -8,9 +8,13 @@ const SLIDES: Array<{ key: string; icon: LucideIcon }> = [
   { key: 'map', icon: Map },
   { key: 'report', icon: Megaphone },
   { key: 'offline', icon: WifiOff },
+  { key: 'sound', icon: Radio },
 ];
 
-/** 3-screen intro (PLAN.md M1 P2). Always skippable with one tap. */
+/**
+ * Short intro (PLAN.md M1 P2). Always skippable with one tap. The last screen
+ * offers to turn on listening for HQ announcements ("Eter", F5).
+ */
 export function Onboarding() {
   const { t } = useTranslation();
   const done = useSettings((s) => s.onboardingDone);
@@ -74,11 +78,25 @@ export function Onboarding() {
       </div>
       <button
         type="button"
-        onClick={() => (last ? finish() : setI(i + 1))}
+        onClick={() => {
+          if (!last) return setI(i + 1);
+          // Asks for the microphone right away, while the user is choosing it.
+          setSettings({ eterListen: true });
+          finish();
+        }}
         className="min-h-touch-lg w-full rounded-xl bg-accent text-[17px] font-semibold text-on-accent"
       >
-        {last ? t('onboarding.start') : t('onboarding.next')}
+        {last ? t('onboarding.listenStart') : t('onboarding.next')}
       </button>
+      {last && (
+        <button
+          type="button"
+          onClick={finish}
+          className="mt-2 min-h-touch w-full rounded-xl text-base font-medium text-accent-fg"
+        >
+          {t('onboarding.start')}
+        </button>
+      )}
     </div>
   );
 }

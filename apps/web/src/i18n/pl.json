@@ -255,8 +255,10 @@
     "helpOthers": "Pomóż innym",
     "relay": "Przekaż dane za kogoś",
     "relayHint": "Ktoś obok nie ma internetu? Zeskanuj jego kod QR, a wyślemy jego zgłoszenia do sztabu.",
-    "eter": "Słuchaj komunikatów sztabu",
-    "eterHint": "Bez internetu: z głośnika lub radia"
+    "eter": "Nasłuchuj komunikatów sztabu",
+    "eterHint": "Telefon sam usłyszy sygnał z syreny lub radia, gdy aplikacja jest otwarta",
+    "eterGroup": "Komunikaty sztabu",
+    "eterHow": "Jak to działa"
   },
   "install": {
     "title": "Zainstaluj SOSok",
@@ -270,7 +272,7 @@
   "onboarding": {
     "skip": "Pomiń",
     "next": "Dalej",
-    "start": "Zaczynamy",
+    "start": "Zacznij bez nasłuchu",
     "map": {
       "title": "Mapa bez internetu",
       "body": "Znajdź najbliższą wodę, prąd, apteki i schrony — nawet w trybie samolotowym."
@@ -282,7 +284,12 @@
     "offline": {
       "title": "Bez sieci też dojdzie",
       "body": "Zgłoszenie poczeka w telefonie i wyjdzie samo. Możesz też wysłać je SMS-em albo przez kogoś obok."
-    }
+    },
+    "sound": {
+      "title": "Sygnał sztabu dotrze sam",
+      "body": "Telefon usłyszy komunikat z syreny lub radia, pokaże go na całym ekranie i zawibruje — także bez internetu."
+    },
+    "listenStart": "Włącz nasłuch i zaczynamy"
   },
   "staff": {
     "title": "Sztab kryzysowy",
@@ -652,15 +659,22 @@
     "meTooDone": "Dziękujemy! Twoje potwierdzenie trafi do sztabu."
   },
   "eter": {
-    "intro": "Sztab może nadać komunikat dźwiękiem, np. przez głośnik albo radio. Telefon usłyszy go bez internetu. Pokazujemy tylko komunikaty podpisane przez sztab.",
-    "idle": "Mikrofon wyłączony",
-    "listening": "Słucham… Trzymaj telefon blisko głośnika.",
-    "start": "Zacznij słuchać",
-    "stop": "Przestań słuchać",
-    "rejected": "Odrzucono: ten dźwięk nie pochodzi od sztabu.",
+    "intro": "Sztab może nadać komunikat dźwiękiem: przez syrenę, megafon albo radio. Telefon sam go usłyszy, bez internetu i bez naciskania czegokolwiek, pokaże go na całym ekranie i zawibruje.",
+    "starting": "Włączam mikrofon…",
+    "listening": "Telefon nasłuchuje. Komunikat sztabu pojawi się sam.",
+    "paused": "Nasłuch wstrzymany: aplikacja jest w tle. Wróci, gdy ją otworzysz.",
+    "off": "Nasłuch wyłączony",
+    "switchFooter": "Nasłuch działa, gdy aplikacja jest otwarta na ekranie.",
+    "safeTitle": "Bezpieczeństwo i prywatność",
+    "safeLocal": "Dźwięk jest analizowany na bieżąco w telefonie. Nic nie jest nagrywane ani wysyłane.",
+    "safeSigned": "Telefon szuka tylko sygnału sztabu i przyjmuje wyłącznie komunikaty podpisane jego kluczem. Podróbki odrzuca.",
+    "safeVisible": "Ikona mikrofonu na górze ekranu pokazuje, że nasłuch działa. Wyłączysz go jednym przełącznikiem.",
+    "indicator": "Nasłuch komunikatów sztabu włączony",
+    "heardBySound": "odebrane dźwiękiem",
+    "understood": "Rozumiem",
+    "rejected": "Odrzucono dźwięk, który nie pochodzi od sztabu.",
     "noHq": "Połącz się raz z internetem, aby telefon poznał podpis sztabu.",
-    "micError": "Nie udało się włączyć mikrofonu. Sprawdź uprawnienia.",
-    "heard": "Odebrano ogłoszenie ze sztabu. Jest na górze ekranu."
+    "micError": "Nie udało się włączyć mikrofonu. Sprawdź uprawnienia."
   },
   "demo": {
     "title": "Przygotuj telefon",
@@ -679,7 +693,7 @@
     "reset": "Wyczyść dane i pobierz stan prezentacji",
     "resetHint": "Usuwa zgłoszenia, zadania i komunikaty z tego telefonu. Klucz sztabu zostaje.",
     "prepare": "Ustaw do nagrania i otwórz aplikację",
-    "prepareHint": "Polski, jasny motyw, tryb mieszkańca, bez ekranu powitalnego.",
+    "prepareHint": "Polski, motyw telefonu, tryb mieszkańca, nasłuch komunikatów włączony, bez ekranu powitalnego.",
     "resetDone": "Telefon ma świeży stan prezentacji",
     "resetFailed": "Nie udało się. Sprawdź połączenie i spróbuj ponownie.",
     "staffTitle": "Pokój prezentacji",
@@ -695,7 +709,8 @@
     "confirm": "Na pewno? Wszystkie obecne zgłoszenia, zadania i komunikaty zostaną usunięte.",
     "confirmYes": "Tak, przywróć",
     "restored": "Gotowe: {{reports}} zgłoszeń → {{incidents}} zdarzeń, {{volunteers}} wolontariuszy.",
-    "openDashboard": "Otwórz panel sztabu"
+    "openDashboard": "Otwórz panel sztabu",
+    "eter": "Nasłuch komunikatów włączony"
   },
   "battery": {
     "level": "Bateria: {{level}}%. Otwórz ustawienia",

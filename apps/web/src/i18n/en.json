@@ -251,8 +251,10 @@
     "helpOthers": "Help others",
     "relay": "Pass on someone else's data",
     "relayHint": "Someone nearby has no internet? Scan their QR code and we send their reports to HQ.",
-    "eter": "Listen to HQ announcements",
-    "eterHint": "No internet: from a loudspeaker or radio"
+    "eter": "Listen for HQ announcements",
+    "eterHint": "The phone hears the signal from a siren or radio by itself while the app is open",
+    "eterGroup": "HQ announcements",
+    "eterHow": "How it works"
   },
   "install": {
     "title": "Install SOSok",
@@ -266,7 +268,7 @@
   "onboarding": {
     "skip": "Skip",
     "next": "Next",
-    "start": "Let's start",
+    "start": "Start without listening",
     "map": {
       "title": "A map without internet",
       "body": "Find the nearest water, power, pharmacies and shelters — even in airplane mode."
@@ -278,7 +280,12 @@
     "offline": {
       "title": "Gets through without network",
       "body": "Your report waits on the phone and goes out by itself. You can also send it by SMS or through someone nearby."
-    }
+    },
+    "sound": {
+      "title": "HQ signal reaches you by itself",
+      "body": "The phone hears an announcement from a siren or radio, shows it full screen and vibrates — even with no internet."
+    },
+    "listenStart": "Turn on listening and start"
   },
   "staff": {
     "title": "Crisis headquarters",
@@ -640,15 +647,22 @@
     "meTooDone": "Thank you! Your confirmation will reach HQ."
   },
   "eter": {
-    "intro": "HQ can broadcast an announcement as sound, e.g. through a loudspeaker or a radio. Your phone hears it with no internet. Only announcements signed by HQ are shown.",
-    "idle": "Microphone off",
-    "listening": "Listening… Keep the phone close to the speaker.",
-    "start": "Start listening",
-    "stop": "Stop listening",
-    "rejected": "Rejected: this sound did not come from HQ.",
+    "intro": "HQ can broadcast an announcement as sound: through a siren, a megaphone or a radio. The phone hears it by itself, with no internet and without pressing anything, shows it full screen and vibrates.",
+    "starting": "Turning on the microphone…",
+    "listening": "The phone is listening. An HQ announcement will appear by itself.",
+    "paused": "Listening paused: the app is in the background. It resumes when you open it.",
+    "off": "Listening is off",
+    "switchFooter": "Listening works while the app is open on the screen.",
+    "safeTitle": "Safety and privacy",
+    "safeLocal": "The sound is analysed on the fly on the phone. Nothing is recorded or sent.",
+    "safeSigned": "The phone only looks for the HQ signal and accepts only announcements signed with the HQ key. Fakes are rejected.",
+    "safeVisible": "The microphone icon at the top of the screen shows that listening is on. One switch turns it off.",
+    "indicator": "Listening for HQ announcements is on",
+    "heardBySound": "heard by sound",
+    "understood": "Got it",
+    "rejected": "Rejected a sound that did not come from HQ.",
     "noHq": "Connect to the internet once so the phone learns the HQ signature.",
-    "micError": "Could not turn on the microphone. Check the permissions.",
-    "heard": "Announcement from HQ received. It is at the top of the screen."
+    "micError": "Could not turn on the microphone. Check the permissions."
   },
   "demo": {
     "title": "Get the phone ready",
@@ -667,7 +681,7 @@
     "reset": "Clear data and download the presentation state",
     "resetHint": "Removes reports, tasks and announcements from this phone. The HQ key stays.",
     "prepare": "Set up for recording and open the app",
-    "prepareHint": "Polish, light theme, resident mode, no welcome screen.",
+    "prepareHint": "Polish, phone theme, resident mode, listening for announcements on, no welcome screen.",
     "resetDone": "The phone has a fresh presentation state",
     "resetFailed": "That did not work. Check the connection and try again.",
     "staffTitle": "Presentation room",
@@ -683,7 +697,8 @@
     "confirm": "Are you sure? All current reports, tasks and announcements will be removed.",
     "confirmYes": "Yes, restore",
     "restored": "Done: {{reports}} reports → {{incidents}} incidents, {{volunteers}} volunteers.",
-    "openDashboard": "Open the HQ dashboard"
+    "openDashboard": "Open the HQ dashboard",
+    "eter": "Listening for announcements is on"
   },
   "battery": {
     "level": "Battery: {{level}}%. Open settings",

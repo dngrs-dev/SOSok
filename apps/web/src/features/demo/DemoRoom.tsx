@@ -10,7 +10,7 @@ import { useNavigate } from 'react-router';
 import { core, currentDataset, resetLocalData, setVolunteerAvailable, useSyncStatus } from '@/data';
 import { Button } from '@/ui/Button';
 import { ListGroup, Row } from '@/ui/List';
-import { setSettings } from '@/ui/settings';
+import { setSettings, useSettings } from '@/ui/settings';
 import { formatAgo, useNow } from '@/ui/time';
 import { toast } from '@/ui/toast';
 
@@ -31,6 +31,7 @@ export function DemoRoom() {
   const [hqKey, setHqKey] = useState<boolean>();
   const [dataset, setDataset] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const eterListen = useSettings((x) => x.eterListen);
 
   useEffect(() => {
     // The page is the preparation step: never show the intro on top of it.
@@ -62,6 +63,8 @@ export function DemoRoom() {
       saverOptOut: false,
       onboardingDone: true,
       installDismissed: true,
+      // Ola has to catch the HQ alarm by sound without touching the phone.
+      eterListen: true,
     });
     await i18n.changeLanguage('pl');
     await setVolunteerAvailable(false);
@@ -103,6 +106,7 @@ export function DemoRoom() {
           subtitle={dataset ? dataset.slice(-6) : t('demo.noDataset')}
           trailing={<Check ok={Boolean(dataset)} />}
         />
+        <Row title={t('demo.eter')} trailing={<Check ok={eterListen} />} />
       </ListGroup>
 
       <div className="flex flex-col gap-3">

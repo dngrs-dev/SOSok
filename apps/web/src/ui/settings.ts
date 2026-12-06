@@ -29,6 +29,13 @@ export interface SettingsState {
   saverOptOut: boolean;
   onboardingDone: boolean;
   installDismissed: boolean;
+  /**
+   * "Eter" (PLAN.md F5): keep the microphone open while the app is on screen
+   * and show signed HQ announcements heard as sound. Off until the user turns
+   * it on, because it needs the microphone permission. Older stored settings
+   * get the default through the persist merge.
+   */
+  eterListen: boolean;
   lastLocation: LastLocation | null;
 }
 
@@ -42,6 +49,7 @@ export const useSettings = create<SettingsState>()(
       saverOptOut: false,
       onboardingDone: false,
       installDismissed: false,
+      eterListen: false,
       lastLocation: null,
     }),
     { name: 'sosok-settings', version: 3, migrate: migrateSettings },
