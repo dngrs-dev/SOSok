@@ -16,7 +16,7 @@ import { IncidentSheet } from './IncidentSheet';
 import { MapView, type MapFocus } from './MapView';
 import { distanceMeters, formatDistance, nearestResources, type LatLon } from './nearest';
 import { NearestList } from './NearestList';
-import { placeLabel, type Place } from './places';
+import { placeLabel, zoomFor, type Place } from './places';
 import { problemPoints, type ProblemPoint } from './problems';
 import { ResourceCard } from './ResourceCard';
 
@@ -137,8 +137,8 @@ export function MapScreen({ onSite = false }: { onSite?: boolean }) {
   function onSearchPick(place: Place) {
     setSelectedId(null);
     setProblemId(null);
-    // No focus: the map frames the address together with the nearest points.
-    setFocus(null);
+    // Centre on the address, as in a report and at HQ.
+    setFocus({ lat: place.lat, lon: place.lon, zoom: zoomFor(place.kind), key: Date.now() });
     setExpanded(false);
     setSearched(place);
   }
@@ -170,7 +170,11 @@ export function MapScreen({ onSite = false }: { onSite?: boolean }) {
             placeholder={t('search.placeholder')}
             origin={position}
             onPick={onSearchPick}
-            onClear={() => setSearched(null)}
+            onClear={() => {
+              setSearched(null);
+              // Back to "me + nearest points".
+              setFocus(null);
+            }}
           />
         </div>
         <div className="pointer-events-auto">
