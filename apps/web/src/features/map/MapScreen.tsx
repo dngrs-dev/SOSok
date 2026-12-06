@@ -165,7 +165,7 @@ export function MapScreen({ onSite = false }: { onSite?: boolean }) {
         </p>
       )}
 
-      <div ref={bottomRef} className="absolute inset-x-0 bottom-2">
+      <div ref={bottomRef} className="absolute inset-x-0 bottom-0">
         <button
           type="button"
           onClick={() => void onLocate()}
