@@ -40,6 +40,7 @@ const RESOURCE_STATES: readonly {
   minutesAgo: number;
   occupancy?: number;
 }[] = [
+  { id: 'osm:node/10992159716', status: 'ok', minutesAgo: 9 }, // MPWiK, Siekierki
   { id: 'osm:node/12265951099', status: 'ok', minutesAgo: 12 }, // Ujęcie "Stępińska"
   { id: 'osm:node/10809018173', status: 'ok', minutesAgo: 25 }, // "Służew nad Dolinką"
   { id: 'osm:node/12348033097', status: 'ok', minutesAgo: 18 }, // Dzielnica Mokotów

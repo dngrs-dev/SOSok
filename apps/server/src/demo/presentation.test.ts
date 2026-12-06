@@ -34,7 +34,7 @@ describe('POST /api/demo/reset', () => {
     expect(tasks).toHaveLength(4);
     expect(server.store.availableVolunteers()).toHaveLength(4);
     const water = (server.verification.read().resources ?? []).filter((r) => r.type === 'water');
-    expect(water.filter((r) => r.status === 'ok')).toHaveLength(4);
+    expect(water.filter((r) => r.status === 'ok')).toHaveLength(5);
     expect(server.store.broadcastsSince(0)).toHaveLength(1);
     await server.close();
   });
